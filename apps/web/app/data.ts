@@ -2,6 +2,7 @@ export interface Celebration {
   slug: string;
   title: string;
   description: string | null;
+  occasion?: 'BIRTHDAY' | 'WEDDING' | 'ANNIVERSARY' | 'GRADUATION' | 'OTHER';
   beneficiary: { displayName: string } | null;
 }
 
