@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { hasActiveSession } from './session';
 import { giftApi, type Celebration } from './data';
 import { ArrowIcon, Brand, OccasionIcon, SectionIntro, occasionLabels } from './components';
 
@@ -21,12 +22,14 @@ const occasions = [
 const faNumber = (value: number) => new Intl.NumberFormat('fa-IR').format(value);
 
 export default async function Home() {
-  const celebrations = await list();
+  const [celebrations, signedIn] = await Promise.all([list(), hasActiveSession()]);
+  const accountHref = signedIn ? '/dashboard' : '/login';
+  const accountLabel = signedIn ? 'ورود به داشبورد' : 'ورود و ساخت جشن';
   return <div className="site-shell">
     <header className="site-header"><nav className="nav container" aria-label="ناوبری اصلی">
       <Link href="/" className="brand-link" aria-label="هم‌هدیه، صفحهٔ اصلی"><Brand /></Link>
       <div className="nav-links"><a href="#occasions">مناسبت‌ها</a><a href="#how">چطور کار می‌کند؟</a><a href="#celebrations">جشن‌ها</a><a href="#faq">پرسش‌ها</a></div>
-      <a className="button button-small button-primary" href="#how">آشنایی با ساخت جشن <ArrowIcon /></a>
+      <Link className="button button-small button-primary" href={accountHref}>{accountLabel} <ArrowIcon /></Link>
     </nav></header>
 
     <main>
@@ -35,7 +38,7 @@ export default async function Home() {
           <span className="eyebrow"><span aria-hidden="true">✦</span> جشن، وقتی جمعی‌ست زیباتر می‌شود</span>
           <h1 id="hero-title">یک هدیه،<br /><em>از طرف همه.</em></h1>
           <p>برای آدم‌های دوست‌داشتنی زندگی‌تان یک جشن بسازید؛ دوستان را دعوت کنید تا با هدیه یا پیام، کنار هم خاطره‌ای ماندگار شکل دهید.</p>
-          <div className="hero-actions"><a className="button button-primary" href="#how">روند ساخت جشن <ArrowIcon /></a><a className="text-link" href="#celebrations">دیدن جشن‌های عمومی <span aria-hidden="true">↓</span></a></div>
+          <div className="hero-actions"><Link className="button button-primary" href={accountHref}>{accountLabel} <ArrowIcon /></Link><a className="text-link" href="#celebrations">دیدن جشن‌های عمومی <span aria-hidden="true">↓</span></a></div>
         </div>
         <div className="hero-art" aria-hidden="true">
           <span className="confetti confetti-one" /><span className="confetti confetti-two" /><span className="confetti confetti-three" />

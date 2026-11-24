@@ -1,11 +1,12 @@
 import 'reflect-metadata';
 import { Controller, Get, Module, NotFoundException, Param } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { PrismaClient } from '@prisma/client';
 
 import './database-env';
+import { AuthController } from './auth';
+import { OwnerCelebrationsController } from './owner-celebrations';
+import { prisma } from './db';
 
-const prisma = new PrismaClient();
 const publicFields = {
   slug: true,
   title: true,
@@ -43,12 +44,13 @@ class GiftController {
   }
 }
 
-@Module({ controllers: [GiftController] })
+@Module({ controllers: [GiftController, AuthController, OwnerCelebrationsController] })
 class AppModule {}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
+  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://127.0.0.1:3000', credentials: true });
   app.enableShutdownHooks();
   await app.listen(Number(process.env.API_PORT ?? 4000), '127.0.0.1');
 }
