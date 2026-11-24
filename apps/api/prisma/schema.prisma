@@ -1,0 +1,298 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Visibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+enum CelebrationStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+enum Occasion {
+  BIRTHDAY
+  WEDDING
+  ANNIVERSARY
+  GRADUATION
+  OTHER
+}
+enum GoalType {
+  NO_GOAL
+  FIXED_GOAL
+}
+enum MemberRole {
+  OWNER
+}
+enum ContributionType {
+  FINANCIAL
+  MESSAGE_ONLY
+}
+enum ContributionStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+enum MessageVisibility {
+  PUBLIC
+  PRIVATE_TO_HOST
+}
+enum MessageStatus {
+  VISIBLE
+  HIDDEN
+  REPORTED
+  REMOVED
+}
+enum PaymentStatus {
+  CREATED
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+enum TransactionType {
+  INITIATION
+  VERIFICATION
+  CAPTURE
+  VOID
+  REFUND
+  WEBHOOK
+}
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+enum ReportType {
+  SPAM
+  ABUSE
+  FRAUD
+  INAPPROPRIATE_CONTENT
+  PRIVACY_VIOLATION
+  MISLEADING_INFORMATION
+  OTHER
+}
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+enum MediaStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+model User {
+  id             String               @id @default(uuid()) @db.Uuid
+  email          String?              @unique
+  phone          String?              @unique
+  displayName    String
+  deletedAt      DateTime?
+  createdAt      DateTime             @default(now())
+  memberships    CelebrationMember[]
+  beneficiaries  Beneficiary[]
+  contributions  Contribution[]
+  reports        ModerationReport[]
+  auditLogs      AdminAuditLog[]
+  assets         MediaAsset[]
+}
+
+model Celebration {
+  id             String                @id @default(uuid()) @db.Uuid
+  slug           String                @unique
+  title          String
+  description    String?
+  visibility     Visibility            @default(UNLISTED)
+  status         CelebrationStatus     @default(DRAFT)
+  occasion       Occasion
+  goalType       GoalType              @default(NO_GOAL)
+  goalAmount     BigInt?
+  currency       String                @db.Char(3)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  members        CelebrationMember[]
+  beneficiary    Beneficiary?
+  settings       CelebrationSettings?
+  contributions  Contribution[]
+  coverId        String?               @db.Uuid
+  cover          MediaAsset?           @relation(fields: [coverId], references: [id], onDelete: SetNull)
+
+  @@index([visibility, status, createdAt, id])
+}
+
+model CelebrationMember {
+  celebrationId  String       @db.Uuid
+  userId         String       @db.Uuid
+  role           MemberRole   @default(OWNER)
+  celebration    Celebration  @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([celebrationId, userId])
+  @@index([userId])
+}
+
+model Beneficiary {
+  id             String       @id @default(uuid()) @db.Uuid
+  celebrationId  String       @unique @db.Uuid
+  linkedUserId   String?      @db.Uuid
+  displayName    String
+  celebration    Celebration  @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  linkedUser     User?        @relation(fields: [linkedUserId], references: [id], onDelete: SetNull)
+
+  @@index([linkedUserId])
+}
+
+model Contribution {
+  id             String                @id @default(uuid()) @db.Uuid
+  celebrationId  String                @db.Uuid
+  userId         String?               @db.Uuid
+  type           ContributionType
+  status         ContributionStatus    @default(PENDING)
+  amount         BigInt?
+  anonymous      Boolean               @default(false)
+  guestName      String?
+  guestEmail     String?
+  createdAt      DateTime              @default(now())
+  celebration    Celebration           @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  user           User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  message        ContributionMessage?
+  payments       Payment[]
+
+  @@index([celebrationId, status, createdAt])
+  @@index([userId])
+}
+
+model ContributionMessage {
+  id                String              @id @default(uuid()) @db.Uuid
+  contributionId    String              @unique @db.Uuid
+  body              String
+  visibility        MessageVisibility   @default(PUBLIC)
+  moderationStatus  MessageStatus       @default(VISIBLE)
+  createdAt         DateTime            @default(now())
+  contribution      Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  reports           ModerationReport[]
+}
+
+model Payment {
+  id                 String                @id @default(uuid()) @db.Uuid
+  contributionId     String                @db.Uuid
+  provider           String
+  providerReference  String?
+  idempotencyKey     String                @unique
+  status             PaymentStatus         @default(CREATED)
+  amount             BigInt
+  currency           String                @db.Char(3)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  contribution       Contribution          @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  transactions       PaymentTransaction[]
+  refunds            Refund[]
+
+  @@unique([provider, providerReference])
+  @@index([contributionId, createdAt])
+}
+
+model PaymentTransaction {
+  id               String           @id @default(uuid()) @db.Uuid
+  paymentId        String           @db.Uuid
+  type             TransactionType
+  providerEventId  String?
+  createdAt        DateTime         @default(now())
+  payment          Payment          @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, providerEventId])
+  @@index([paymentId, createdAt])
+}
+
+model Refund {
+  id              String        @id @default(uuid()) @db.Uuid
+  paymentId       String        @db.Uuid
+  idempotencyKey  String        @unique
+  status          RefundStatus  @default(REQUESTED)
+  amount          BigInt
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  payment         Payment       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, status])
+}
+
+model CelebrationSettings {
+  celebrationId              String       @id @db.Uuid
+  financialEnabled           Boolean      @default(true)
+  messageOnlyEnabled         Boolean      @default(true)
+  showContributors           Boolean      @default(true)
+  showAmounts                Boolean      @default(true)
+  showTotal                  Boolean      @default(true)
+  anonymousEnabled           Boolean      @default(true)
+  privateMessagesEnabled     Boolean      @default(true)
+  overfundingEnabled         Boolean      @default(true)
+  requireName                Boolean      @default(false)
+  requireEmail               Boolean      @default(false)
+  requireAccount             Boolean      @default(false)
+  guestContributionsEnabled  Boolean      @default(true)
+  guestMessagesEnabled       Boolean      @default(true)
+  celebration                Celebration  @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+}
+
+model ModerationReport {
+  id          String               @id @default(uuid()) @db.Uuid
+  messageId   String               @db.Uuid
+  reporterId  String?              @db.Uuid
+  type        ReportType
+  status      ReportStatus         @default(PENDING)
+  details     String?
+  createdAt   DateTime             @default(now())
+  message     ContributionMessage  @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  reporter    User?                @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([messageId])
+  @@index([reporterId])
+}
+
+model AdminAuditLog {
+  id          String    @id @default(uuid()) @db.Uuid
+  actorId     String    @db.Uuid
+  action      String
+  targetType  String
+  targetId    String
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  actor       User      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model MediaAsset {
+  id                 String         @id @default(uuid()) @db.Uuid
+  ownerId            String         @db.Uuid
+  storageProvider    String
+  storageKey         String
+  status             MediaStatus    @default(UPLOADED)
+  createdAt          DateTime       @default(now())
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  celebrationCovers  Celebration[]
+
+  @@unique([storageProvider, storageKey])
+  @@index([ownerId, status])
+}

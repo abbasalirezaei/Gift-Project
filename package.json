@@ -1,0 +1,12 @@
+{
+  "name": "gift-project",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @gift/api dev",
+    "dev:web": "pnpm --filter @gift/web dev",
+    "build": "pnpm -r build",
+    "db:generate": "pnpm --filter @gift/api prisma generate",
+    "db:migrate": "pnpm --filter @gift/api prisma migrate deploy"
+  }
+}

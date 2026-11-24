@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f7f5ee; color: #212c26; font-family: Tahoma, sans-serif; line-height: 1.9; }
+main { width: min(1050px, calc(100% - 32px)); margin: 3rem auto; }
+header { border-radius: 26px; background: #173a2c; color: #fff8e8; padding: clamp(26px, 7vw, 92px); }
+h1 { font-size: clamp(2rem, 6vw, 4rem); line-height: 1.4; margin: 0; }
+h2 { margin-top: 2rem; }
+a { color: #215a45; text-underline-offset: 5px; }
+header a { color: #fff8e8; }
+ul { list-style: none; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); }
+li, .notice { padding: 22px; border: 1px solid #deded2; border-radius: 17px; background: #fffdf7; }
+li p { margin-bottom: 0; }

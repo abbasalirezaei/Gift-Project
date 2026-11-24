@@ -1,0 +1,59 @@
+import 'reflect-metadata';
+import { Controller, Get, Module, NotFoundException, Param } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { PrismaClient } from '@prisma/client';
+
+import './database-env';
+
+const prisma = new PrismaClient();
+const publicFields = {
+  slug: true,
+  title: true,
+  description: true,
+  occasion: true,
+  beneficiary: { select: { displayName: true } },
+} as const;
+
+@Controller()
+class GiftController {
+  @Get('health')
+  async health() {
+    await prisma.$queryRaw`SELECT 1`;
+    return { status: 'ok' };
+  }
+
+  @Get('celebrations')
+  list() {
+    return prisma.celebration.findMany({
+      where: { visibility: 'PUBLIC', status: 'ACTIVE' },
+      select: publicFields,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 30,
+    });
+  }
+
+  @Get('celebrations/:slug')
+  async detail(@Param('slug') slug: string) {
+    const celebration = await prisma.celebration.findFirst({
+      where: { slug, visibility: { in: ['PUBLIC', 'UNLISTED'] }, status: 'ACTIVE' },
+      select: publicFields,
+    });
+    if (!celebration) throw new NotFoundException();
+    return celebration;
+  }
+}
+
+@Module({ controllers: [GiftController] })
+class AppModule {}
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.setGlobalPrefix('api');
+  app.enableShutdownHooks();
+  await app.listen(Number(process.env.API_PORT ?? 4000), '127.0.0.1');
+}
+
+void bootstrap().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
