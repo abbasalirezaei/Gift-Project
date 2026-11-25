@@ -3,11 +3,15 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Brand, occasionLabels } from '../components';
 import { giftApi, type Celebration } from '../data';
-import { createCelebration, logout } from './actions';
+import { createCelebration, editDraft, logout } from './actions';
+import { PublishForm } from './publish-form';
+import { CardPicker } from './card-picker';
+import { InviteLink } from './invite-link';
 import { SaveButton } from './save-button';
 import './dashboard.css';
 
-type OwnedCelebration = Celebration & { status: string };
+type OwnedCelebration = Celebration & { status: string; visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
+  contributions?: { id: string; anonymous: boolean; guestName: string | null; message: { body: string } }[] };
 const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'فعال', CLOSED: 'بسته' };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
@@ -30,6 +34,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </header>
       <main>
         <h1>جشن‌های من</h1>
+        {result === 'edit' && <p className="form-message" role="status">تغییرات پیش‌نویس ذخیره شد.</p>}
+        {result === 'publish' && <p className="form-message" role="status">جشن با سطح دسترسی انتخاب‌شده فعال شد.</p>}
+        {result === 'update-error' && <p className="form-error" role="alert">انجام تغییر تأیید نشد. وضعیت جشن را بررسی کنید.</p>}
         {result === 'logout-error' && <p className="form-error" role="alert">خروج انجام نشد. دوباره تلاش کنید.</p>}
         {result === 'created' && <p className="form-message" role="status">پیش‌نویس جشن ذخیره شد.</p>}
         {result === 'invalid' && <p className="form-error" role="alert">عنوان و مناسبت را بررسی کنید و دوباره تلاش کنید.</p>}
@@ -45,6 +52,36 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <h3>{item.title}</h3>
                   {item.beneficiary && <p>برای {item.beneficiary.displayName}</p>}
                   {item.description && <p>{item.description}</p>}
+                  {!!item.contributions?.length && <details>
+                    <summary>آخرین پیام‌های تبریک</summary>
+                    {item.contributions.map(note => <blockquote key={note.id}>
+                      <strong>{note.anonymous ? 'ناشناس' : note.guestName || 'مهمان'}</strong>
+                      <p>{note.message.body}</p>
+                    </blockquote>)}
+                  </details>}
+                  {(item.status === 'DRAFT' || item.visibility === 'PRIVATE') &&
+                    <Link className="text-link" href={`/dashboard/preview/${encodeURIComponent(item.slug)}`}>
+                      {item.status === 'DRAFT' ? 'پیش‌نمایش' : 'مشاهدهٔ جشن خصوصی'}
+                    </Link>}
+                  {item.status === 'ACTIVE' && (item.visibility === 'PRIVATE'
+                    ? <p>دسترسی خصوصی</p>
+                    : <>
+                      <Link className="text-link" href={`/celebrations/${encodeURIComponent(item.slug)}`}>باز کردن صفحهٔ جشن</Link>
+                      <InviteLink slug={item.slug} />
+                    </>)}
+                  {item.status === 'DRAFT' && <details>
+                    <summary>ویرایش و انتشار</summary>
+                    <form className="dashboard-form" action={editDraft.bind(null, item.slug)}>
+                      <label>عنوان جشن<input name="title" required maxLength={120} defaultValue={item.title} /></label>
+                      <label>مناسبت<select name="occasion" defaultValue={item.occasion ?? 'OTHER'}>
+                        {Object.entries(occasionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select></label>
+                      <label>توضیحات<textarea name="description" rows={3} maxLength={2000} defaultValue={item.description ?? ''} /></label>
+                      <CardPicker selected={item.cardTheme} beneficiary={item.beneficiary?.displayName} />
+                      <SaveButton />
+                    </form>
+                    <PublishForm slug={item.slug} />
+                  </details>}
                 </li>
               ))}</ul>}
           </section>
@@ -60,6 +97,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </select>
               </label>
               <label>نام دریافت‌کننده (اختیاری)<input name="beneficiaryName" maxLength={100} /></label>
+              <CardPicker />
               <label>توضیحات (اختیاری)<textarea name="description" rows={4} maxLength={2000} /></label>
               <SaveButton />
             </form>

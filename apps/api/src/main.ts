@@ -6,12 +6,14 @@ import './database-env';
 import { AuthController } from './auth';
 import { OwnerCelebrationsController } from './owner-celebrations';
 import { prisma } from './db';
+import { GuestMessagesController, acceptsGuestMessage, messageSettings } from './guest-messages';
 
 const publicFields = {
   slug: true,
   title: true,
   description: true,
   occasion: true,
+  cardTheme: true,
   beneficiary: { select: { displayName: true } },
 } as const;
 
@@ -37,14 +39,15 @@ class GiftController {
   async detail(@Param('slug') slug: string) {
     const celebration = await prisma.celebration.findFirst({
       where: { slug, visibility: { in: ['PUBLIC', 'UNLISTED'] }, status: 'ACTIVE' },
-      select: publicFields,
+      select: { ...publicFields, settings: { select: messageSettings } },
     });
     if (!celebration) throw new NotFoundException();
-    return celebration;
+    const { settings, ...card } = celebration;
+    return { ...card, acceptsMessages: acceptsGuestMessage(settings), requiresGuestEmail: settings?.requireEmail ?? false };
   }
 }
 
-@Module({ controllers: [GiftController, AuthController, OwnerCelebrationsController] })
+@Module({ controllers: [GiftController, AuthController, OwnerCelebrationsController, GuestMessagesController] })
 class AppModule {}
 
 async function bootstrap() {

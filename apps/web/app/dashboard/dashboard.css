@@ -47,6 +47,12 @@
 .dashboard-list { padding: 0; list-style: none; }
 .dashboard-list li { border-top: 1px solid var(--line); padding-block: 14px; }
 .dashboard-list h3, .dashboard-list p { margin: 0; }
+.invite-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 12px; }
+.invite-link button { padding: 6px 12px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.invite-link input { width: 100%; padding: 8px; }
+.dashboard-list details { margin-block-start: 10px; }
+.dashboard-list summary { cursor: pointer; margin-block-end: 10px; }
+.dashboard-publish { margin-block-start: 24px; }
 
 @media (max-width: 720px) {
   .dashboard-grid { grid-template-columns: 1fr; }

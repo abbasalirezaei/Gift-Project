@@ -147,6 +147,7 @@ model Celebration {
   visibility     Visibility            @default(UNLISTED)
   status         CelebrationStatus     @default(DRAFT)
   occasion       Occasion
+  cardTheme      String                @default("TAZHIB")
   goalType       GoalType              @default(NO_GOAL)
   goalAmount     BigInt?
   currency       String                @db.Char(3)
