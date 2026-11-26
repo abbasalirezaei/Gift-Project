@@ -105,6 +105,8 @@ model User {
   email          String?              @unique
   phone          String?              @unique
   displayName    String
+  passwordHash   String?
+  emailVerifiedAt DateTime?
   deletedAt      DateTime?
   createdAt      DateTime             @default(now())
   memberships    CelebrationMember[]
@@ -120,12 +122,22 @@ model EmailAuthChallenge {
   id         String    @id @default(uuid()) @db.Uuid
   email      String
   codeHash   String
+  purpose    String   @default("LOGIN")
+  pendingName String?
+  pendingHash String?
   attempts   Int       @default(0)
   expiresAt  DateTime
   consumedAt DateTime?
   createdAt  DateTime  @default(now())
 
   @@index([email, createdAt])
+}
+
+model AuthThrottle {
+  key       String   @id
+  attempts  Int
+  expiresAt DateTime
+  @@index([expiresAt])
 }
 
 model AuthSession {

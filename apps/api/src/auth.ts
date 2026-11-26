@@ -1,9 +1,9 @@
 import { BadRequestException, Body, Controller, Get, HttpException, HttpStatus, Post, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { createHash, createHmac, randomInt, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomInt, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { prisma } from './db';
 
-type RequestLike = { headers: { cookie?: string } };
+type RequestLike = { ip?: string; headers: { cookie?: string } };
 type ResponseLike = {
   cookie(name: string, value: string, options: Record<string, unknown>): void;
   clearCookie(name: string, options: Record<string, unknown>): void;
@@ -22,14 +22,58 @@ function secret() {
 function normalizeEmail(value: unknown) {
   if (typeof value !== 'string') throw new BadRequestException('ایمیل معتبر نیست.');
   const email = value.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('ایمیل معتبر نیست.');
+  if (email.length > 254 || !/^[^\s@,;:<>"()\\]+@[a-z0-9.-]+\.[a-z]{2,63}$/i.test(email)) throw new BadRequestException('ایمیل معتبر نیست.');
   return email;
 }
 
 const hashCode = (email: string, code: string) => createHmac('sha256', secret()).update(`${email}:${code}`).digest('hex');
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
-async function deliverCode(email: string, code: string) {
+async function derivePassword(password: string, salt: string) {
+  return new Promise<Buffer>((resolve, reject) => {
+    scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 },
+      (error, key) => error ? reject(error) : resolve(key));
+  });
+}
+
+async function encodePassword(password: string) {
+  const salt = randomBytes(16).toString('hex');
+  const key = await derivePassword(password, salt);
+  return `scrypt-v1:${salt}:${key.toString('hex')}`;
+}
+
+async function passwordMatches(password: string, encoded: string | null) {
+  const parts = /^scrypt-v1:([0-9a-f]{32}):([0-9a-f]{128})$/.exec(encoded ?? '');
+  const key = await derivePassword(password, parts?.[1] ?? '0'.repeat(32));
+  return timingSafeEqual(key, Buffer.from(parts?.[2] ?? '0'.repeat(128), 'hex')) && !!parts;
+}
+
+async function throttle(scope: string, identity: string, limit: number) {
+  const key = hashToken(scope + ':' + identity);
+  const updated = await prisma.$executeRaw`
+    INSERT INTO "AuthThrottle" ("key","attempts","expiresAt") VALUES (${key},1,NOW() + INTERVAL '15 minutes')
+    ON CONFLICT ("key") DO UPDATE SET
+      "attempts" = CASE WHEN "AuthThrottle"."expiresAt" <= NOW() THEN 1 ELSE "AuthThrottle"."attempts" + 1 END,
+      "expiresAt" = CASE WHEN "AuthThrottle"."expiresAt" <= NOW() THEN EXCLUDED."expiresAt" ELSE "AuthThrottle"."expiresAt" END
+    WHERE "AuthThrottle"."expiresAt" <= NOW() OR "AuthThrottle"."attempts" < ${limit}`;
+  if (!updated) throw new HttpException('درخواست‌های زیادی ثبت شده است. کمی بعد تلاش کنید.', HttpStatus.TOO_MANY_REQUESTS);
+}
+
+function validateCode(value: unknown) {
+  if (typeof value !== 'string' || !/^\d{6}$/.test(value)) throw new BadRequestException('کد باید شش رقم باشد.');
+  return value;
+}
+
+const invalidCode = () => new UnauthorizedException('کد نامعتبر یا منقضی شده است.');
+const accountFields = { id: true, email: true, displayName: true } as const;
+
+async function setSession(userId: string, response: ResponseLike) {
+  const token = randomBytes(32).toString('base64url');
+  await prisma.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + sessionLifetimeMs) } });
+  response.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: sessionLifetimeMs, path: '/' });
+}
+
+async function deliverCode(email: string, code: string, registration = false) {
   const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD || !SMTP_FROM) {
     if (process.env.NODE_ENV === 'production') throw new ServiceUnavailableException('Email delivery is not configured');
@@ -45,9 +89,8 @@ async function deliverCode(email: string, code: string) {
   await transport.sendMail({
     from: SMTP_FROM,
     to: email,
-    subject: 'کد ورود به هم‌هدیه',
-    text: `کد ورود شما: ${code}\nاین کد تا ۱۰ دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.`,
-    html: `<div dir="rtl" style="font-family:Tahoma,sans-serif"><h2>ورود به هم‌هدیه</h2><p>کد ورود شما:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p><p>این کد تا ۱۰ دقیقه معتبر است.</p></div>`,
+    subject: registration ? 'تأیید ایمیل ثبت‌نام هم‌هدیه' : 'کد ورود به هم‌هدیه',
+    text: `کد ${registration ? 'تأیید ثبت‌نام' : 'ورود'} شما: ${code}\nاین کد تا ۱۰ دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.`,
   });
   return 'email' as const;
 }
@@ -69,12 +112,76 @@ export async function requireUser(request: RequestLike) {
 
 @Controller('auth')
 export class AuthController {
-  @Post('email/request')
-  async requestCode(@Body() body: { email?: unknown }) {
+  @Post('register/request')
+  async register(@Body() body: { email?: unknown; displayName?: unknown; password?: unknown }, @Req() request: RequestLike) {
     const email = normalizeEmail(body?.email);
-    const since = new Date(Date.now() - 15 * 60 * 1000);
-    const recent = await prisma.emailAuthChallenge.count({ where: { email, createdAt: { gte: since } } });
-    if (recent >= 3) throw new HttpException({ message: 'درخواست‌های زیادی ثبت شده است. ۱۵ دقیقه بعد دوباره تلاش کنید.', retryAfterSeconds: 900 }, HttpStatus.TOO_MANY_REQUESTS);
+    const name = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
+    if (!name || name.length > 100) throw new BadRequestException('نام نمایشی باید بین ۱ تا ۱۰۰ کاراکتر باشد.');
+    if (typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 128) {
+      throw new BadRequestException('رمز عبور باید بین ۱۲ تا ۱۲۸ کاراکتر باشد.');
+    }
+    await throttle('issue-ip', request.ip ?? '', 60);
+    await throttle('register', email, 3);
+    await prisma.emailAuthChallenge.deleteMany({ where: { expiresAt: { lt: new Date() }, purpose: 'REGISTER' } });
+    const id = randomUUID();
+    const code = randomInt(100000, 1000000).toString();
+    await prisma.emailAuthChallenge.create({ data: {
+      id, email, purpose: 'REGISTER', pendingName: name, pendingHash: await encodePassword(body.password),
+      codeHash: hashCode(id, code), expiresAt: new Date(Date.now() + codeLifetimeMs),
+    } });
+    try {
+      const delivery = await deliverCode(email, code, true);
+      return { ok: true, registrationId: id, ...(delivery === 'development_console' ? { developmentDelivery: true } : {}) };
+    } catch {
+      await prisma.emailAuthChallenge.deleteMany({ where: { id } });
+      throw new ServiceUnavailableException('ارسال ایمیل تأیید انجام نشد.');
+    }
+  }
+
+  @Post('register/verify')
+  async completeRegistration(@Body() body: { email?: unknown; registrationId?: unknown; code?: unknown }) {
+    const email = normalizeEmail(body?.email);
+    const code = validateCode(body?.code);
+    if (typeof body.registrationId !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body.registrationId)) throw invalidCode();
+    const where = { id: body.registrationId, email, purpose: 'REGISTER', consumedAt: null, attempts: { lt: 5 }, expiresAt: { gt: new Date() } };
+    const digest = hashCode(body.registrationId, code);
+    const result = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.emailAuthChallenge.updateMany({ where: { ...where, codeHash: digest }, data: { consumedAt: new Date() } });
+      if (!claimed.count) {
+        await tx.emailAuthChallenge.updateMany({ where: { ...where, codeHash: { not: digest } }, data: { attempts: { increment: 1 } } });
+        return false;
+      }
+      const pending = await tx.emailAuthChallenge.findUniqueOrThrow({ where: { id: where.id } });
+      if (!pending.pendingHash || !pending.pendingName) return false;
+      const data = { passwordHash: pending.pendingHash, displayName: pending.pendingName, emailVerifiedAt: new Date() };
+      const created = await tx.user.createMany({ data: [{ ...data, email }], skipDuplicates: true });
+      // A verified legacy user can enroll a password without replacing the user or their celebrations.
+      const upgraded = await tx.user.updateMany({ where: { email, passwordHash: null, deletedAt: null }, data });
+      await tx.emailAuthChallenge.update({ where: { id: pending.id }, data: { pendingHash: null, pendingName: null } });
+      return created.count === 1 || upgraded.count === 1;
+    });
+    if (!result) throw new BadRequestException('ثبت‌نام تکمیل نشد. کد را بررسی کنید یا اگر حساب دارید وارد شوید.');
+    return { ok: true };
+  }
+
+  @Post('password/login')
+  async passwordLogin(@Body() body: { email?: unknown; password?: unknown }, @Req() request: RequestLike, @Res({ passthrough: true }) response: ResponseLike) {
+    const email = normalizeEmail(body?.email);
+    const invalid = () => new UnauthorizedException('ایمیل یا رمز عبور صحیح نیست.');
+    if (typeof body?.password !== 'string' || body.password.length > 128) throw invalid();
+    await throttle('login-ip', request.ip ?? '', 120);
+    await throttle('login-email', email, 15);
+    const record = await prisma.user.findFirst({ where: { email, deletedAt: null }, select: { ...accountFields, passwordHash: true } });
+    if (!await passwordMatches(body.password, record?.passwordHash ?? null) || !record) throw invalid();
+    await setSession(record.id, response);
+    return { user: { id: record.id, displayName: record.displayName, email: record.email } };
+  }
+
+  @Post('email/request')
+  async requestCode(@Body() body: { email?: unknown }, @Req() request: RequestLike) {
+    const email = normalizeEmail(body?.email);
+    await throttle('issue-ip', request.ip ?? '', 60);
+    await throttle('legacy-email', email, 3);
 
     const code = randomInt(100000, 1000000).toString();
     const challenge = await prisma.emailAuthChallenge.create({
@@ -94,29 +201,22 @@ export class AuthController {
     const email = normalizeEmail(body?.email);
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
     if (!/^\d{6}$/.test(code)) throw new BadRequestException('کد باید شش رقم باشد.');
-    const challenge = await prisma.emailAuthChallenge.findFirst({ where: { email, consumedAt: null }, orderBy: { createdAt: 'desc' } });
-    if (!challenge || challenge.expiresAt <= new Date() || challenge.attempts >= 5) throw new UnauthorizedException('کد نامعتبر یا منقضی شده است.');
+    const challenge = await prisma.emailAuthChallenge.findFirst({ where: { email, purpose: 'LOGIN' }, orderBy: { createdAt: 'desc' } });
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= new Date() || challenge.attempts >= 5) throw invalidCode();
+    const active = { id: challenge.id, consumedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: 5 } };
     const actual = Buffer.from(hashCode(email, code), 'hex');
     const expected = Buffer.from(challenge.codeHash, 'hex');
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-      await prisma.emailAuthChallenge.update({ where: { id: challenge.id }, data: { attempts: { increment: 1 } } });
+      await prisma.emailAuthChallenge.updateMany({ where: active, data: { attempts: { increment: 1 } } });
       throw new UnauthorizedException('کد نامعتبر یا منقضی شده است.');
     }
 
-    const rawToken = randomBytes(32).toString('base64url');
-    const session = await prisma.$transaction(async (tx) => {
-      await tx.emailAuthChallenge.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } });
-      const user = await tx.user.upsert({
-        where: { email },
-        update: {},
-        create: { email, displayName: email.split('@')[0] },
-        select: { id: true, email: true, displayName: true },
-      });
-      await tx.authSession.create({ data: { userId: user.id, tokenHash: hashToken(rawToken), expiresAt: new Date(Date.now() + sessionLifetimeMs) } });
-      return user;
-    });
-    response.cookie(COOKIE, rawToken, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: sessionLifetimeMs, path: '/' });
-    return { user: session };
+    const claimed = await prisma.emailAuthChallenge.updateMany({ where: active, data: { consumedAt: new Date() } });
+    if (!claimed.count) throw invalidCode();
+    const user = await prisma.user.findFirst({ where: { email, deletedAt: null, passwordHash: null }, select: accountFields });
+    if (!user) throw new UnauthorizedException('برای ورود، ثبت‌نام کنید یا از رمز عبور حساب خود استفاده کنید.');
+    await setSession(user.id, response);
+    return { user };
   }
 
   @Get('me')

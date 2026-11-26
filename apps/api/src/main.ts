@@ -4,6 +4,8 @@ import { NestFactory } from '@nestjs/core';
 
 import './database-env';
 import { AuthController } from './auth';
+import { AdminController } from './admin';
+import { ProfileController } from './profile';
 import { OwnerCelebrationsController } from './owner-celebrations';
 import { prisma } from './db';
 import { GuestMessagesController, acceptsGuestMessage, messageSettings } from './guest-messages';
@@ -47,7 +49,7 @@ class GiftController {
   }
 }
 
-@Module({ controllers: [GiftController, AuthController, OwnerCelebrationsController, GuestMessagesController] })
+@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, GuestMessagesController] })
 class AppModule {}
 
 async function bootstrap() {

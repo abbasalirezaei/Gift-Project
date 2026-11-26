@@ -17,9 +17,11 @@ const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: '
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const token = (await cookies()).get('gift_session')?.value;
   if (!token) redirect('/login');
-  const response = await giftApi('owner/celebrations', {
-    headers: { cookie: `gift_session=${encodeURIComponent(token)}` },
-  }).catch(() => null);
+  const headers = { cookie: `gift_session=${encodeURIComponent(token)}` };
+  const [response, adminAccess] = await Promise.all([
+    giftApi('owner/celebrations', { headers }).catch(() => null),
+    giftApi('admin/access', { headers }).catch(() => null),
+  ]);
   if (response?.status === 401) redirect('/login');
   const payload: unknown = response?.ok ? await response.json().catch(() => null) : null;
   const celebrations = Array.isArray(payload) ? payload as OwnedCelebration[] : null;
@@ -30,6 +32,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <header className="dashboard-header">
         <Link href="/"><Brand /></Link>
         <Link className="text-link" href="/">صفحهٔ اصلی</Link>
+        {adminAccess?.ok && <Link className="text-link" href="/admin">مدیریت سایت</Link>}
+        <Link className="text-link" href="/account">حساب کاربری</Link>
         <form action={logout}><button className="button button-small" type="submit">خروج</button></form>
       </header>
       <main>

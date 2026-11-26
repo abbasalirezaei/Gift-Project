@@ -1,0 +1,14 @@
+.admin-page { max-width: 860px; }
+.admin-page h1 { margin-block: 24px; }
+.admin-page nav, .admin-page form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.admin-page nav a, .admin-page button { padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.admin-page nav a[aria-current], .admin-page button { background: var(--ink); color: var(--light); }
+.admin-page section { padding-block: 20px; }
+.admin-list { margin: 0; padding: 0; list-style: none; }
+.admin-list li { padding: 18px; background: var(--light); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.admin-list h3, .admin-list p { margin: 0 0 6px; }
+.admin-list form { margin-block-start: 12px; }
+.admin-list label { display: grid; gap: 4px; }
+.admin-list input, .admin-list select { max-width: 100%; padding: 8px; border: 1px solid var(--soft); border-radius: 8px; font: inherit; }
+.admin-list summary, .admin-list button { cursor: pointer; }
+.admin-list button { font: inherit; }
