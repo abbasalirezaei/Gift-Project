@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { Controller, Get, Module, NotFoundException, Param } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { ArgumentsHost, Catch, Controller, ExceptionFilter, Get, HttpException, Module, NotFoundException, Param } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import './database-env';
@@ -9,6 +10,21 @@ import { ProfileController } from './profile';
 import { OwnerCelebrationsController } from './owner-celebrations';
 import { prisma } from './db';
 import { GuestMessagesController, acceptsGuestMessage, messageSettings } from './guest-messages';
+import { logger } from './logger';
+import { QueueLifecycle } from './queue-lifecycle';
+
+@Catch()
+class ApiExceptionFilter implements ExceptionFilter {
+  catch(exception: unknown, host: ArgumentsHost) {
+    const context = host.switchToHttp();
+    const request = context.getRequest<{ method: string; url: string }>();
+    const response = context.getResponse<{ status(code: number): { json(body: unknown): void } }>();
+    const status = exception instanceof HttpException ? exception.getStatus() : 500;
+    const body = exception instanceof HttpException ? exception.getResponse() : 'Internal server error';
+    if (status >= 500) logger.error({ err: exception, method: request.method, path: request.url, status }, 'request failed');
+    response.status(status).json(typeof body === 'string' ? { statusCode: status, message: body } : body);
+  }
+}
 
 const publicFields = {
   slug: true,
@@ -49,14 +65,23 @@ class GiftController {
   }
 }
 
-@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, GuestMessagesController] })
+@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, GuestMessagesController], providers: [QueueLifecycle] })
 class AppModule {}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new ApiExceptionFilter());
   app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://127.0.0.1:3000', credentials: true });
   app.enableShutdownHooks();
+  app.use((request: { method: string; url: string }, response: { on(event: string, listener: () => void): void; setHeader(name: string, value: string): void; statusCode: number }, next: () => void) => {
+    const startedAt = Date.now();
+    const requestId = randomUUID();
+    response.setHeader('x-request-id', requestId);
+    const path = request.url.split('?')[0];
+    response.on('finish', () => logger.info({ requestId, method: request.method, path, status: response.statusCode, durationMs: Date.now() - startedAt }, 'request completed'));
+    next();
+  });
   await app.listen(Number(process.env.API_PORT ?? 4000), '127.0.0.1');
 }
 

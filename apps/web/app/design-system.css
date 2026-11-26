@@ -1,0 +1,44 @@
+.button-secondary{color:var(--ink);background:var(--light);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--gold)}
+.button:disabled{cursor:not-allowed;opacity:.6;transform:none}
+.button{font:inherit}
+
+.ds-loading-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.ds-skeleton {
+  min-block-size: 12px;
+  margin-block-end: 12px;
+  border-radius: 8px;
+  background: var(--line);
+}
+
+.ds-skeleton-title {
+  inline-size: 55%;
+  min-block-size: 20px;
+}
+
+.ds-field, .ds-card, .ds-modal-content, .ds-toast {
+  overflow-wrap: anywhere;
+}
+
+:dir(ltr) .row-link .icon,
+:dir(ltr) a.text-link .icon {
+  scale: -1 1;
+}
+
+@media (max-width: 480px) {
+  .otp-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .otp-actions, .ds-modal-heading {
+    flex-wrap: wrap;
+  }
+
+  .feature-grid, .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

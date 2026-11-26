@@ -54,7 +54,9 @@ test('report update is audited, stale updates are rejected', async (t) => {
       audits++;
     } },
   };
-  t.mock.method(prisma, '$transaction', (operation) => operation(tx));
+  const originalTransaction = prisma.$transaction;
+  prisma.$transaction = (operation) => operation(tx);
+  t.after(() => { prisma.$transaction = originalTransaction; });
   const update = () => controller.reviewReport(request, '1', reportId, { previous: 'PENDING', status: 'RESOLVED' });
   assert.equal((await update()).ok, true);
   matches = 0;

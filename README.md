@@ -1,6 +1,6 @@
 # هم‌هدیه | Gift Project
 
-راهنمای اجرای محلی وب‌اپ فارسی ساخت جشن و کارت هدیه. Docker دیتابیس PostgreSQL و صندوق ایمیل آزمایشی Mailpit را اجرا می‌کند. API و سایت در دو ترمینال جدا اجرا می‌شوند.
+راهنمای اجرای محلی وب‌اپ فارسی ساخت جشن و کارت هدیه. Docker دیتابیس PostgreSQL، Redis برای صف‌ها، MinIO برای فایل‌ها و صندوق ایمیل آزمایشی Mailpit را اجرا می‌کند. API و سایت در دو ترمینال جدا اجرا می‌شوند.
 
 ## اجرای روزانه
 
@@ -30,7 +30,7 @@ pnpm install --frozen-lockfile
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-در نصب تازه، پیش از اولین اجرای PostgreSQL یک رمز محلی برای `GIFT_DB_PASSWORD` در `.env` تعیین کنید. برای `AUTH_SECRET` یک کلید جدا بسازید و خروجی دستور زیر را در همان فایل قرار دهید. فایل واقعی `.env` حاوی رمزهاست و باید فقط روی سیستم خودتان بماند. تنظیمات پیش‌فرض SMTP در `.env.example` برای Mailpit آماده‌اند.
+در نصب تازه، رمز محلی `GIFT_DB_PASSWORD` و `GIFT_STORAGE_SECRET_KEY` را در `.env` عوض کنید. برای `AUTH_SECRET` یک کلید جدا بسازید و خروجی دستور زیر را در همان فایل قرار دهید. اگر از قبل `.env` دارید، تنظیمات Redis و MinIO را هم از `.env.example` به آن اضافه کنید. فایل واقعی `.env` حاوی رمزهاست و باید فقط روی سیستم خودتان بماند. تنظیمات SMTP در `.env.example` برای Mailpit محلی آماده‌اند.
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
@@ -39,9 +39,10 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 سپس دیتابیس را آماده کنید:
 
 ```powershell
-docker compose up -d --wait postgres mailpit
+docker compose up -d --wait postgres redis minio mailpit
 pnpm db:generate
 pnpm db:migrate
+pnpm db:seed
 ```
 
 حالا دو دستور `pnpm dev:api` و `pnpm dev:web` را طبق بخش اجرای روزانه اجرا کنید. پس از دریافت تغییرات مدل دیتابیس نیز پیش از اجرای برنامه، تولید Prisma Client و اعمال migrationها را تکرار کنید.
@@ -50,7 +51,8 @@ pnpm db:migrate
 
 برای دسترسی به [مدیریت سایت](http://127.0.0.1:3000/admin)، شناسهٔ حساب مدیر را از جدول `User` در دیتابیس محلی پیدا کنید و در متغیر `ADMIN_USER_IDS` در فایل `.env` قرار دهید. شناسه‌های چند مدیر را با ویرگول جدا کنید و API را دوباره اجرا کنید.
 
-- `docker compose ps` باید برای PostgreSQL و Mailpit وضعیت `healthy` نشان دهد.
+- `docker compose ps` باید برای PostgreSQL، Redis، MinIO و Mailpit وضعیت `healthy` نشان دهد.
+- پنل محلی MinIO در [http://127.0.0.1:9001](http://127.0.0.1:9001) در دسترس است؛ نام کاربری و رمز را از `.env` بردارید.
 - پس از اجرای API، [بررسی سلامت API و دیتابیس](http://127.0.0.1:4000/api/health) باید پاسخ `{"status":"ok"}` بدهد.
 - برای تست ورود، آدرس سایت را با `127.0.0.1` باز کنید تا با تنظیم پیش‌فرض `WEB_ORIGIN` هماهنگ باشد.
 - اگر `db:generate` در ویندوز خطای `EPERM` برای فایل موتور Prisma داد، API همین پروژه را با `Ctrl+C` متوقف کنید، دستور را دوباره اجرا کنید و سپس API را راه بیندازید.

@@ -1,4 +1,11 @@
 import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes } from 'react';
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' };
+
+export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
+  return <button className={`button button-${variant} ${className}`.trim()} {...props} />;
+}
 
 export function Brand() {
   return <span className="brand"><span className="brand-mark" aria-hidden="true"><span>ه</span></span><span>هم‌هدیه</span></span>;
