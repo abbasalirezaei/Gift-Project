@@ -1,0 +1,108 @@
+.public-guide {
+  --guide-page: #fafaf7;
+  --guide-line: #dce5dd;
+  --guide-ink: #223c34;
+  min-block-size: 100svh;
+  display: flex;
+  flex-direction: column;
+  color: var(--guide-ink);
+  background: var(--guide-page);
+}
+
+.public-guide-width {
+  inline-size: min(100% - 32px, 960px);
+  margin-inline: auto;
+}
+
+.public-guide-header {
+  background: #fff;
+  border-block-end: 1px solid var(--guide-line);
+}
+
+.public-guide-header nav,
+.public-guide-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.public-guide-header nav {
+  min-block-size: 64px;
+  padding-block: 10px;
+  justify-content: space-between;
+}
+
+.public-guide .brand-mark {
+  color: white;
+  background: var(--guide-ink);
+  box-shadow: none;
+  transform: none;
+}
+
+.public-guide .brand-mark span { transform: none; }
+
+.public-guide-links a {
+  padding-block: 8px;
+  font-size: .85rem;
+}
+
+.public-guide a:hover { text-decoration: underline; }
+
+.public-guide-main {
+  flex: 1;
+  padding-block: clamp(36px, 7vw, 80px);
+}
+
+.public-guide-main h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 4vw, 2.5rem);
+  line-height: 1.45;
+}
+
+.public-guide-intro {
+  margin: 8px 0 28px;
+  max-inline-size: 65ch;
+  color: var(--soft);
+}
+
+.public-guide-sections { max-inline-size: 680px; }
+
+.public-guide-sections :is(section, details) {
+  padding-block: 14px;
+  border-block-start: 1px solid var(--guide-line);
+}
+
+.public-guide-sections :is(h2, summary) {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.public-guide-sections summary { cursor: pointer; }
+.public-guide-sections p { margin: 4px 0 0; }
+.public-guide-resources { padding-inline-start: 24px; }
+.public-guide-resources a { text-decoration: underline; }
+
+.public-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+
+.public-guide-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  margin-block-start: 24px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  color: white;
+  background: var(--guide-ink);
+}
+
+.public-guide-footer {
+  padding-block: 14px;
+  border-block-start: 1px solid var(--guide-line);
+}

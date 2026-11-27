@@ -1,0 +1,37 @@
+.account {
+  display: grid;
+  gap: 16px;
+  width: min(760px, calc(100% - 32px));
+  margin: clamp(24px, 6vw, 64px) auto;
+}
+
+.account-heading h1 {
+  margin-block: 8px 0;
+  font-size: clamp(1.65rem, 5vw, 2.1rem);
+}
+
+.account-section {
+  min-inline-size: 0;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--light);
+}
+
+.account-section h2 { margin: 0 0 12px; font-size: 1.16rem; }
+.account-section h3 { font-size: .98rem; }
+.account-section dl { display: grid; gap: 12px; margin-block: 12px 20px; }
+.account-section dt { color: var(--soft); font-size: .9rem; }
+.account-section dd { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+.account-section dd small { color: var(--soft); }
+.account-section form { margin: 0; }
+.account-section .button { box-shadow: none; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.account-section .account-checkbox { display: flex; align-items: center; gap: 8px; }
+.account-section .account-checkbox input { inline-size: auto; }
+.account-section .account-note { margin-block: 0 8px; color: var(--soft); font-size: .9rem; }
+.account-section details summary { cursor: pointer; }
+.account-section details[open] summary { margin-block-end: 12px; }
+.account-email-change { margin-block-start: 16px; border-block-start: 1px solid var(--line); padding-block-start: 12px; }
+.account-history ul { padding: 0; margin: 0; list-style: none; }
+.account-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding-block: 8px; border-block-start: 1px solid var(--line); }

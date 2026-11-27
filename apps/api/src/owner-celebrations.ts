@@ -1,8 +1,13 @@
-import { BadRequestException, Body, Controller, Get, Header, NotFoundException, Param, Post, Req } from '@nestjs/common';
-import { Occasion } from '@prisma/client';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { Occasion, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { readAppearance } from './appearance';
 import { requireUser } from './auth';
 import { prisma } from './db';
+import { giftSettings, giftSummary } from './gift-summary';
+import { defaultOptions, optionFlags, optionSettings, validOptions } from './creation-options';
+import { findCreationQuote, purchaseKey, simulatedCheckoutEnabled, verifyCreationCheckout, type Checkout } from './creation-billing';
+import { appearanceField, displayModeField, listPresentationMessages, ownedCelebrationScope, readDisplayMode, withDisplayMode } from './celebration-presentation';
 
 const fields = {
   slug: true,
@@ -31,16 +36,115 @@ function readCardTheme(value: unknown) {
 
 @Controller('owner/celebrations')
 export class OwnerCelebrationsController {
+  @Get('finalisation/quote')
+  @Header('Cache-Control', 'private, no-store')
+  async quote(@Req() request: Parameters<typeof requireUser>[0], @Query('plan') plan?: string) {
+    await requireUser(request);
+    if (plan !== 'CLASSIC' && plan !== 'PREMIUM') throw new BadRequestException();
+    return { quote: await findCreationQuote(prisma, plan) };
+  }
+
+  @Get(':slug/checkout')
+  @Header('Cache-Control', 'private, no-store')
+  async checkoutDetail(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    const user = await requireUser(request);
+    const celebration = await prisma.celebration.findFirst({
+      where: ownedCelebrationScope(slug, user.id), select: { title: true },
+    });
+    if (!celebration) throw new NotFoundException();
+    const purchase = await prisma.planPurchase.findFirst({
+      where: { idempotencyKey: purchaseKey(slug), userId: user.id },
+      select: { currency: true, amount: true, status: true, plan: { select: { name: true } } },
+    });
+    return { title: celebration.title, purchase: purchase && {
+      ...purchase, amount: purchase.amount.toString(), testCheckout: simulatedCheckoutEnabled(),
+    } };
+  }
+
+  @Post(':slug/checkout')
+  async settleCheckout(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    const user = await requireUser(request);
+    return prisma.$transaction(async (tx) => {
+      if (!await tx.celebration.findFirst({ where: ownedCelebrationScope(slug, user.id), select: { id: true } })) {
+        throw new NotFoundException();
+      }
+      const where = { idempotencyKey: purchaseKey(slug), userId: user.id };
+      const purchase = await tx.planPurchase.findFirst({ where, select: { status: true, amount: true } });
+      if (!purchase) throw new NotFoundException();
+      if (purchase.status === 'ACTIVE') return { ok: true };
+      if (purchase.status !== 'PENDING' || (purchase.amount > 0n && !simulatedCheckoutEnabled())) {
+        throw new ConflictException('پرداخت در دسترس نیست.');
+      }
+      await tx.planPurchase.updateMany({ where: { ...where, status: 'PENDING' },
+        data: { status: 'ACTIVE', startsAt: new Date() } });
+      return { ok: true };
+    });
+  }
+
   @Get(':slug')
   @Header('Cache-Control', 'private, no-store')
   async detail(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const user = await requireUser(request);
+    const scope = ownedCelebrationScope(slug, user.id);
     const celebration = await prisma.celebration.findFirst({
-      where: { slug, members: { some: { userId: user.id, role: 'OWNER' } } },
-      select: fields,
+      where: scope,
+      select: { ...fields, ...appearanceField, goalAmount: true, currency: true, settings: { select: giftSettings } },
     });
     if (!celebration) throw new NotFoundException();
-    return celebration;
+    const { settings, currency, goalAmount, ...card } = celebration;
+    return { ...withDisplayMode(card), messagePage: await listPresentationMessages(scope, 'owner'),
+      gifts: await giftSummary(scope, settings, currency, goalAmount, true) };
+  }
+
+  @Get(':slug/messages')
+  @Header('Cache-Control', 'private, no-store')
+  async messages(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Query('cursor') cursor?: string) {
+    const user = await requireUser(request);
+    const scope = ownedCelebrationScope(slug, user.id);
+    if (!await prisma.celebration.findFirst({ where: scope, select: { id: true } })) throw new NotFoundException();
+    return listPresentationMessages(scope, 'owner', cursor);
+  }
+
+  @Post(':slug/display-mode')
+  async changeDisplayMode(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Body() body: { displayMode?: unknown }) {
+    const user = await requireUser(request);
+    const displayMode = readDisplayMode(body?.displayMode);
+    return prisma.$transaction(async (tx) => {
+      const celebration = await tx.celebration.findFirst({
+        where: ownedCelebrationScope(slug, user.id),
+        select: { id: true },
+      });
+      if (!celebration) throw new NotFoundException();
+      return tx.celebrationDesign.upsert({
+        where: { celebrationId: celebration.id },
+        create: { celebrationId: celebration.id, displayMode, design: {} },
+        update: { displayMode },
+        select: { displayMode: true },
+      });
+    });
+  }
+
+  @Post(':slug/appearance')
+  async saveAppearance(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Body() body: { appearance?: unknown }) {
+    const user = await requireUser(request);
+    const appearance = readAppearance(body?.appearance);
+    return prisma.$transaction(async (tx) => {
+      const celebration = await tx.celebration.findFirst({
+        where: ownedCelebrationScope(slug, user.id),
+        select: { id: true, design: { select: { design: true } } },
+      });
+      if (!celebration) throw new NotFoundException();
+      const previous = celebration.design?.design;
+      const document = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {};
+      await tx.celebrationDesign.upsert({
+        where: { celebrationId: celebration.id },
+        create: { celebrationId: celebration.id, design: { appearance } },
+        update: { design: { ...document, appearance } },
+      });
+      return { ok: true };
+    });
   }
 
   @Post(':slug/publish')
@@ -79,46 +183,117 @@ export class OwnerCelebrationsController {
   @Header('Cache-Control', 'no-store')
   async list(@Req() request: Parameters<typeof requireUser>[0]) {
     const user = await requireUser(request);
-    return prisma.celebration.findMany({
+    const celebrations = await prisma.celebration.findMany({
       where: { members: { some: { userId: user.id, role: 'OWNER' } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 50,
-      select: { ...fields, contributions: {
+      select: { ...fields, ...displayModeField, contributions: {
         where: { type: 'MESSAGE_ONLY', status: 'CONFIRMED', message: { moderationStatus: 'VISIBLE' } },
         take: 20, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: { id: true, anonymous: true, guestName: true, message: { select: { body: true } } },
       } },
     });
+    return celebrations.map(withDisplayMode);
   }
 
   @Post()
   @Header('Cache-Control', 'no-store')
   async create(
     @Req() request: Parameters<typeof requireUser>[0],
-    @Body() body: { title?: unknown; description?: unknown; beneficiaryName?: unknown; occasion?: unknown; cardTheme?: unknown },
+    @Body() body: {
+      title?: unknown; description?: unknown; beneficiaryName?: unknown; occasion?: unknown;
+      cardTheme?: unknown; visibility?: unknown; requestId?: unknown; accountId?: unknown; displayMode?: unknown;
+      options?: unknown; checkout?: unknown; quotedAmount?: unknown; quotedCurrency?: unknown;
+    },
   ) {
     const user = await requireUser(request);
+    if (body?.accountId !== undefined && body.accountId !== user.id) throw new ForbiddenException();
     const title = readText(body?.title, 'عنوان جشن', 120);
     const description = readText(body?.description, 'توضیحات', 2000);
     const beneficiaryName = readText(body?.beneficiaryName, 'نام دریافت‌کننده', 100);
     const occasion = Object.values(Occasion).find((value) => value === body?.occasion);
     if (!title || !occasion) throw new BadRequestException('عنوان و مناسبت جشن را وارد کنید.');
+    const cardTheme = readCardTheme(body.cardTheme);
+    const options = body.options === undefined ? defaultOptions : body.options;
+    if (!validOptions(options)) throw new BadRequestException('تنظیمات ساخت جشن معتبر نیست.');
+    const checkout = body.checkout;
+    if (checkout !== undefined && checkout !== 'NOW' && checkout !== 'LATER') throw new BadRequestException();
+    if (!checkout && options.plan === 'PREMIUM') throw new BadRequestException('روش پرداخت را انتخاب کنید.');
+    const displayMode = body.displayMode === undefined ? 'CARD' : readDisplayMode(body.displayMode);
+    const visibility = body.visibility ?? 'PRIVATE';
+    if (visibility !== 'PRIVATE' && visibility !== 'UNLISTED' && visibility !== 'PUBLIC') {
+      throw new BadRequestException('سطح دسترسی معتبر نیست.');
+    }
+    const requestId = body.requestId;
+    if (requestId !== undefined && (typeof requestId !== 'string' ||
+      !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(requestId))) {
+      throw new BadRequestException('شناسهٔ درخواست معتبر نیست.');
+    }
+    const slug = requestId?.toLowerCase() ?? randomUUID();
 
-    return prisma.celebration.create({
-      data: {
-        slug: randomUUID(),
-        title,
-        description: description || null,
-        occasion,
-        cardTheme: readCardTheme(body.cardTheme),
-        currency: 'IRR',
-        visibility: 'PRIVATE',
-        status: 'DRAFT',
-        members: { create: { userId: user.id, role: 'OWNER' } },
-        beneficiary: beneficiaryName ? { create: { displayName: beneficiaryName } } : undefined,
-        settings: { create: { financialEnabled: false } },
-      },
-      select: fields,
-    });
+    const finalisation: { plan: typeof options.plan; checkout: Checkout; amount: unknown; currency: unknown } | undefined = checkout ? {
+      plan: options.plan, checkout, amount: body.quotedAmount, currency: body.quotedCurrency,
+    } : undefined;
+    const data: Prisma.CelebrationCreateInput = {
+          slug,
+          title,
+          description: description || null,
+          occasion,
+          cardTheme,
+          currency: options.currency,
+          goalType: options.goalAmount ? 'FIXED_GOAL' : 'NO_GOAL',
+          goalAmount: options.goalAmount ? BigInt(options.goalAmount) : null,
+          visibility,
+          status: 'DRAFT',
+          members: { create: { userId: user.id, role: 'OWNER' } },
+          beneficiary: beneficiaryName ? { create: { displayName: beneficiaryName } } : undefined,
+          settings: { create: optionSettings(options) },
+      ...(displayMode === 'BOARD' ? { design: { create: { displayMode, design: {} } } } : {}),
+    };
+    try {
+      if (!finalisation) return await prisma.celebration.create({ data, select: fields });
+      return await prisma.$transaction(async (tx) => {
+        const draft = await tx.celebration.create({
+          data: { ...data, design: { create: { displayMode, design: {} } } },
+          select: fields,
+        });
+        const quote = await verifyCreationCheckout(tx, options.plan, finalisation);
+        await tx.celebrationDesign.updateMany({ where: { celebration: { slug } }, data: { design: {
+          finalisation: { plan: options.plan, checkout: finalisation.checkout, amount: quote.amount, currency: quote.currency },
+        } } });
+        if (quote.id) {
+          const active = finalisation.checkout === 'NOW' || quote.amount === '0';
+          await tx.planPurchase.create({ data: {
+            userId: user.id, planId: quote.id, idempotencyKey: purchaseKey(slug),
+            amount: BigInt(quote.amount), currency: quote.currency,
+            status: active ? 'ACTIVE' : 'PENDING', startsAt: active ? new Date() : null,
+          } });
+        }
+        return draft;
+      });
+    } catch (error) {
+      if (!requestId || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
+      const saved = await prisma.celebration.findFirst({
+        where: { slug, members: { some: { userId: user.id, role: 'OWNER' } } },
+        select: { ...fields, currency: true, goalAmount: true, settings: true,
+          design: { select: { displayMode: true, ...(finalisation ? { design: true } : {}) } } },
+      });
+      if (!saved) throw new BadRequestException('شناسهٔ درخواست معتبر نیست.');
+      const document = saved.design?.design;
+      const snapshot = document && typeof document === 'object' && !Array.isArray(document) ? document.finalisation : null;
+      const matchesCheckout = !finalisation || (!!snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) &&
+        snapshot.plan === finalisation.plan && snapshot.checkout === finalisation.checkout &&
+        snapshot.amount === finalisation.amount && snapshot.currency === finalisation.currency);
+      if (saved.status !== 'DRAFT' || saved.title !== title || saved.description !== (description || null) ||
+        saved.occasion !== occasion || saved.cardTheme !== (cardTheme ?? 'TAZHIB') ||
+        (saved.currency ?? 'IRR') !== options.currency || (saved.goalAmount?.toString() ?? '') !== options.goalAmount ||
+        !matchesCheckout || optionFlags.some(key => (saved.settings?.[key] ?? defaultOptions[key]) !== options[key]) ||
+        (saved.design?.displayMode ?? 'CARD') !== displayMode ||
+        saved.visibility !== visibility || (saved.beneficiary?.displayName ?? '') !== beneficiaryName) {
+        throw new ConflictException('نسخهٔ دیگری از این کارت قبلاً ذخیره شده است.');
+      }
+      const { design: _design, settings: _settings, goalAmount: _goal, currency: _currency, ...draft } = saved;
+      return draft;
+    }
   }
 }

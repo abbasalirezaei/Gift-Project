@@ -1,23 +1,42 @@
 import '../src/database-env';
-import { Occasion } from '@prisma/client';
 import { prisma } from '../src/db';
-
-const categories = [
-  { slug: 'birthday', name: 'تولد', occasion: Occasion.BIRTHDAY, sortOrder: 10 },
-  { slug: 'wedding', name: 'ازدواج', occasion: Occasion.WEDDING, sortOrder: 20 },
-  { slug: 'anniversary', name: 'سالگرد', occasion: Occasion.ANNIVERSARY, sortOrder: 30 },
-  { slug: 'graduation', name: 'فارغ‌التحصیلی', occasion: Occasion.GRADUATION, sortOrder: 40 },
-  { slug: 'other', name: 'سایر مناسبت‌ها', occasion: Occasion.OTHER, sortOrder: 50 },
-] as const;
+import { occasionCatalog } from '../../web/app/occasion-catalog';
 
 async function seed() {
-  for (const category of categories) {
-    await prisma.occasionCategory.upsert({
-      where: { locale_slug: { locale: 'fa-IR', slug: category.slug } },
-      update: { name: category.name, occasion: category.occasion, sortOrder: category.sortOrder, isActive: true },
-      create: { ...category, locale: 'fa-IR' },
-    });
-  }
+  await prisma.$transaction(async (tx) => {
+    const categoryIds = new Map<string, string>();
+    for (const [index, category] of occasionCatalog.entries()) {
+      const { slug, title, description, occasion, parentSlug } = category;
+      const parentId = parentSlug ? categoryIds.get(parentSlug) : null;
+      if (parentSlug && !parentId) throw new Error(`Missing parent category: ${parentSlug}`);
+      const fields = { name: title, description, occasion, parentId, sortOrder: (index + 1) * 10, isActive: true };
+      const saved = await tx.occasionCategory.upsert({
+        where: { locale_slug: { locale: 'fa-IR', slug } },
+        update: fields,
+        create: { ...fields, locale: 'fa-IR', slug },
+        select: { id: true },
+      });
+      categoryIds.set(slug, saved.id);
+
+      for (const kind of ['CARD', 'BOARD'] as const) {
+        const templateSlug = `illustrated-${slug}-${kind.toLowerCase()}`;
+        const template = {
+          name: title,
+          description,
+          occasion,
+          occasionCategoryId: saved.id,
+          kind,
+          design: { cardTheme: category.theme },
+          sortOrder: (index + 1) * 10,
+        };
+        await tx.cardTemplate.upsert({
+          where: { slug: templateSlug },
+          update: {},
+          create: { ...template, slug: templateSlug, status: 'PUBLISHED', access: 'FREE' },
+        });
+      }
+    }
+  });
 }
 
 seed().catch((error: unknown) => {

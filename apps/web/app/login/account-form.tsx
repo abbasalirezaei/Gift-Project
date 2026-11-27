@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
-export function AccountForm({ register = false }: { register?: boolean }) {
+export function AccountForm({ register = false, destination = '/dashboard' }: { register?: boolean; destination?: string }) {
   const router = useRouter();
   const [registration, setRegistration] = useState<{ email: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export function AccountForm({ register = false }: { register?: boolean }) {
         }
         setRegistration({ email, id: result.registrationId });
       } else {
-        router.replace(register ? '/login?registered=1' : '/dashboard');
+        router.replace(register ? '/login?registered=1' : destination);
       }
     } catch {
       setError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');

@@ -168,6 +168,8 @@ model User {
   displayName    String
   passwordHash   String?
   emailVerifiedAt DateTime?
+  preferredLocale String @default("fa-IR") @db.VarChar(10)
+  emailNotificationsEnabled Boolean @default(true)
   deletedAt      DateTime?
   createdAt      DateTime             @default(now())
   memberships    CelebrationMember[]

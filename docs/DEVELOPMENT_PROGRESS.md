@@ -82,7 +82,114 @@ Current phase: Phase 01 — Project Foundation
 
 ## Next step
 
-`Epic 04 — GP-053 onward: Homepage`.
+## Epics 13–15 — Design editor, creation options and finalisation
+
+The [original task list](EPICS_13_15.md) covers GP-180–GP-215. Owners can edit illustrated or uploaded raster backgrounds, cover typography, icons and text from the dashboard. Creation options include collection settings, currency and goal, amount visibility, message permissions and plan selection. Final review uses a server quote; saving redirects to the celebration management page, where owners can revisit the design and outstanding plan purchase.
+
+Verification: 19 API tests passed, the production web and API builds passed, and Prisma validated. The local PostgreSQL test `node apps/api/test/creation-flow.local.cjs` exercised both immediate and deferred simulated checkout, owner design editing and reading the saved board; its fixture was rolled back. Browser interaction with the three new authenticated screens remains unverified.
+
+Paid checkout requires an active priced `premium` plan. Immediate simulated settlement is gated by `GIFT_ENABLE_TEST_CHECKOUT=1` outside production. Live charging and collection of monetary contributions require a payment provider; the guest financial contribution setting is saved for that flow.
+
+`Epic 12 — GP-165 onward: Card & Board Modes`. Owners can now switch between card and board from the dashboard for drafts and active celebrations.
+
+## Epic 11 — Creation Wizard
+
+| IDs | Status | Evidence |
+|---|---|---|
+| GP-154–GP-157 | Implemented | Authenticated `/create` route with three steps, existing card designs, and post-publication visibility selection. |
+| GP-158–GP-160 | Implemented | Review and account save, progress with the current step identified, back navigation and validation feedback. |
+| GP-161, GP-162 | Implemented | Partial progress saves to this browser for the signed-in account and restores after reload. The final save creates a dashboard draft. |
+| GP-163, GP-164 | Implemented | Design and settings validation, plus live preview using the existing card renderer. The API validates access and rejects stale accounts and conflicting retries. |
+
+`pnpm check` and 11 API tests passed, including three wizard API tests. Browser verification remains pending because the local smoke runner could not connect to the web server.
+
+## Epic 10 — Template Management Engine
+
+GP-144 public template listing and filters feed the illustrated gallery. The development seed publishes free card and board entries for each catalog occasion. The gallery and creation preview share three illustrated themes, and the wizard carries the selected display mode through draft creation.
+
+The admin templates tab supports listing, draft creation, editing, publishing, and archiving. Admin writes are audited, and edits and status changes use version checks. The public detail endpoint returns published templates. The gallery honors an empty published list when the API responds successfully, and reseeding preserves editorial changes. The roadmap does not contain individual acceptance criteria for GP-145–GP-153, so those IDs have not been marked complete. Premium template selection and entitlement enforcement are still open.
+
+## Epic 07 — User Account
+
+| IDs | Status | Evidence |
+|---|---|---|
+| GP-095, GP-096 | Implemented | Authenticated profile and name editing. |
+| GP-097 | Pending | Profile image upload and retrieval are not wired. |
+| GP-098 | Pending | Verified phone changes require SMS integration. |
+| GP-099 | Implemented | Password confirmation and OTP to the new email, with session revocation on success. |
+| GP-100 | Partial | Saved locale controls payment date and amount formatting. Interface translation remains pending. |
+| GP-101 | Partial | Email notification preference is saved. Notification delivery must consume it when wired. |
+| GP-102, GP-103 | Implemented | Session controls and password-confirmed soft closure. |
+| GP-104 | Implemented | Authenticated user can view recent payments and plan purchases. |
+
+## Epic 08 — Occasion Categories
+
+GP-105–GP-122 are defined in the shared catalog. GP-123 adds parent and child categories. The preference migration was applied to local PostgreSQL, and the catalog seed completed twice.
+
+## Epic 09 — Template Gallery
+
+| IDs | Status | Evidence |
+|---|---|---|
+| GP-124–GP-133 | Implemented | Occasion pages, previews, category sidebar, search, category and subcategory filters, and sorting. |
+| GP-134, GP-135 | Pending | Publication dates and usage metrics are not available. |
+| GP-136 | Implemented | Gallery can filter the available free themes. |
+| GP-137 | Partial | Premium filter has an empty state until premium templates are available. |
+| GP-138–GP-140 | Implemented | Preview, selection carried into the current creation form, and pagination. |
+| GP-141 | Pending | Current previews render with CSS. Image lazy loading remains for thumbnail assets. |
+| GP-142, GP-143 | Implemented | Occasion FAQ and page metadata. |
+
+## Epic 06 — Authentication
+
+| IDs | Status | Evidence |
+|---|---|---|
+| GP-083, GP-084 | Audited | Registration and login pages already exist. |
+| GP-085, GP-086 | Pending | Mobile registration and mobile OTP need an SMS delivery integration. |
+| GP-087–GP-089 | Audited | Email registration, password login, and email code verification are wired. |
+| GP-090 | Implemented | Email recovery at `/login/reset` with expiring codes, attempt limits, and session revocation. |
+| GP-091–GP-093 | Audited | Hashed session tokens, logout, and server checks for protected routes are in use. |
+| GP-094 | Implemented and audited | Existing database-backed throttles cover sign-in and enrollment. Recovery adds email and IP limits. |
+
+## Epic 05 — Public Pages
+
+| ID | Route | Status |
+|---|---|---|
+| GP-069 | `/how-it-works` | Implemented |
+| GP-070 | `/pricing` | Page available; official pricing pending |
+| GP-071 | `/cards` | Implemented using existing card themes |
+| GP-072 | `/gifts` | Information page; payment activation is outside this epic |
+| GP-073 | `/enterprise` | Information page; organizational offering pending |
+| GP-074 | `/about` | Implemented |
+| GP-075 | `/contact` | Page available; official contact channel pending |
+| GP-076 | `/help` | Implemented |
+| GP-077 | `/faq` | Implemented |
+| GP-078 | `/blog` | Page available; articles pending |
+| GP-079 | `/privacy` | Page available; approved policy pending |
+| GP-080 | `/terms` | Page available; approved terms pending |
+| GP-081 | 404 | Custom not-found page with home link |
+| GP-082 | Route errors | Error boundary with retry and home link |
+
+Verification: `pnpm check` built all 12 public routes and the 404 page with four build workers. All eight API tests passed. Browser interactions were not verified.
+
+## Epic 04 — Homepage
+
+| ID | Status | Evidence |
+|---|---|---|
+| GP-053 | Implemented | Shared homepage header with brand and session-aware CTA. |
+| GP-054 | Implemented | Responsive disclosure navigation with section links and Escape handling. |
+| GP-055 | Implemented | Occasion menu links to the existing homepage occasion sections. |
+| GP-056 | Implemented | Homepage hero revised toward smaller type and a quieter layout after user feedback. |
+| GP-057 | Implemented | Homepage introduces group greeting cards. |
+| GP-058 | Implemented | Homepage introduces Board with availability disclosed. |
+| GP-059 | Implemented | Homepage introduces cash gifts with availability disclosed. |
+| GP-060 | In progress | Shows three selectable themes. Popularity ranking awaits usage data. |
+| GP-061 | Implemented | Three-step explanation matches available features. |
+| GP-062 | Implemented | Labeled greeting card with sample content. |
+| GP-063 | Implemented | Labeled Board with sample messages. |
+| GP-064 | In progress | Feedback empty state awaits approved customer reviews. |
+| GP-065 | In progress | Pricing section awaits approved prices and plan details. |
+| GP-066 | Implemented | FAQ reflects current payment availability. |
+| GP-067 | Audited | Existing footer remains available. |
+| GP-068 | Implemented | Birthday campaign banner links to the account flow. |
 
 ## Epic 03 closing tasks
 

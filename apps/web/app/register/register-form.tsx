@@ -11,7 +11,7 @@ function normalizeDigits(value: string) {
   return value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
 }
 
-export function RegisterForm() {
+export function RegisterForm({ successHref = '/login?registered=1' }: { successHref?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [registration, setRegistration] = useState<Registration | null>(null);
@@ -140,7 +140,7 @@ export function RegisterForm() {
         setError(typeof result.message === 'string' ? result.message : 'کد تأیید نامعتبر است یا منقضی شده.');
         return;
       }
-      router.replace('/login?registered=1');
+      router.replace(successHref);
     } catch {
       setError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
     } finally {

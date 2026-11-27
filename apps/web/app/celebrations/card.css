@@ -36,7 +36,26 @@
   background: var(--card-paper);
   border: 1px solid var(--card-detail);
   border-radius: 16px;
-  padding: 9px;
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 10rem;
+  aspect-ratio: 1;
+  padding: 12% 14%;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  container-type: inline-size;
+}
+
+.celebration-card[data-mode="board"] {
+  min-block-size: 9rem;
+  aspect-ratio: 3 / 2;
+}
+
+.celebration-card[data-on-board] {
+  border-color: transparent;
+  background-color: transparent;
 }
 
 .celebration-card[data-theme="HAFT_RANG"] {
@@ -57,30 +76,24 @@
   gap: 10px;
   text-align: center;
   overflow-wrap: anywhere;
-  padding: clamp(22px, 6vw, 58px) clamp(14px, 4vw, 34px);
-  border: 1px solid color-mix(in srgb, var(--card-detail) 45%, transparent);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--card-paper) 94%, transparent);
   border-radius: 10px;
-}
-
-.celebration-card-ornament {
-  inline-size: 58px;
-  block-size: 14px;
-  background: radial-gradient(circle, var(--card-detail) 33%, transparent 37%) center / 15px 14px repeat-x;
-}
-
-[data-theme="HAFT_RANG"] .celebration-card-ornament {
-  background: conic-gradient(from 45deg, var(--card-detail) 25%, transparent 0 50%, var(--card-ink) 0 75%, transparent 0) center / 14px 14px;
-}
-
-[data-theme="GOL_MORGH"] .celebration-card-ornament {
-  background: radial-gradient(ellipse at 50% 90%, var(--card-detail) 45%, transparent 50%) center / 19px 14px repeat-x;
 }
 
 .celebration-card-title {
   margin: 0;
   color: var(--card-ink);
-  font-size: clamp(1.6rem, 5vw, 3rem);
+  font-size: clamp(.875rem, calc(var(--card-size-ratio, 1) * 8cqi), var(--card-title-size, 3rem));
   line-height: 1.45;
+}
+
+.celebration-card-icon { color: var(--card-ink); font-size: 1.35em; line-height: 1; }
+.celebration-card[data-custom] .celebration-card-paper {
+  color: var(--card-ink);
+  font-size: clamp(.75rem, calc(var(--card-size-ratio) * 4cqi), 1.3rem);
 }
 
 .celebration-card-copy { max-inline-size: 48ch; white-space: pre-wrap; }
@@ -100,7 +113,7 @@
 .dashboard-form .card-picker-label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .card-picker-label::after { content: ""; position: absolute; inset: 0; }
 .dashboard-form .card-picker-label input { width: auto; accent-color: var(--ink); }
-.card-picker .celebration-card { padding: 4px; border-radius: 8px; }
+.card-picker .celebration-card { aspect-ratio: 3 / 1; min-block-size: 5rem; padding: 8px; border-radius: 8px; }
 .card-picker .celebration-card-paper { padding: 8px; gap: 3px; border-radius: 4px; font-size: .75rem; }
 .card-picker .celebration-card-title { font-size: .95rem; }
 .card-picker .celebration-card-copy {

@@ -7,7 +7,7 @@ import { TextInput } from '../ui';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
-export function LoginForm() {
+export function LoginForm({ destination = '/dashboard' }: { destination?: string }) {
   const router = useRouter();
   const emailInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
@@ -54,7 +54,7 @@ export function LoginForm() {
       const response = await fetch(`${apiOrigin}/api/auth/email/verify`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, code }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorMessage(body.message, 'کد تأیید نشد. ممکن است منقضی شده باشد.'));
-      router.replace('/dashboard');
+      router.replace(destination);
     } catch (cause) { setError(errorMessage(cause instanceof Error ? cause.message : cause, 'ارتباط با سرور برقرار نشد.')); }
     finally { setBusy(false); }
   }

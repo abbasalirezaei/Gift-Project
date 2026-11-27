@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const auth = require('../dist/auth');
 const { AdminController } = require('../dist/admin');
+const { AdminTemplatesController, TemplatesController } = require('../dist/templates');
 const { prisma } = require('../dist/db');
 
 const userId = '1d4a2899-83eb-45bc-bb30-de3ebfbcd4ce';
@@ -62,4 +63,39 @@ test('report update is audited, stale updates are rejected', async (t) => {
   matches = 0;
   await assert.rejects(update(), { status: 409 });
   assert.equal(audits, 1);
+});
+
+test('template status changes require admin authorization and audit the versioned write', async (t) => {
+  const templates = new AdminTemplatesController();
+  const version = '2026-11-27T00:00:00.000Z';
+  await assert.rejects(templates.list(request), { status: 401 });
+  allow(t, userId);
+  await assert.rejects(templates.status(request, '', reportId, { status: 'ARCHIVED', version }), { status: 403 });
+  const update = t.mock.fn(async ({ where, data }) => {
+    assert.deepEqual(where, { id: reportId, updatedAt: new Date(version), status: { not: 'ARCHIVED' } });
+    return { id: reportId, slug: 'illustrated', status: data.status };
+  });
+  const audit = t.mock.fn(async ({ data }) => {
+    assert.equal(data.actorId, userId);
+    assert.equal(data.action, 'TEMPLATE_STATUS_CHANGED');
+    assert.equal(data.targetId, reportId);
+  });
+  const transaction = prisma.$transaction;
+  prisma.$transaction = (operation) => operation({ cardTemplate: { update }, adminAuditLog: { create: audit } });
+  t.after(() => { prisma.$transaction = transaction; });
+  await assert.rejects(templates.status(request, '1', reportId, { status: 'ARCHIVED', version: 'invalid' }), { status: 400 });
+  assert.equal((await templates.status(request, '1', reportId, { status: 'ARCHIVED', version })).status, 'ARCHIVED');
+  assert.equal(update.mock.callCount(), 1);
+  assert.equal(audit.mock.callCount(), 1);
+});
+
+test('public template detail scopes reads to published templates', async (t) => {
+  const original = prisma.cardTemplate.findFirst;
+  t.after(() => { prisma.cardTemplate.findFirst = original; });
+  prisma.cardTemplate.findFirst = async ({ where }) => {
+    assert.equal(where.slug, 'archived');
+    assert.equal(where.status, 'PUBLISHED');
+    return null;
+  };
+  await assert.rejects(new TemplatesController().detail('archived'), { status: 404 });
 });

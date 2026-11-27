@@ -1,0 +1,225 @@
+'use client';
+
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { Celebration, CelebrationMessagePage } from '../data';
+import { Modal } from '../ui';
+import { CelebrationCard } from './card';
+import { appearanceBackground } from './appearance';
+import './design-viewer.css';
+
+type Note = CelebrationMessagePage['items'][number];
+type ReaderPage = { kind: 'cover' | 'back' } | { kind: 'messages'; notes: Note[] };
+const number = new Intl.NumberFormat('fa-IR');
+const notesPerPage = 2;
+
+function buildPages(notes: Note[]): ReaderPage[] {
+  const pages: ReaderPage[] = [{ kind: 'cover' }];
+  for (let index = 0; index < notes.length; index += notesPerPage) {
+    pages.push({ kind: 'messages', notes: notes.slice(index, index + notesPerPage) });
+  }
+  if (!notes.length) pages.push({ kind: 'messages', notes: [] });
+  pages.push({ kind: 'back' });
+  return pages;
+}
+
+function MessageNote({ note }: { note: Note }) {
+  return (
+    <figure className="viewer-note">
+      <blockquote dir="auto">{note.body}</blockquote>
+      <figcaption><bdi>{note.author}</bdi></figcaption>
+    </figure>
+  );
+}
+
+function Cover({ celebration }: { celebration: Celebration }) {
+  return <CelebrationCard
+    theme={celebration.cardTheme}
+    title={celebration.title}
+    description={celebration.description}
+    beneficiary={celebration.beneficiary?.displayName}
+    appearance={celebration.appearance}
+  />;
+}
+
+function CardReader({ celebration, pages, page, onPageChange }: {
+  celebration: Celebration;
+  pages: ReaderPage[];
+  page: number;
+  onPageChange: (page: number) => void;
+}) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const activePage = viewport?.children.item(page);
+    if (!viewport || !(activePage instanceof HTMLElement)) return;
+
+    function alignPage() {
+      if (!viewport || !(activePage instanceof HTMLElement) || !viewport.clientWidth) return;
+      const edge = getComputedStyle(viewport).direction === 'rtl' ? 'right' : 'left';
+      viewport.scrollLeft += activePage.getBoundingClientRect()[edge] - viewport.getBoundingClientRect()[edge];
+    }
+
+    let width = viewport.clientWidth;
+    function fitPage() {
+      if (!viewport || !(activePage instanceof HTMLElement) || !viewport.clientWidth) return;
+      if (width !== viewport.clientWidth) {
+        width = viewport.clientWidth;
+        alignPage();
+      }
+      viewport.style.blockSize = `${Math.ceil(activePage.getBoundingClientRect().height)}px`;
+    }
+
+    alignPage();
+    fitPage();
+    const observer = new ResizeObserver(fitPage);
+    observer.observe(activePage);
+    return () => {
+      observer.disconnect();
+      clearTimeout(scrollTimer.current);
+    };
+  }, [page, pages.length]);
+
+  function updatePageAfterScroll() {
+    clearTimeout(scrollTimer.current);
+    scrollTimer.current = setTimeout(() => {
+      const viewport = viewportRef.current;
+      if (!viewport || !viewport.clientWidth) return;
+      const index = Math.round(Math.abs(viewport.scrollLeft) / viewport.clientWidth);
+      onPageChange(Math.min(pages.length - 1, index));
+    }, 130);
+  }
+
+  const pageLabel = `صفحهٔ ${number.format(page + 1)} از ${number.format(pages.length)}`;
+
+  return (
+    <div className="viewer-reader">
+      <div className="viewer-pages" aria-label="صفحه‌های کارت" ref={viewportRef} onScroll={updatePageAfterScroll}>
+        {pages.map((item, index) => (
+          <div className="viewer-page" key={item.kind === 'messages' ? item.notes[0]?.id ?? 'empty' : item.kind}
+            aria-hidden={page !== index}>
+            {item.kind === 'cover' && <Cover celebration={celebration} />}
+            {item.kind === 'messages' && (
+              <section className="viewer-page-paper" aria-label="پیام‌های کارت">
+                <h2>پیام‌های کارت</h2>
+                {item.notes.length ? item.notes.map((note) => <MessageNote key={note.id} note={note} />) :
+                  <p className="viewer-empty">هنوز پیامی برای نمایش نیست.</p>}
+              </section>
+            )}
+            {item.kind === 'back' && (
+              <div className="viewer-back">
+                <span>هم‌هدیه</span>
+                <p>پایان کارت</p>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="viewer-controls">
+        <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0}>صفحهٔ قبل</button>
+        <label className="viewer-scrubber">
+          <span role="status">{pageLabel}</span>
+          <input type="range" min={0} max={pages.length - 1} value={page} aria-label="رفتن به صفحهٔ کارت"
+            aria-valuetext={pageLabel} onChange={(event) => onPageChange(Number(event.currentTarget.value))} />
+        </label>
+        <button type="button" onClick={() => onPageChange(page + 1)} disabled={page === pages.length - 1}>صفحهٔ بعد</button>
+      </div>
+    </div>
+  );
+}
+
+function Board({ celebration, notes, compact }: { celebration: Celebration; notes: Note[]; compact: boolean }) {
+  const beneficiary = celebration.beneficiary?.displayName;
+  return (
+    <div className="viewer-board" dir="rtl" style={appearanceBackground(celebration.cardTheme, 'board', celebration.appearance)}>
+      {celebration.appearance ? <CelebrationCard mode="board" onBoard theme={celebration.cardTheme} title={celebration.title}
+        beneficiary={beneficiary} description={celebration.description} appearance={celebration.appearance} />
+        : (compact || beneficiary || celebration.description) && (
+        <div className="viewer-board-cover">
+          {compact && <strong>{celebration.title}</strong>}
+          {beneficiary && <p>برای <bdi>{beneficiary}</bdi></p>}
+          {celebration.description && <p dir="auto">{celebration.description}</p>}
+        </div>
+      )}
+      {notes.length ? (
+        <ul className="viewer-board-notes" aria-label="پیام‌های برد">
+          {notes.map((note) => <li key={note.id}><MessageNote note={note} /></li>)}
+        </ul>
+      ) : <p className="viewer-empty">هنوز پیامی برای نمایش روی برد نیست.</p>}
+    </div>
+  );
+}
+
+export function DesignViewer({ celebration, loadMore, compact = false }: {
+  celebration: Celebration;
+  loadMore?: (cursor: string) => Promise<CelebrationMessagePage | null>;
+  compact?: boolean;
+}) {
+  const initialCursor = celebration.messagePage?.nextCursor ?? null;
+  const [loaded, setLoaded] = useState<CelebrationMessagePage | null>(null);
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const loading = useRef(false);
+  const notes = [...new Map([...(celebration.messagePage?.items ?? []), ...(loaded?.items ?? [])].map((note) => [note.id, note])).values()];
+  const cursor = loaded ? loaded.nextCursor : initialCursor;
+  const pages = buildPages(notes);
+  const activePage = Math.min(page, pages.length - 1);
+  const isBoard = celebration.displayMode === 'BOARD';
+
+  async function appendMessages() {
+    if (!loadMore || !cursor || loading.current) return;
+    loading.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await loadMore(cursor);
+      if (!result) throw new Error('Message page unavailable');
+      setLoaded((previous) => ({
+        items: [...(previous?.items ?? []), ...result.items],
+        nextCursor: result.nextCursor === cursor ? null : result.nextCursor,
+      }));
+    } catch {
+      setError('بارگذاری پیام‌های بیشتر انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      loading.current = false;
+      setBusy(false);
+    }
+  }
+
+  function renderContent() {
+    return (
+      <>
+        {isBoard ? <Board celebration={celebration} notes={notes} compact={compact} /> :
+          compact && !notes.length ? <Cover celebration={celebration} /> :
+          <CardReader celebration={celebration} pages={pages} page={activePage} onPageChange={setPage} />}
+        {loadMore && cursor && (
+          <div className="viewer-more">
+            <button type="button" onClick={appendMessages} disabled={busy}>{busy ? 'در حال بارگذاری…' : 'پیام‌های بیشتر'}</button>
+            {error && <p role="alert">{error}</p>}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <section className="design-viewer" aria-label={isBoard ? 'نمای برد' : 'نمای کارت'}>
+      {!compact && (
+        <div className="viewer-heading">
+          <h1 dir="auto">{celebration.appearance?.title || celebration.title}</h1>
+          <button type="button" onClick={() => setExpanded(true)}>نمایش تمام‌صفحه</button>
+        </div>
+      )}
+      {renderContent()}
+      {!compact && (
+        <Modal className="design-viewer-modal" title={celebration.appearance?.title || celebration.title}
+          open={expanded} onOpenChange={setExpanded}>
+          {expanded && <div className="design-viewer">{renderContent()}</div>}
+        </Modal>
+      )}
+    </section>
+  );
+}

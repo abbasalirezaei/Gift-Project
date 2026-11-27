@@ -1,0 +1,58 @@
+import { occasionLabels } from '../components';
+import { selectedCardTheme } from '../template-selection';
+import { defaultOptions, validOptions, type CreationOptions } from '../../../api/src/creation-options';
+
+export const wizardSteps = ['طراحی کارت', 'تنظیمات', 'مرور و ذخیره'] as const;
+export const wizardVisibilityLabels = {
+  PRIVATE: 'خصوصی، فقط در داشبورد',
+  UNLISTED: 'فقط با پیوند جشن',
+  PUBLIC: 'عمومی، قابل نمایش در صفحهٔ اصلی',
+} as const;
+
+export type WizardDraft = {
+  requestId: string;
+  title: string;
+  description: string;
+  beneficiaryName: string;
+  occasion: string;
+  cardTheme: string;
+  displayMode?: 'CARD' | 'BOARD';
+  visibility: keyof typeof wizardVisibilityLabels;
+  step: 0 | 1 | 2;
+  options: CreationOptions;
+};
+
+export function newWizardDraft(requestId: string, initialTheme?: string): WizardDraft {
+  return {
+    requestId, title: '', description: '', beneficiaryName: '', occasion: '', options: { ...defaultOptions },
+    cardTheme: selectedCardTheme(initialTheme) ?? 'TAZHIB', visibility: 'PRIVATE', step: 0,
+  };
+}
+
+export function isWizardDraft(value: unknown): value is WizardDraft {
+  if (!value || typeof value !== 'object') return false;
+  const draft = value as Partial<WizardDraft>;
+  return (
+    typeof draft.requestId === 'string' && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(draft.requestId) &&
+    typeof draft.title === 'string' && draft.title.length <= 120 &&
+    typeof draft.description === 'string' && draft.description.length <= 2000 &&
+    typeof draft.beneficiaryName === 'string' && draft.beneficiaryName.length <= 100 &&
+    typeof draft.occasion === 'string' && (draft.occasion === '' || Object.hasOwn(occasionLabels, draft.occasion)) &&
+    !!selectedCardTheme(draft.cardTheme) &&
+    validOptions(draft.options) &&
+    (draft.displayMode === undefined || draft.displayMode === 'CARD' || draft.displayMode === 'BOARD') &&
+    typeof draft.visibility === 'string' && Object.hasOwn(wizardVisibilityLabels, draft.visibility) &&
+    (draft.step === 0 || draft.step === 1 || draft.step === 2)
+  );
+}
+
+export function draftStepError(draft: WizardDraft, step: WizardDraft['step']) {
+  if (step === 1 && draft.options !== undefined && !validOptions(draft.options)) return 'تنظیمات و مبلغ هدف را بررسی کنید.';
+  if (step === 0) {
+    if (!draft.title.trim()) return 'عنوان کارت را وارد کنید.';
+    if (!Object.hasOwn(occasionLabels, draft.occasion)) return 'یک مناسبت انتخاب کنید.';
+  }
+  if (step === 1 && !Object.hasOwn(wizardVisibilityLabels, draft.visibility)) {
+    return 'سطح دسترسی کارت را انتخاب کنید.';
+  }
+}
