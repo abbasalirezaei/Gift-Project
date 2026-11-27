@@ -82,6 +82,10 @@ Current phase: Phase 01 — Project Foundation
 
 ## Next step
 
+## Epic 16 — User Dashboard
+
+GP-216–GP-228: the owner dashboard lists celebrations, searches titles and recipients, and filters by lifecycle or delivery status. It pages through matching results, shows confirmed contribution counts and collected amounts per currency, and lists the next ten scheduled occasion reminders for the owner. Delivery filters reflect stored delivery records. The dashboard links to the existing creation wizard.
+
 ## Epics 13–15 — Design editor, creation options and finalisation
 
 The [original task list](EPICS_13_15.md) covers GP-180–GP-215. Owners can edit illustrated or uploaded raster backgrounds, cover typography, icons and text from the dashboard. Creation options include collection settings, currency and goal, amount visibility, message permissions and plan selection. Final review uses a server quote; saving redirects to the celebration management page, where owners can revisit the design and outstanding plan purchase.

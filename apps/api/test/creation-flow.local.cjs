@@ -44,6 +44,13 @@ async function main() {
         await api.settleCheckout(request, slug);
         assert.equal((await api.checkoutDetail(request, slug)).purchase.status, 'ACTIVE');
       }
+      const dashboard = await api.list(request, 'جشن', 'DRAFT', '1');
+      assert.equal(dashboard.items.length, 2);
+      assert.equal(dashboard.hasMore, false);
+      assert.ok(dashboard.items.every(row => row.contributionCount === 0 && row.collected === '0'));
+      assert.equal((await api.list(request, '', 'SENT', '1')).items.length, 0);
+      assert.equal((await api.list(request, 'missing title', '', '1')).items.length, 0);
+      assert.deepEqual(await api.upcoming(request), []);
       throw rollback;
     });
   } catch (error) {

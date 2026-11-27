@@ -81,6 +81,17 @@ export class OwnerCelebrationsController {
     });
   }
 
+  @Get('dashboard/upcoming')
+  @Header('Cache-Control', 'private, no-store')
+  async upcoming(@Req() request: Parameters<typeof requireUser>[0]) {
+    const user = await requireUser(request);
+    return prisma.occasionReminder.findMany({
+      where: { userId: user.id, status: 'SCHEDULED', remindAt: { gte: new Date() } },
+      select: { id: true, recipientName: true, occasion: true, remindAt: true },
+      orderBy: [{ remindAt: 'asc' }, { id: 'asc' }], take: 10,
+    });
+  }
+
   @Get(':slug')
   @Header('Cache-Control', 'private, no-store')
   async detail(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
@@ -181,19 +192,42 @@ export class OwnerCelebrationsController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  async list(@Req() request: Parameters<typeof requireUser>[0]) {
+  async list(@Req() request: Parameters<typeof requireUser>[0], @Query('q') q = '',
+    @Query('status') status = '', @Query('page') page?: string) {
     const user = await requireUser(request);
+    if (typeof q !== 'string' || q.length > 120 || (page !== undefined && !/^[1-9]\d{0,4}$/.test(page))) throw new BadRequestException();
+    const scope: Prisma.CelebrationWhereInput = { members: { some: { userId: user.id, role: 'OWNER' } } };
+    if (status === 'SENT' || status === 'SCHEDULED') scope.scheduledDelivery = { status };
+    else if (status === 'DRAFT' || status === 'ACTIVE' || status === 'CLOSED') scope.status = status;
+    else if (status) throw new BadRequestException();
+    if (q.trim()) scope.OR = [
+      { title: { contains: q.trim(), mode: 'insensitive' } },
+      { beneficiary: { displayName: { contains: q.trim(), mode: 'insensitive' } } },
+    ];
     const celebrations = await prisma.celebration.findMany({
-      where: { members: { some: { userId: user.id, role: 'OWNER' } } },
+      where: scope,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: 50,
-      select: { ...fields, ...displayModeField, contributions: {
+      take: page ? 21 : 50, skip: page ? (Number(page) - 1) * 20 : 0,
+      select: { ...fields, id: true, currency: true, settings: { select: { financialEnabled: true } },
+        scheduledDelivery: { select: { status: true } },
+        _count: { select: { contributions: { where: { status: 'CONFIRMED' } } } },
+        ...displayModeField, contributions: {
         where: { type: 'MESSAGE_ONLY', status: 'CONFIRMED', message: { moderationStatus: 'VISIBLE' } },
         take: 20, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: { id: true, anonymous: true, guestName: true, message: { select: { body: true } } },
       } },
     });
-    return celebrations.map(withDisplayMode);
+    const rows = page ? celebrations.slice(0, 20) : celebrations;
+    const totals = await prisma.contribution.groupBy({ by: ['celebrationId'], where: {
+      celebrationId: { in: rows.filter(row => row.settings?.financialEnabled).map(row => row.id) },
+      type: 'FINANCIAL', status: 'CONFIRMED',
+    }, _sum: { amount: true } });
+    const byId = new Map(totals.map(row => [row.celebrationId, row._sum.amount]));
+    const items = rows.map(({ id, settings, _count, ...row }) => ({
+      ...withDisplayMode(row), contributionCount: _count.contributions,
+      collected: settings?.financialEnabled ? String(byId.get(id) ?? 0n) : null,
+    }));
+    return page ? { items, hasMore: celebrations.length > 20 } : items;
   }
 
   @Post()

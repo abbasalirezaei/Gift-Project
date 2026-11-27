@@ -12,23 +12,31 @@ import { selectedCardTheme } from '../template-selection';
 import './dashboard.css';
 
 type OwnedCelebration = Celebration & { status: string; visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
+  contributionCount: number; collected: string | null; currency: string; scheduledDelivery: { status: string } | null;
   contributions?: { id: string; anonymous: boolean; guestName: string | null; message: { body: string } }[] };
-const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'فعال', CLOSED: 'بسته' };
+const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'فعال', CLOSED: 'بسته', SENT: 'ارسال‌شده', SCHEDULED: 'زمان‌بندی‌شده' };
+type Upcoming = { id: string; recipientName: string; occasion: keyof typeof occasionLabels; remindAt: string };
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ result?: string; theme?: string }> }) {
-  const { result, theme } = await searchParams;
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ result?: string; theme?: string; q?: string; status?: string; page?: string }> }) {
+  const { result, theme, q, status, page } = await searchParams;
+  const search = typeof q === 'string' ? q.trim().slice(0, 120) : '';
+  const filter = typeof status === 'string' && Object.hasOwn(statuses, status) ? status : '';
+  const index = typeof page === 'string' && /^[1-9]\d{0,4}$/.test(page) ? Number(page) : 1;
+  const query = (n: number) => new URLSearchParams({ q: search, status: filter, page: String(n) }).toString();
   const selectedTheme = selectedCardTheme(theme);
   if (selectedTheme) redirect(`/create?theme=${selectedTheme}`);
   const token = (await cookies()).get('gift_session')?.value;
   if (!token) redirect('/login');
   const headers = { cookie: `gift_session=${encodeURIComponent(token)}` };
-  const [response, adminAccess] = await Promise.all([
-    giftApi('owner/celebrations', { headers }).catch(() => null),
+  const [response, adminAccess, reminders] = await Promise.all([
+    giftApi('owner/celebrations?' + query(index), { headers }).catch(() => null),
     giftApi('admin/access', { headers }).catch(() => null),
+    giftApi('owner/celebrations/dashboard/upcoming', { headers }).catch(() => null),
   ]);
   if (response?.status === 401) redirect('/login');
-  const payload: unknown = response?.ok ? await response.json().catch(() => null) : null;
-  const celebrations = Array.isArray(payload) ? payload as OwnedCelebration[] : null;
+  const payload = response?.ok ? await response.json().catch(() => null) : null;
+  const celebrations = Array.isArray(payload?.items) ? payload.items as OwnedCelebration[] : null;
+  const upcoming: Upcoming[] | null = reminders?.ok ? await reminders.json().catch(() => null) : null;
 
   return (
     <div className="dashboard container">
@@ -52,12 +60,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="dashboard-grid">
           <section aria-labelledby="my-celebrations">
             <h2 id="my-celebrations">فهرست جشن‌ها</h2>
+            <form className="dashboard-form" action="/dashboard">
+              <label>عنوان جشن یا نام گیرنده<input name="q" defaultValue={search} maxLength={120} /></label>
+              <label>وضعیت<select name="status" defaultValue={filter}><option value="">همه</option>
+                {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
+              <button type="submit">جست‌وجو</button>
+            </form>
             {celebrations === null ? <p role="status">فعلاً فهرست جشن‌ها در دسترس نیست. صفحه را دوباره بارگذاری کنید.</p> :
-              celebrations.length === 0 ? <p>هنوز جشنی نساخته‌اید. برای شروع، «ساخت کارت» را انتخاب کنید.</p> :
+              celebrations.length === 0 ? <p>{search || filter || index > 1 ? 'جشنی با این مشخصات پیدا نشد.' : 'هنوز جشنی نساخته‌اید.'}</p> :
               <ul className="dashboard-list">{celebrations.map((item) => (
                 <li key={item.slug}>
                   <span className="eyebrow">{statuses[item.status]} · {occasionLabels[item.occasion ?? 'OTHER']}</span>
                   <h3>{item.title}</h3>
+                  <p>{item.contributionCount.toLocaleString('fa-IR')} مشارکت تأییدشده
+                    {item.collected !== null && ' · ' + new Intl.NumberFormat('fa-IR', { style: 'currency', currency: item.currency }).format(BigInt(item.collected))}
+                    {item.scheduledDelivery && statuses[item.scheduledDelivery.status] && ' · ' + statuses[item.scheduledDelivery.status]}</p>
                   <Link className="text-link" href={`/dashboard/manage/${encodeURIComponent(item.slug)}`}>مدیریت جشن و پلن</Link>
                   {item.beneficiary && <p>برای {item.beneficiary.displayName}</p>}
                   {item.description && <p>{item.description}</p>}
@@ -103,11 +121,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </details>}
                 </li>
               ))}</ul>}
+            <nav aria-label="صفحه‌های جشن‌ها">
+              {index > 1 && <Link href={'/dashboard?' + query(index - 1)}>صفحهٔ قبل</Link>}
+              {payload?.hasMore && <Link href={'/dashboard?' + query(index + 1)}>صفحهٔ بعد</Link>}
+            </nav>
           </section>
           <section aria-labelledby="new-celebration">
             <h2 id="new-celebration">ساخت کارت</h2>
             <p>طرح و متن کارت را انتخاب کنید و پیش‌نویس را در حساب ذخیره کنید.</p>
             <Link className="button button-primary" href="/create">ساخت کارت</Link>
+            <h2>مناسبت‌های پیش رو</h2>
+            {upcoming === null ? <p>دریافت یادآورها ممکن نشد.</p> : upcoming.length === 0 ? <p>یادآور آینده‌ای ثبت نشده است.</p> :
+              <ul>{upcoming.map(row => <li key={row.id}>{occasionLabels[row.occasion]} · {row.recipientName} · یادآوری در {new Date(row.remindAt).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' })}</li>)}</ul>}
           </section>
         </div>
       </main>
