@@ -12,6 +12,7 @@ import { selectedCardTheme } from '../template-selection';
 import './dashboard.css';
 
 type OwnedCelebration = Celebration & { status: string; visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
+  managementRole?: 'OWNER' | 'CO_ADMIN';
   contributionCount: number; collected: string | null; currency: string; scheduledDelivery: { status: string } | null;
   contributions?: { id: string; anonymous: boolean; guestName: string | null; message: { body: string } }[] };
 const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'فعال', CLOSED: 'بسته', SENT: 'ارسال‌شده', SCHEDULED: 'زمان‌بندی‌شده' };
@@ -71,12 +72,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               celebrations.length === 0 ? <p>{search || filter || index > 1 ? 'جشنی با این مشخصات پیدا نشد.' : 'هنوز جشنی نساخته‌اید.'}</p> :
               <ul className="dashboard-list">{celebrations.map((item) => (
                 <li key={item.slug}>
-                  <span className="eyebrow">{statuses[item.status]} · {occasionLabels[item.occasion ?? 'OTHER']}</span>
+                  <span className="eyebrow">{statuses[item.status]} · {occasionLabels[item.occasion ?? 'OTHER']}{item.managementRole === 'CO_ADMIN' && ' · هم‌مدیر'}</span>
                   <h3>{item.title}</h3>
                   <p>{item.contributionCount.toLocaleString('fa-IR')} مشارکت تأییدشده
                     {item.collected !== null && ' · ' + new Intl.NumberFormat('fa-IR', { style: 'currency', currency: item.currency }).format(BigInt(item.collected))}
                     {item.scheduledDelivery && statuses[item.scheduledDelivery.status] && ' · ' + statuses[item.scheduledDelivery.status]}</p>
-                  <Link className="text-link" href={`/dashboard/manage/${encodeURIComponent(item.slug)}`}>مدیریت جشن و پلن</Link>
+                  <Link className="text-link" href={`/dashboard/manage/${encodeURIComponent(item.slug)}`}>مدیریت جشن</Link>
                   {item.beneficiary && <p>برای {item.beneficiary.displayName}</p>}
                   {item.description && <p>{item.description}</p>}
                   {(item.status === 'DRAFT' || item.status === 'ACTIVE') && (
@@ -95,7 +96,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <p>{note.message.body}</p>
                     </blockquote>)}
                   </details>}
-                  <Link className="text-link" href={`/dashboard/design/${encodeURIComponent(item.slug)}`}>ویرایش طرح</Link>
+                  {item.status !== 'CLOSED' && <Link className="text-link" href={`/dashboard/design/${encodeURIComponent(item.slug)}`}>ویرایش طرح</Link>}
                   {(item.status === 'DRAFT' || item.visibility === 'PRIVATE') &&
                     <Link className="text-link" href={`/dashboard/preview/${encodeURIComponent(item.slug)}`}>
                       {item.status === 'DRAFT' ? 'پیش‌نمایش' : 'مشاهدهٔ جشن خصوصی'}
@@ -106,7 +107,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <Link className="text-link" href={`/celebrations/${encodeURIComponent(item.slug)}`}>باز کردن صفحهٔ جشن</Link>
                       <InviteLink slug={item.slug} />
                     </>)}
-                  {item.status === 'DRAFT' && <details>
+                  {item.status === 'DRAFT' && item.managementRole === 'OWNER' && <details>
                     <summary>ویرایش و انتشار</summary>
                     <form className="dashboard-form" action={editDraft.bind(null, item.slug)}>
                       <label>عنوان جشن<input name="title" required maxLength={120} defaultValue={item.title} /></label>

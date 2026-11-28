@@ -81,7 +81,7 @@ export function AppearanceEditor({ celebration, save }: {
   return (
     <div className="appearance-columns">
       <form className="appearance-form" onSubmit={submit}>
-        <fieldset disabled={busy || readingImage}>
+        <fieldset id="appearance-background" disabled={busy || readingImage}>
           <legend>پس‌زمینه</legend>
           <div className="appearance-fields">
             <label>جستجوی تصویر<input value={search} onChange={(event) => setSearch(event.target.value)} /></label>
@@ -111,13 +111,13 @@ export function AppearanceEditor({ celebration, save }: {
           </div>
           {draft.upload && <button type="button" onClick={() => update('upload', null)}>حذف تصویر بارگذاری‌شده</button>}
         </fieldset>
-        <fieldset disabled={busy}>
+        <fieldset id="appearance-copy" disabled={busy}>
           <legend>متن و نماد</legend>
           <div className="appearance-fields">
             <label>عنوان<input dir="auto" value={draft.title} placeholder={celebration.title} maxLength={120} onChange={(event) => update('title', event.target.value)} /></label>
             <label>گیرنده<input dir="auto" value={draft.recipient} placeholder={celebration.beneficiary?.displayName} maxLength={100} onChange={(event) => update('recipient', event.target.value)} /></label>
             <label>فرستنده<input dir="auto" value={draft.sender} maxLength={100} onChange={(event) => update('sender', event.target.value)} /></label>
-            <label>نماد<select value={draft.icon} onChange={(event) => update('icon', event.target.value)}>
+            <label id="appearance-icon">نماد<select value={draft.icon} onChange={(event) => update('icon', event.target.value)}>
               {icons.map(([symbol, label]) => <option key={symbol} value={symbol}>{symbol && `${symbol} `}{label}</option>)}
             </select></label>
             <label>قلم<select value={draft.font} onChange={(event) => update('font', event.target.value as Appearance['font'])}>

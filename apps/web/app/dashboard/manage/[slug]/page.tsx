@@ -1,41 +1,124 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { giftApi } from '../../../data';
+import { giftApi, type Celebration } from '../../../data';
 import { sessionHeaders } from '../../../session';
 import { formatCreationAmount } from '../../../create/quote';
+import { ManagementControls } from './management-controls';
+import { TeamControls } from './team-controls';
+import { UpgradeOffer } from './upgrade-offer';
+import { PanelPreview } from './panel-preview';
 import '../../dashboard.css';
+import './management-panel.css';
+
+export const metadata = { title: 'مدیریت جشن | هم‌هدیه', robots: { index: false } };
+
+type ManagedCelebration = Celebration & {
+  managementRole: 'OWNER' | 'CO_ADMIN';
+  status: string;
+  visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
+  messageCount: number;
+  contributionCount: number;
+  recipientPreview: Pick<Celebration, 'messagePage' | 'gifts'>;
+};
+type Purchase = { plan: { name: string }; amount: string; currency: string; status: string; testCheckout: boolean };
+const visibilityText = { PUBLIC: 'عمومی', UNLISTED: 'فقط با پیوند', PRIVATE: 'خصوصی' };
+const statusText: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'منتشرشده', CLOSED: 'بسته‌شده', ARCHIVED: 'بایگانی‌شده' };
 
 export default async function ManageCard({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ result?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ result?: string; messagePage?: string }>;
 }) {
-  const slug = encodeURIComponent((await params).slug);
+  const { slug } = await params;
+  const encoded = encodeURIComponent(slug);
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
-  const endpoint = `owner/celebrations/${slug}/checkout`;
-  const response = await giftApi(endpoint, { headers }).catch(() => null);
+  const detailEndpoint = `owner/celebrations/${encoded}`;
+  const endpoint = `${detailEndpoint}/checkout`;
+  const response = await giftApi(detailEndpoint, { headers }).catch(() => null);
   if (response?.status === 401) redirect('/login');
   if (response?.status === 404) notFound();
   if (!response?.ok) return <main><p role="alert">دریافت اطلاعات جشن ممکن نشد.</p><Link href="/dashboard">داشبورد</Link></main>;
-  const { title, purchase } = await response.json() as {
-    title: string; purchase: null | { plan: { name: string }; amount: string; currency: string; status: string; testCheckout: boolean };
-  };
+  const record: ManagedCelebration = await response.json();
+  const { managementRole, status, visibility, contributionCount, messageCount, recipientPreview, ...host } = record;
+  const owner = managementRole === 'OWNER';
+  const closed = status === 'CLOSED' || status === 'ARCHIVED';
+  const checkout = owner ? await giftApi(endpoint, { headers }).catch(() => null) : null;
+  const checkoutData: { purchase: Purchase | null } | null = checkout?.ok ? await checkout.json() : null;
+  const purchase = checkoutData?.purchase;
+  const designHref = `/dashboard/design/${encoded}`;
+  const publicHref = status === 'ACTIVE' && visibility !== 'PRIVATE' ? `/celebrations/${encoded}` : null;
+  const recipientName = host.appearance?.recipient || host.beneficiary?.displayName;
+  const recipient: Celebration = { ...host, messagePage: recipientPreview?.messagePage, gifts: recipientPreview?.gifts };
+
   async function settle() {
     'use server';
     const headers = await sessionHeaders();
     if (!headers) redirect('/login');
     const result = await giftApi(endpoint, { method: 'POST', headers }).catch(() => null);
-    redirect(`/dashboard/manage/${slug}?result=${result?.ok ? 'saved' : 'error'}`);
+    redirect(`/dashboard/manage/${encoded}?result=${result?.ok ? 'saved' : 'error'}#plan`);
   }
-  return <main className="dashboard container" dir="rtl">
-    <Link href="/dashboard">همهٔ جشن‌های من</Link>
-    <h1>{title}</h1>
-    <nav><Link href={`/dashboard/design/${slug}`}>ویرایش طرح</Link> · <Link href={`/dashboard/preview/${slug}`}>پیش‌نمایش جشن</Link></nav>
-    <h2>وضعیت پلن</h2>
-    <p>{purchase ? `${purchase.plan.name} · ${formatCreationAmount(purchase.amount, purchase.currency)}` : 'کلاسیک · رایگان'}</p>
-    {purchase && <p>{purchase.status === 'ACTIVE' ? 'فعال' : purchase.status === 'PENDING' ? 'در انتظار پرداخت' : 'غیرفعال'}</p>}
-    {(await searchParams).result === 'error' && <p role="alert">پرداخت تأیید نشد. وضعیت پلن را بررسی کنید.</p>}
-    {purchase?.status === 'PENDING' && (purchase.testCheckout
-      ? <form action={settle}><button>تکمیل پرداخت آزمایشی</button></form>
-      : <p>پرداخت آنلاین فعلاً در دسترس نیست.</p>)}
-  </main>;
+  async function loadMore(audience: 'host' | 'recipient', cursor: string) {
+    'use server';
+    const headers = await sessionHeaders();
+    if (!headers || (audience !== 'host' && audience !== 'recipient')) return null;
+    const query = new URLSearchParams({ cursor, audience });
+    const result = await giftApi(`${detailEndpoint}/messages?${query}`, { headers }).catch(() => null);
+    return result?.ok ? result.json() : null;
+  }
+  const query = await searchParams;
+
+  return (
+    <main className="manage-panel" dir="rtl">
+      <header className="manage-header manage-screen">
+        <Link className="text-link" href="/dashboard">همهٔ جشن‌های من</Link>
+        <div><h1 dir="auto">{host.appearance?.title || host.title}</h1>
+          <p>{statusText[status] ?? status} · {visibilityText[visibility]} · {owner ? 'میزبان' : 'هم‌مدیر'}</p>
+        </div>
+      </header>
+      <div className="manage-layout">
+        <aside className="manage-sidebar manage-screen">
+          <nav aria-label="بخش‌های مدیریت جشن">
+            <a href="#preview">پیش‌نمایش</a>
+            <a href="#design">طرح و جلد</a>
+            <a href="#recipient">گیرنده</a>
+            <a href="#messages">پیام‌ها و دریافت نسخه</a>
+            {!closed && <a href="#controls">تنظیمات جشن</a>}
+            {owner && <a href="#team">تیم مدیریت</a>}
+            {owner && <a href="#plan">وضعیت پلن</a>}
+          </nav>
+        </aside>
+        <div className="manage-content">
+          <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />
+          <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">
+            <h2 id="manage-design-title">طرح و جلد</h2>
+            <div className="manage-links">
+              <Link href={`${designHref}#appearance-copy`}>متن روی طرح</Link>
+              <Link href={`${designHref}#appearance-background`}>پس‌زمینه</Link>
+              <Link href={`${designHref}#appearance-icon`}>نماد</Link>
+            </div>
+          </section>
+          <section className="manage-section manage-screen" id="recipient" aria-labelledby="manage-recipient-title">
+            <h2 id="manage-recipient-title">گیرنده</h2>
+            <p>{recipientName ? <bdi>{recipientName}</bdi> : 'نام گیرنده وارد نشده است.'}</p>
+            <div className="manage-links">
+              <Link href={`${designHref}#appearance-copy`}>ویرایش نام روی طرح</Link>
+              {publicHref && <Link href={publicHref}>باز کردن صفحهٔ منتشرشده</Link>}
+            </div>
+          </section>
+          {!closed && <div className="manage-screen" id="controls"><ManagementControls slug={slug} messagePage={query.messagePage} /></div>}
+          {owner && <div className="manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
+          {owner && <section className="manage-section manage-screen" id="plan" aria-labelledby="manage-plan-title">
+            <h2 id="manage-plan-title">وضعیت پلن</h2>
+            {checkoutData ? <p>{purchase ? `${purchase.plan.name} · ${formatCreationAmount(purchase.amount, purchase.currency)}` : 'کلاسیک · رایگان'}</p>
+              : <p role="status">وضعیت پلن در دسترس نیست.</p>}
+            {purchase && <p>{purchase.status === 'ACTIVE' ? 'فعال' : purchase.status === 'PENDING' ? 'در انتظار پرداخت' : 'غیرفعال'}</p>}
+            {query.result === 'error' && <p role="alert">پرداخت تأیید نشد. وضعیت پلن را بررسی کنید.</p>}
+            {purchase?.status === 'PENDING' && (purchase.testCheckout
+              ? <form action={settle}><button type="submit">تکمیل پرداخت آزمایشی</button></form>
+              : <p>پرداخت آنلاین فعلاً در دسترس نیست.</p>)}
+            {checkoutData && !purchase && !closed && <UpgradeOffer slug={slug} />}
+          </section>}
+        </div>
+      </div>
+    </main>
+  );
 }

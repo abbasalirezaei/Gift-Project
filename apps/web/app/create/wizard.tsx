@@ -211,7 +211,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
                 </label>
               ))}
             </fieldset>
-            <OptionsForm value={draft.options} change={options => update('options', options)} />
+            <OptionsForm value={draft.options} change={options => update('options', options)} quotes={quotes} />
             </>
           )}
           {draft.step === 2 && (

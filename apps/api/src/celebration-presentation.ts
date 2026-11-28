@@ -25,6 +25,17 @@ export function ownedCelebrationScope(slug: string, userId: string): Prisma.Cele
   return { slug, members: { some: { userId, role: 'OWNER' } } };
 }
 
+export function managedCelebrationScope(slug: string, userId: string): Prisma.CelebrationWhereInput {
+  return { slug, status: { not: 'CLOSED' }, members: { some: { userId, role: { in: ['OWNER', 'CO_ADMIN'] } } } };
+}
+
+export function managementMembership(userId: string): Prisma.CelebrationWhereInput {
+  return { OR: [
+    { members: { some: { userId, role: 'OWNER' } } },
+    { status: { not: 'CLOSED' }, members: { some: { userId, role: 'CO_ADMIN' } } },
+  ] };
+}
+
 const pageSize = 24;
 
 export async function listPresentationMessages(
@@ -37,7 +48,7 @@ export async function listPresentationMessages(
     status: 'CONFIRMED',
     message: { is: {
       moderationStatus: 'VISIBLE',
-      ...(audience === 'public' ? { visibility: 'PUBLIC' } : {}),
+      ...(audience === 'public' ? { visibility: 'PUBLIC', hiddenByHost: false } : {}),
     } },
   };
   if (cursor !== undefined && (typeof cursor !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(cursor))) {

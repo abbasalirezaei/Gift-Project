@@ -7,7 +7,7 @@ import { prisma } from './db';
 import { giftSettings, giftSummary } from './gift-summary';
 import { defaultOptions, optionFlags, optionSettings, validOptions } from './creation-options';
 import { findCreationQuote, purchaseKey, simulatedCheckoutEnabled, verifyCreationCheckout, type Checkout } from './creation-billing';
-import { appearanceField, displayModeField, listPresentationMessages, ownedCelebrationScope, readDisplayMode, withDisplayMode } from './celebration-presentation';
+import { appearanceField, displayModeField, listPresentationMessages, managedCelebrationScope, managementMembership, ownedCelebrationScope, readDisplayMode, withDisplayMode } from './celebration-presentation';
 
 const fields = {
   slug: true,
@@ -61,6 +61,30 @@ export class OwnerCelebrationsController {
     } };
   }
 
+  @Post(':slug/upgrade')
+  async upgrade(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Body() body: { amount?: unknown; currency?: unknown }) {
+    const user = await requireUser(request);
+    return prisma.$transaction(async (tx) => {
+      const ownerCard = await tx.celebration.findFirst({ where: ownedCelebrationScope(slug, user.id), select: { id: true } });
+      if (!ownerCard) throw new NotFoundException();
+      const quote = await verifyCreationCheckout(tx, 'PREMIUM', {
+        checkout: 'LATER', amount: body?.amount, currency: body?.currency,
+      });
+      if (!quote.id) throw new ConflictException();
+      const free = quote.amount === '0';
+      const purchase = await tx.planPurchase.upsert({
+        where: { idempotencyKey: purchaseKey(slug) }, update: {},
+        create: { userId: user.id, planId: quote.id, idempotencyKey: purchaseKey(slug),
+          amount: BigInt(quote.amount), currency: quote.currency, status: free ? 'ACTIVE' : 'PENDING',
+          startsAt: free ? new Date() : null },
+        select: { userId: true, status: true },
+      });
+      if (purchase.userId !== user.id || !['ACTIVE', 'PENDING'].includes(purchase.status)) throw new ConflictException();
+      return { status: purchase.status };
+    });
+  }
+
   @Post(':slug/checkout')
   async settleCheckout(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const user = await requireUser(request);
@@ -96,24 +120,38 @@ export class OwnerCelebrationsController {
   @Header('Cache-Control', 'private, no-store')
   async detail(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const user = await requireUser(request);
-    const scope = ownedCelebrationScope(slug, user.id);
+    const scope = { slug, ...managementMembership(user.id) };
     const celebration = await prisma.celebration.findFirst({
       where: scope,
-      select: { ...fields, ...appearanceField, goalAmount: true, currency: true, settings: { select: giftSettings } },
+      select: {
+        ...fields, ...appearanceField, goalAmount: true, currency: true, settings: { select: giftSettings },
+        members: { where: { userId: user.id }, select: { role: true } },
+        _count: { select: { contributions: { where: { status: 'CONFIRMED' } } } },
+      },
     });
     if (!celebration) throw new NotFoundException();
-    const { settings, currency, goalAmount, ...card } = celebration;
-    return { ...withDisplayMode(card), messagePage: await listPresentationMessages(scope, 'owner'),
-      gifts: await giftSummary(scope, settings, currency, goalAmount, true) };
+    const { settings, currency, goalAmount, members, _count, ...card } = celebration;
+    const [messagePage, messageCount, gifts, recipientMessages, recipientGifts] = await Promise.all([
+      listPresentationMessages(scope, 'owner'),
+      prisma.contribution.count({ where: { celebration: scope, status: 'CONFIRMED', message: { is: { moderationStatus: 'VISIBLE' } } } }),
+      giftSummary(scope, settings, currency, goalAmount, true),
+      listPresentationMessages(scope, 'public'),
+      giftSummary(scope, settings, currency, goalAmount),
+    ]);
+    return { ...withDisplayMode(card), messagePage, messageCount, gifts,
+      managementRole: members[0]?.role, contributionCount: _count.contributions,
+      recipientPreview: { messagePage: recipientMessages, gifts: recipientGifts } };
   }
 
   @Get(':slug/messages')
   @Header('Cache-Control', 'private, no-store')
-  async messages(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Query('cursor') cursor?: string) {
+  async messages(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Query('cursor') cursor?: string, @Query('audience') audience?: string) {
     const user = await requireUser(request);
-    const scope = ownedCelebrationScope(slug, user.id);
+    if (audience !== undefined && audience !== 'host' && audience !== 'recipient') throw new BadRequestException();
+    const scope = { slug, ...managementMembership(user.id) };
     if (!await prisma.celebration.findFirst({ where: scope, select: { id: true } })) throw new NotFoundException();
-    return listPresentationMessages(scope, 'owner', cursor);
+    return listPresentationMessages(scope, audience === 'recipient' ? 'public' : 'owner', cursor);
   }
 
   @Post(':slug/display-mode')
@@ -123,7 +161,7 @@ export class OwnerCelebrationsController {
     const displayMode = readDisplayMode(body?.displayMode);
     return prisma.$transaction(async (tx) => {
       const celebration = await tx.celebration.findFirst({
-        where: ownedCelebrationScope(slug, user.id),
+        where: managedCelebrationScope(slug, user.id),
         select: { id: true },
       });
       if (!celebration) throw new NotFoundException();
@@ -143,7 +181,7 @@ export class OwnerCelebrationsController {
     const appearance = readAppearance(body?.appearance);
     return prisma.$transaction(async (tx) => {
       const celebration = await tx.celebration.findFirst({
-        where: ownedCelebrationScope(slug, user.id),
+        where: managedCelebrationScope(slug, user.id),
         select: { id: true, design: { select: { design: true } } },
       });
       if (!celebration) throw new NotFoundException();
@@ -196,7 +234,7 @@ export class OwnerCelebrationsController {
     @Query('status') status = '', @Query('page') page?: string) {
     const user = await requireUser(request);
     if (typeof q !== 'string' || q.length > 120 || (page !== undefined && !/^[1-9]\d{0,4}$/.test(page))) throw new BadRequestException();
-    const scope: Prisma.CelebrationWhereInput = { members: { some: { userId: user.id, role: 'OWNER' } } };
+    const scope: Prisma.CelebrationWhereInput = { AND: [managementMembership(user.id)] };
     if (status === 'SENT' || status === 'SCHEDULED') scope.scheduledDelivery = { status };
     else if (status === 'DRAFT' || status === 'ACTIVE' || status === 'CLOSED') scope.status = status;
     else if (status) throw new BadRequestException();
@@ -209,6 +247,7 @@ export class OwnerCelebrationsController {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: page ? 21 : 50, skip: page ? (Number(page) - 1) * 20 : 0,
       select: { ...fields, id: true, currency: true, settings: { select: { financialEnabled: true } },
+        members: { where: { userId: user.id }, select: { role: true } },
         scheduledDelivery: { select: { status: true } },
         _count: { select: { contributions: { where: { status: 'CONFIRMED' } } } },
         ...displayModeField, contributions: {
@@ -223,8 +262,9 @@ export class OwnerCelebrationsController {
       type: 'FINANCIAL', status: 'CONFIRMED',
     }, _sum: { amount: true } });
     const byId = new Map(totals.map(row => [row.celebrationId, row._sum.amount]));
-    const items = rows.map(({ id, settings, _count, ...row }) => ({
+    const items = rows.map(({ id, settings, _count, members, ...row }) => ({
       ...withDisplayMode(row), contributionCount: _count.contributions,
+      managementRole: members[0]?.role,
       collected: settings?.financialEnabled ? String(byId.get(id) ?? 0n) : null,
     }));
     return page ? { items, hasMore: celebrations.length > 20 } : items;

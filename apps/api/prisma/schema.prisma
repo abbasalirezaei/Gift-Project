@@ -298,6 +298,7 @@ model ContributionMessage {
   body              String
   visibility        MessageVisibility   @default(PUBLIC)
   moderationStatus  MessageStatus       @default(VISIBLE)
+  hiddenByHost      Boolean             @default(false)
   createdAt         DateTime            @default(now())
   contribution      Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   reports           ModerationReport[]
@@ -357,6 +358,7 @@ model CelebrationSettings {
   celebrationId              String       @id @db.Uuid
   financialEnabled           Boolean      @default(true)
   messageOnlyEnabled         Boolean      @default(true)
+  notifyOnMessage            Boolean      @default(false)
   showContributors           Boolean      @default(true)
   showAmounts                Boolean      @default(true)
   showTotal                  Boolean      @default(true)

@@ -8,6 +8,7 @@ import { AuthController } from './auth';
 import { AdminController } from './admin';
 import { ProfileController } from './profile';
 import { OwnerCelebrationsController } from './owner-celebrations';
+import { CelebrationTeamController } from './celebration-team';
 import { prisma } from './db';
 import { GuestMessagesController, acceptsGuestMessage, messageSettings } from './guest-messages';
 import { giftSettings, giftSummary } from './gift-summary';
@@ -84,7 +85,7 @@ class GiftController {
   }
 }
 
-@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, GuestMessagesController, TemplatesController, AdminTemplatesController], providers: [QueueLifecycle] })
+@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, TemplatesController, AdminTemplatesController], providers: [QueueLifecycle] })
 class AppModule {}
 
 async function bootstrap() {

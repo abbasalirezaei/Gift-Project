@@ -1,7 +1,8 @@
 import { defaultOptions, type CreationOptions } from '../../../api/src/creation-options';
+import { formatCreationAmount, type CreationQuote } from './quote';
 
-export function OptionsForm({ value = defaultOptions, change }: {
-  value?: CreationOptions; change: (options: CreationOptions) => void;
+export function OptionsForm({ value = defaultOptions, change, quotes = [] }: {
+  value?: CreationOptions; change: (options: CreationOptions) => void; quotes?: CreationQuote[];
 }) {
   function set<K extends keyof CreationOptions>(key: K, next: CreationOptions[K]) {
     change({ ...value, [key]: next, ...(key === 'financialEnabled' && !next ? { goalAmount: '' } : {}) });
@@ -34,10 +35,14 @@ export function OptionsForm({ value = defaultOptions, change }: {
       {toggle('privateMessagesEnabled', 'ارسال پیام خصوصی به میزبان')}
     </fieldset>
     <fieldset><legend>پلن کارت</legend>
-      <label className="wizard-choice"><input type="radio" name="plan" checked={value.plan === 'CLASSIC'} onChange={() => set('plan', 'CLASSIC')} />
-        <span><strong>کلاسیک</strong><small>کارت یا برد با طرح‌های عمومی</small></span></label>
-      <label className="wizard-choice"><input type="radio" name="plan" checked={value.plan === 'PREMIUM'} onChange={() => set('plan', 'PREMIUM')} />
-        <span><strong>پریمیوم</strong><small>پلن ارتقای کارت؛ هزینه و وضعیت پرداخت در مرحلهٔ بعد نمایش داده می‌شود.</small></span></label>
+      {(['CLASSIC', 'PREMIUM'] as const).map(code => {
+        const quote = quotes.find(item => item.code === code);
+        return <label key={code} className="wizard-choice"><input type="radio" name="plan" checked={value.plan === code}
+          disabled={!quote} onChange={() => set('plan', code)} />
+          <span><strong>{code === 'CLASSIC' ? 'کلاسیک' : 'پریمیوم'}</strong>
+            <small>{quote ? (quote.amount === '0' ? 'رایگان' : formatCreationAmount(quote.amount, quote.currency)) : 'فعلاً قابل انتخاب نیست'}</small></span>
+        </label>;
+      })}
     </fieldset>
   </div>;
 }
