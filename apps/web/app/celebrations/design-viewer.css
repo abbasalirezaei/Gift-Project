@@ -140,6 +140,7 @@
   border: 1px solid var(--viewer-line);
   border-radius: 14px;
   background: var(--viewer-cream) center / cover no-repeat;
+  background-attachment: local;
 }
 .viewer-board-cover { background: var(--viewer-cream); }
 .viewer-board-cover strong { color: var(--viewer-green); font-size: 1.2rem; }
@@ -169,9 +170,10 @@
   border-radius: 8px;
   background: var(--viewer-paper);
   overflow-wrap: anywhere;
+  box-shadow: 0 3px 12px #241c1012;
 }
 
-.viewer-note blockquote { margin: 0; white-space: pre-wrap; }
+.viewer-note blockquote { margin: 0; white-space: pre-wrap; line-height: 1.85; }
 .viewer-note figcaption {
   margin-block-start: 6px;
   color: var(--viewer-green);

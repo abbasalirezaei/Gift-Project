@@ -57,16 +57,17 @@ export class TemplatesController {
   ) {
     if (kind && !Object.values(TemplateKind).includes(kind as TemplateKind)) throw new BadRequestException('Invalid template kind');
     if (access && !Object.values(TemplateAccess).includes(access as TemplateAccess)) throw new BadRequestException('Invalid template access');
-    if ((search !== undefined && typeof search !== 'string') || (occasion !== undefined && typeof occasion !== 'string')) {
+    if ((search !== undefined && (typeof search !== 'string' || search.length > 100)) ||
+      (occasion !== undefined && (typeof occasion !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(occasion)))) {
       throw new BadRequestException('Invalid template query');
     }
-    const q = search?.trim().slice(0, 100);
+    const q = search?.trim();
     return prisma.cardTemplate.findMany({
       where: {
         ...publicScope,
         ...(kind ? { kind: kind as TemplateKind } : {}),
         ...(access ? { access: access as TemplateAccess } : {}),
-        ...(occasion ? { occasionCategory: { slug: occasion, isActive: true } } : {}),
+        ...(occasion ? { occasionCategory: { locale: 'fa-IR', slug: occasion, isActive: true } } : {}),
         ...(q ? { AND: { OR: [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] } } : {}),
       },
       select: publicFields,

@@ -99,3 +99,27 @@ test('public template detail scopes reads to published templates', async (t) => 
   };
   await assert.rejects(new TemplatesController().detail('archived'), { status: 404 });
 });
+
+test('public template listing uses the Persian category and validates filters', async (t) => {
+  const original = prisma.cardTemplate.findMany;
+  t.after(() => { prisma.cardTemplate.findMany = original; });
+  let calls = 0;
+  prisma.cardTemplate.findMany = async ({ where, take }) => {
+    calls++;
+    assert.equal(where.status, 'PUBLISHED');
+    assert.deepEqual(where.occasionCategory, { locale: 'fa-IR', slug: 'birthday-friends', isActive: true });
+    assert.equal(where.kind, 'BOARD');
+    assert.equal(where.access, 'FREE');
+    assert.equal(take, 48);
+    return [];
+  };
+  const templates = new TemplatesController();
+  assert.deepEqual(await templates.list('BOARD', 'birthday-friends', 'FREE'), []);
+  for (const run of [
+    () => templates.list('OTHER'),
+    () => templates.list('CARD', 'Birthday'),
+    () => templates.list('CARD', 'birthday', 'UNKNOWN'),
+    () => templates.list('CARD', 'birthday', 'FREE', 'x'.repeat(101)),
+  ]) await assert.rejects(run(), { status: 400 });
+  assert.equal(calls, 1);
+});

@@ -41,7 +41,7 @@
   min-inline-size: 0;
   min-block-size: 10rem;
   aspect-ratio: 1;
-  padding: 12% 14%;
+  padding: clamp(12px, 8%, 72px);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -73,14 +73,16 @@
 .celebration-card-paper {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: clamp(4px, 2cqi, 10px);
   text-align: center;
   overflow-wrap: anywhere;
   min-inline-size: 0;
   max-inline-size: 100%;
-  padding: 8px 12px;
+  padding: clamp(8px, 2cqi, 18px);
   background: color-mix(in srgb, var(--card-paper) 94%, transparent);
   border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--card-detail) 32%, transparent);
+  box-shadow: 0 8px 26px #29200f18;
 }
 
 .celebration-card-title {
@@ -88,6 +90,8 @@
   color: var(--card-ink);
   font-size: clamp(.875rem, calc(var(--card-size-ratio, 1) * 8cqi), var(--card-title-size, 3rem));
   line-height: 1.45;
+  max-inline-size: 18ch;
+  text-wrap: balance;
 }
 
 .celebration-card-icon { color: var(--card-ink); font-size: 1.35em; line-height: 1; }
@@ -96,7 +100,9 @@
   font-size: clamp(.75rem, calc(var(--card-size-ratio) * 4cqi), 1.3rem);
 }
 
-.celebration-card-copy { max-inline-size: 48ch; white-space: pre-wrap; }
+.celebration-card-copy { max-inline-size: 48ch; white-space: pre-wrap; line-height: 1.8; }
+.celebration-card :is(bdi, [dir="auto"]) { unicode-bidi: isolate; }
+.celebration-card[data-mode="board"] .celebration-card-paper { max-inline-size: min(100%, 48ch); }
 .card-picker { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .card-picker legend { padding: 0; margin-block-end: 8px; }
 .card-picker-options { display: grid; gap: 8px; }
