@@ -128,3 +128,8 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.celebration-card[data-theme="HELLO_BABY"][data-mode="cover"]:not([data-custom]) { aspect-ratio: 9 / 14; align-items: end; padding-block-end: 12%; }
+.celebration-card[data-theme="HELLO_BABY"]:not([data-custom]) .celebration-card-paper { background: #fff9df; color: #435e57; box-shadow: none; border: 0; }
+.printed-greeting-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.celebration-card[data-printed][data-mode="cover"] { aspect-ratio: 9 / 14; align-items: end; padding-block-start: 80%; }
+.celebration-card[data-printed][data-mode="board"] { padding-inline-start: 38%; }

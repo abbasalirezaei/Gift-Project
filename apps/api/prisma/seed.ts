@@ -19,7 +19,7 @@ async function seed() {
       categoryIds.set(slug, saved.id);
 
       for (const kind of ['CARD', 'BOARD'] as const) {
-        const templateSlug = `illustrated-${slug}-${kind.toLowerCase()}`;
+        const templateSlug = `${category.theme === 'HELLO_BABY' ? 'hello-baby' : 'illustrated'}-${slug}-${kind.toLowerCase()}`;
         const template = {
           name: title,
           description,

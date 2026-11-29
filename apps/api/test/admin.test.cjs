@@ -10,6 +10,26 @@ const reportId = '51e20a29-92d0-4837-a0d4-1c9fb6d571db';
 const request = { headers: {} };
 const controller = new AdminController();
 
+test('personal library restricts both reads to the signed-in owner and private drafts', async (t) => {
+  const { PersonalTemplatesController } = require('../dist/templates');
+  const library = new PersonalTemplatesController();
+  await assert.rejects(library.list(request), { status: 401 });
+  t.mock.method(auth, 'requireUser', async () => ({ id: userId }));
+  const scope = { ownerId: userId, slug: { startsWith: 'personal-template-' }, status: 'DRAFT' };
+  const { findMany, findFirst } = prisma.cardTemplate;
+  t.after(() => Object.assign(prisma.cardTemplate, { findMany, findFirst }));
+  prisma.cardTemplate.findMany = async ({ where }) => {
+    assert.deepEqual(where, scope);
+    return [];
+  };
+  prisma.cardTemplate.findFirst = async ({ where }) => {
+    assert.deepEqual(where, { ...scope, id: reportId });
+    return null;
+  };
+  assert.deepEqual(await library.list(request), []);
+  await assert.rejects(library.detail(request, reportId), { status: 404 });
+});
+
 function allow(testContext, userIds) {
   const previous = process.env.ADMIN_USER_IDS;
   testContext.after(() => {
@@ -72,7 +92,7 @@ test('template status changes require admin authorization and audit the versione
   allow(t, userId);
   await assert.rejects(templates.status(request, '', reportId, { status: 'ARCHIVED', version }), { status: 403 });
   const update = t.mock.fn(async ({ where, data }) => {
-    assert.deepEqual(where, { id: reportId, updatedAt: new Date(version), status: { not: 'ARCHIVED' } });
+    assert.deepEqual(where, { id: reportId, NOT: { slug: { startsWith: 'personal-template-' } }, updatedAt: new Date(version), status: { not: 'ARCHIVED' } });
     return { id: reportId, slug: 'illustrated', status: data.status };
   });
   const audit = t.mock.fn(async ({ data }) => {

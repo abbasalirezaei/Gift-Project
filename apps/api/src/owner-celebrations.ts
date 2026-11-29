@@ -30,7 +30,7 @@ function readText(value: unknown, label: string, limit: number) {
 
 function readCardTheme(value: unknown) {
   if (value === undefined) return undefined;
-  if (value === 'TAZHIB' || value === 'HAFT_RANG' || value === 'GOL_MORGH') return value;
+  if (value === 'HELLO_BABY' || value === 'TAZHIB' || value === 'HAFT_RANG' || value === 'GOL_MORGH') return value;
   throw new BadRequestException('طرح کارت معتبر نیست.');
 }
 

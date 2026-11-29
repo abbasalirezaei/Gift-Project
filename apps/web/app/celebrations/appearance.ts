@@ -2,12 +2,14 @@ import { templateArtwork } from './template-artwork';
 
 export type Appearance = {
   background: string;
+  pattern?: 'none' | 'dots' | 'lines';
   upload: string | null;
   fit: 'cover' | 'contain' | 'fill';
   icon: string;
   title: string;
   recipient: string;
   sender: string;
+  dedication?: string;
   font: 'sans' | 'serif';
   color: string;
   size: number;
@@ -23,8 +25,13 @@ export function appearanceBackground(theme: string | undefined, kind: 'cover' | 
   const uploaded = appearance?.upload;
   const url = uploaded && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(uploaded)
     ? uploaded : templateArtwork(appearance?.background || theme, kind);
+  const size = appearance?.fit === 'fill' ? '100% 100%' : (appearance?.fit ?? 'cover');
+  const pattern = appearance?.pattern === 'dots'
+    ? 'radial-gradient(circle, #41382c28 1px, transparent 1.5px)'
+    : appearance?.pattern === 'lines' ? 'repeating-linear-gradient(135deg, #41382c16 0 1px, transparent 1px 12px)' : '';
   return {
-    backgroundImage: `url("${url}")`,
-    backgroundSize: appearance?.fit === 'fill' ? '100% 100%' : (appearance?.fit ?? 'cover'),
+    backgroundImage: pattern ? `${pattern}, url("${url}")` : `url("${url}")`,
+    backgroundSize: pattern ? `18px 18px, ${size}` : size,
+    backgroundRepeat: pattern ? 'repeat, no-repeat' : 'no-repeat',
   };
 }

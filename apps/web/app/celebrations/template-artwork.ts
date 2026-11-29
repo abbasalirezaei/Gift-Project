@@ -1,12 +1,13 @@
 import { selectedCardTheme } from '../template-selection';
 
 const artwork = {
-  TAZHIB: 'tazhib',
-  HAFT_RANG: 'haft-rang',
-  GOL_MORGH: 'gol-morgh',
+  TAZHIB: 'orbit',
+  HAFT_RANG: 'fold',
+  GOL_MORGH: 'bloom',
 } as const;
 
-export function templateArtwork(theme: unknown, kind: 'cover' | 'board') {
+export function templateArtwork(theme: unknown, kind: 'cover' | 'board', thumbnail = false) {
   const key = selectedCardTheme(theme) ?? 'TAZHIB';
-  return `/illustrated/${artwork[key]}-${kind}.png`;
+  if (key === 'HELLO_BABY') return `/minimal/hello-baby-${kind}.svg`;
+  return `/minimal/${artwork[key]}-${kind}${thumbnail ? '-thumb.webp' : '.png'}`;
 }

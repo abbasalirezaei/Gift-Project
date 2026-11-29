@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
-const themes = ['TAZHIB', 'HAFT_RANG', 'GOL_MORGH'];
+const themes = ['TAZHIB', 'HAFT_RANG', 'GOL_MORGH', 'HELLO_BABY'];
 const icons = ['', '✦', '♥', '❀', '☀', '★'];
 
 function invalid(): never {
@@ -82,12 +82,14 @@ export function readAppearance(value: unknown) {
   if (typeof size !== 'number' || !Number.isInteger(size) || size < 16 || size > 48) invalid();
   return {
     background: choice(input.background, ['', ...themes]),
+    ...(input.pattern === undefined ? {} : { pattern: choice(input.pattern, ['none', 'dots', 'lines'] as const) }),
     upload: readImage(input.upload),
     fit: choice(input.fit, ['cover', 'contain', 'fill'] as const),
     icon: choice(input.icon, icons),
     title: readString(input.title, 120),
     recipient: readString(input.recipient, 100),
     sender: readString(input.sender, 100),
+    ...(input.dedication === undefined ? {} : { dedication: readString(input.dedication, 240) }),
     font: choice(input.font, ['sans', 'serif'] as const),
     color,
     size,

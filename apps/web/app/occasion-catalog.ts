@@ -3,7 +3,7 @@ type OccasionEntry = {
   title: string;
   description: string;
   occasion: 'BIRTHDAY' | 'WEDDING' | 'ANNIVERSARY' | 'GRADUATION' | 'OTHER';
-  theme: 'TAZHIB' | 'HAFT_RANG' | 'GOL_MORGH';
+  theme: 'TAZHIB' | 'HAFT_RANG' | 'GOL_MORGH' | 'HELLO_BABY';
   parentSlug?: string;
 };
 
@@ -17,7 +17,7 @@ export const occasionCatalog: readonly OccasionEntry[] = [
   { slug: 'graduation', title: 'فارغ‌التحصیلی', description: 'برای جشن گرفتن پایان یک دوره و شروع مسیری تازه', occasion: 'GRADUATION', theme: 'TAZHIB' },
   { slug: 'get-well', title: 'آرزوی سلامتی', description: 'برای فرستادن دلگرمی و آرزوی بهبودی', occasion: 'OTHER', theme: 'HAFT_RANG' },
   { slug: 'congratulations', title: 'تبریک موفقیت', description: 'برای جشن گرفتن یک موفقیت شخصی یا کاری', occasion: 'OTHER', theme: 'GOL_MORGH' },
-  { slug: 'new-baby', title: 'تولد نوزاد', description: 'برای خوشامدگویی به تازه‌ترین عضو خانواده', occasion: 'OTHER', theme: 'TAZHIB' },
+  { slug: 'new-baby', title: 'تولد نوزاد', description: 'برای خوشامدگویی به تازه‌ترین عضو خانواده', occasion: 'OTHER', theme: 'HELLO_BABY' },
   { slug: 'mothers-day', title: 'روز مادر', description: 'برای جمع‌کردن پیام‌های قدردانی خانواده', occasion: 'OTHER', theme: 'HAFT_RANG' },
   { slug: 'fathers-day', title: 'روز پدر', description: 'برای فرستادن پیام‌های خانواده به پدر', occasion: 'OTHER', theme: 'GOL_MORGH' },
   { slug: 'valentines', title: 'ولنتاین', description: 'برای نوشتن یک یادداشت دوستانه یا عاشقانه', occasion: 'OTHER', theme: 'TAZHIB' },

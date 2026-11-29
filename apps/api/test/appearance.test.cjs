@@ -14,10 +14,11 @@ const design = {
 
 test('appearance validates and bounds image and text customization', () => {
   assert.deepEqual(readAppearance(design), design);
+  for (const pattern of ['none', 'dots', 'lines']) assert.equal(readAppearance({ ...design, pattern }).pattern, pattern);
   for (const change of [
     { upload: 'data:image/svg+xml;base64,PHN2Zz4=' }, { upload: 'data:image/png;base64,AAAA' },
     { upload: `data:image/png;base64,${'A'.repeat(88_000)}` }, { color: 'red' }, { size: 49 },
-    { icon: '<svg>' }, { title: 'س'.repeat(121) }, { position: 'left' },
+    { icon: '<svg>' }, { title: 'س'.repeat(121) }, { position: 'left' }, { pattern: 'unknown' },
   ]) {
     assert.throws(() => readAppearance({ ...design, ...change }), { status: 400 });
   }

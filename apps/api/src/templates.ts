@@ -5,6 +5,12 @@ import {
 import { Occasion, Prisma, TemplateAccess, TemplateKind, TemplateStatus } from '@prisma/client';
 import { checkWriteHeader, requireAdmin } from './admin';
 import { prisma } from './db';
+import { randomUUID } from 'node:crypto';
+import { requireUser } from './auth';
+import { readAppearance } from './appearance';
+
+const privatePrefix = 'personal-template-';
+const editorialScope = { NOT: { slug: { startsWith: privatePrefix } } };
 
 const publicFields = {
   slug: true, name: true, description: true, occasion: true, kind: true, access: true,
@@ -13,19 +19,20 @@ const publicFields = {
 } satisfies Prisma.CardTemplateSelect;
 const adminFields = { ...publicFields, id: true, status: true, updatedAt: true } satisfies Prisma.CardTemplateSelect;
 const publicScope = {
+  ...editorialScope,
   status: 'PUBLISHED',
   OR: [{ occasionCategoryId: null }, { occasionCategory: { isActive: true } }],
 } satisfies Prisma.CardTemplateWhereInput;
 type SessionRequest = Parameters<typeof requireAdmin>[0];
 type TemplateInput = Record<string, unknown>;
-const themes = ['TAZHIB', 'HAFT_RANG', 'GOL_MORGH'];
+const themes = ['TAZHIB', 'HAFT_RANG', 'GOL_MORGH', 'HELLO_BABY'];
 
 async function templateInput(body: TemplateInput | undefined) {
   const { slug, name, description, category, occasion, kind, access, cardTheme, sortOrder } = body ?? {};
   const validOccasion = Object.values(Occasion).find((value) => value === occasion);
   const validKind = Object.values(TemplateKind).find((value) => value === kind);
   const validAccess = Object.values(TemplateAccess).find((value) => value === access);
-  if (typeof slug !== 'string' || slug.length > 80 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+  if (typeof slug !== 'string' || slug.startsWith(privatePrefix) || slug.length > 80 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
     typeof name !== 'string' || !name.trim() || name.trim().length > 120 ||
     (description != null && (typeof description !== 'string' || description.length > 500)) ||
     (category != null && (typeof category !== 'string' || category.length > 80)) ||
@@ -84,6 +91,41 @@ export class TemplatesController {
   }
 }
 
+@Controller('owner/templates')
+export class PersonalTemplatesController {
+  @Get()
+  @Header('Cache-Control', 'private, no-store')
+  async list(@Req() request: SessionRequest) {
+    const { id: ownerId } = await requireUser(request);
+    return prisma.cardTemplate.findMany({
+      where: { ownerId, slug: { startsWith: privatePrefix }, status: 'DRAFT' },
+      select: { id: true, name: true }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    });
+  }
+
+  @Get(':id')
+  @Header('Cache-Control', 'private, no-store')
+  async detail(@Req() request: SessionRequest, @Param('id', ParseUUIDPipe) id: string) {
+    const { id: ownerId } = await requireUser(request);
+    const row = await prisma.cardTemplate.findFirst({
+      where: { id, ownerId, slug: { startsWith: privatePrefix }, status: 'DRAFT' }, select: { design: true },
+    });
+    if (!row) throw new NotFoundException();
+    return row.design;
+  }
+
+  @Post()
+  async create(@Req() request: SessionRequest, @Body() body: TemplateInput) {
+    const { id: ownerId } = await requireUser(request);
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    if (!name || name.length > 120 || (body.kind !== 'CARD' && body.kind !== 'BOARD')) throw new BadRequestException();
+    const design = readAppearance(body.appearance);
+    return prisma.cardTemplate.create({ data: {
+      name, ownerId, kind: body.kind, slug: privatePrefix + randomUUID(), occasion: 'OTHER', status: 'DRAFT', design,
+    }, select: { id: true, name: true } });
+  }
+}
+
 @Controller('admin/templates')
 export class AdminTemplatesController {
   @Get()
@@ -92,7 +134,7 @@ export class AdminTemplatesController {
     await requireAdmin(request);
     if (!/^[1-9]\d{0,5}$/.test(page)) throw new BadRequestException();
     const rows = await prisma.cardTemplate.findMany({
-      skip: (Number(page) - 1) * 30, take: 31, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: adminFields,
+      where: editorialScope, skip: (Number(page) - 1) * 30, take: 31, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: adminFields,
     });
     return { items: rows.slice(0, 30), hasMore: rows.length > 30 };
   }
@@ -114,7 +156,7 @@ export class AdminTemplatesController {
     checkWriteHeader(marker);
     const data = await templateInput(body);
     return this.write(actor.id, 'TEMPLATE_EDITED', (tx) => tx.cardTemplate.update({
-      where: { id, updatedAt: this.version(body?.version) }, data, select: adminFields,
+      where: { id, ...editorialScope, updatedAt: this.version(body?.version) }, data, select: adminFields,
     }));
   }
 
@@ -126,7 +168,7 @@ export class AdminTemplatesController {
     const status = Object.values(TemplateStatus).find((value) => value === body?.status);
     if (!status) throw new BadRequestException();
     return this.write(actor.id, 'TEMPLATE_STATUS_CHANGED', (tx) => tx.cardTemplate.update({
-      where: { id, updatedAt: this.version(body?.version), status: { not: status } },
+      where: { id, ...editorialScope, updatedAt: this.version(body?.version), status: { not: status } },
       data: { status }, select: adminFields,
     }));
   }

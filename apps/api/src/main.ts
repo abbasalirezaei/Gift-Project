@@ -14,7 +14,7 @@ import { GuestMessagesController, acceptsGuestMessage, messageSettings } from '.
 import { giftSettings, giftSummary } from './gift-summary';
 import { logger } from './logger';
 import { QueueLifecycle } from './queue-lifecycle';
-import { AdminTemplatesController, TemplatesController } from './templates';
+import { AdminTemplatesController, TemplatesController, PersonalTemplatesController } from './templates';
 import { appearanceField, listPresentationMessages, publicCelebrationScope, withDisplayMode } from './celebration-presentation';
 
 @Catch()
@@ -85,7 +85,7 @@ class GiftController {
   }
 }
 
-@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, TemplatesController, AdminTemplatesController], providers: [QueueLifecycle] })
+@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, TemplatesController, AdminTemplatesController, PersonalTemplatesController], providers: [QueueLifecycle] })
 class AppModule {}
 
 async function bootstrap() {

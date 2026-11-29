@@ -1,5 +1,5 @@
 export function selectedCardTheme(value: unknown) {
-  return value === 'TAZHIB' || value === 'HAFT_RANG' || value === 'GOL_MORGH' ? value : undefined;
+  return value === 'HELLO_BABY' || value === 'TAZHIB' || value === 'HAFT_RANG' || value === 'GOL_MORGH' ? value : undefined;
 }
 
 export function selectedDisplayMode(value: unknown) {

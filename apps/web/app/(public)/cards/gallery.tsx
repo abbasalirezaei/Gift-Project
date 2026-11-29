@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { templateArtwork } from '../../celebrations/template-artwork';
 import { occasionCatalog } from '../../occasion-catalog';
 import { Brand } from '../../components';
 import { cardThemes, CelebrationCard } from '../../celebrations/card';
@@ -110,7 +111,10 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
           {results.length === 0 && <p>{access === 'premium' ? 'هنوز طرح پریمیومی منتشر نشده است.' : 'طرحی با این جستجو پیدا نشد.'} <Link className="text-link" href={path}>پاک کردن فیلترها</Link></p>}
           <div className="occasion-gallery-grid">
             {results.slice((page - 1) * pageSize, page * pageSize).map((entry) => <article className="occasion-gallery-card" key={`${entry.occasionSlug}:${entry.slug}`}>
-              <div aria-hidden="true"><CelebrationCard mode={isBoard ? 'board' : 'cover'} theme={entry.theme} title={entry.title} /></div>
+              <div className="gallery-thumbnail" aria-hidden="true" data-mode={mode} data-theme={entry.theme}>
+                <img src={templateArtwork(entry.theme, isBoard ? 'board' : 'cover', true)} alt="" loading="lazy" decoding="async" />
+                <strong dir="auto">{entry.title}</strong>
+              </div>
               <div className="occasion-gallery-card-body">
                 <h2><Link href={categoryLink(entry.occasionSlug)}>{entry.title}</Link></h2>
                 <p>{themeName(entry)} · رایگان</p>
