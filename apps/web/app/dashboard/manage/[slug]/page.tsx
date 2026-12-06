@@ -104,7 +104,7 @@ export default async function ManageCard({ params, searchParams }: {
               {publicHref && <Link href={publicHref}>باز کردن صفحهٔ منتشرشده</Link>}
             </div>
           </section>
-          {!closed && <div className="manage-screen" id="controls"><ManagementControls slug={slug} messagePage={query.messagePage} /></div>}
+          {!closed && <div className="manage-screen" id="controls"><ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} /></div>}
           {owner && <div className="manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
           {owner && <section className="manage-section manage-screen" id="plan" aria-labelledby="manage-plan-title">
             <h2 id="manage-plan-title">وضعیت پلن</h2>

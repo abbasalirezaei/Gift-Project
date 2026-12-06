@@ -196,6 +196,43 @@ export class OwnerCelebrationsController {
     });
   }
 
+  @Post(':slug/template')
+  async applyTemplate(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Body() body: { template?: unknown }) {
+    const user = await requireUser(request);
+    const templateSlug = body?.template;
+    if (typeof templateSlug !== 'string' || !templateSlug || templateSlug.length > 80) throw new BadRequestException();
+    return prisma.$transaction(async tx => {
+      const card = await tx.celebration.findFirst({ where: { ...ownedCelebrationScope(slug, user.id), status: { not: 'CLOSED' } },
+        select: { id: true, design: { select: { design: true, displayMode: true } } } });
+      if (!card) throw new NotFoundException();
+      const template = await tx.cardTemplate.findFirst({ where: { slug: templateSlug, status: 'PUBLISHED',
+        NOT: { slug: { startsWith: 'personal-template-' } }, kind: card.design?.displayMode ?? 'CARD',
+        OR: [{ occasionCategoryId: null }, { occasionCategory: { isActive: true } }] } });
+      if (!template) throw new NotFoundException();
+      if (template.access === 'PREMIUM') {
+        const now = new Date();
+        const purchase = await tx.planPurchase.findFirst({ where: { userId: user.id, idempotencyKey: purchaseKey(slug),
+          status: 'ACTIVE', plan: { slug: 'premium' }, AND: [
+            { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+            { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          ] }, select: { id: true } });
+        if (!purchase) throw new ForbiddenException();
+      }
+      const data = template.design;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new BadRequestException();
+      const cardTheme = readCardTheme(data.cardTheme);
+      if (!cardTheme) throw new BadRequestException();
+      const previous = card.design?.design;
+      const document = previous && typeof previous === 'object' && !Array.isArray(previous) ? previous : {};
+      const appearance = document.appearance ? { ...readAppearance(document.appearance), background: cardTheme, upload: null } : undefined;
+      const design = { ...document, templateSlug, ...(appearance && { appearance }) };
+      await tx.celebration.update({ where: { id: card.id }, data: { cardTheme } });
+      await tx.celebrationDesign.upsert({ where: { celebrationId: card.id }, create: { celebrationId: card.id, design }, update: { design } });
+      return { ok: true };
+    }, { isolationLevel: 'Serializable' });
+  }
+
   @Post(':slug/publish')
   async publish(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
     @Body() body: { visibility?: unknown }) {

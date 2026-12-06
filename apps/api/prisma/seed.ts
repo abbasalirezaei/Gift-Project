@@ -1,9 +1,9 @@
 import '../src/database-env';
 import { prisma } from '../src/db';
 import { occasionCatalog } from '../../web/app/occasion-catalog';
+import type { Prisma } from '@prisma/client';
 
-async function seed() {
-  await prisma.$transaction(async (tx) => {
+export async function seedCatalog(tx: Prisma.TransactionClient) {
     const categoryIds = new Map<string, string>();
     for (const [index, category] of occasionCatalog.entries()) {
       const { slug, title, description, occasion, parentSlug } = category;
@@ -36,10 +36,9 @@ async function seed() {
         });
       }
     }
-  });
 }
 
-seed().catch((error: unknown) => {
+if (require.main === module) prisma.$transaction(seedCatalog).catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 }).finally(async () => {

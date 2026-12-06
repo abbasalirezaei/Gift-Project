@@ -7,7 +7,7 @@ import './editor.css';
 
 export const metadata = { title: 'ویرایش طرح | هم‌هدیه', robots: { index: false } };
 
-export default async function DesignPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function DesignPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ templateResult?: string }> }) {
   const { slug } = await params;
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
@@ -18,6 +18,17 @@ export default async function DesignPage({ params }: { params: Promise<{ slug: s
   if (!response?.ok) return <main><Link href="/dashboard">بازگشت به داشبورد</Link><p role="status">ویرایش طرح موقتاً در دسترس نیست.</p></main>;
   const record: Celebration = await response.json();
   const { title, description, cardTheme, beneficiary, displayMode, appearance } = record;
+  const result = (await searchParams).templateResult;
+  const premiumResponse = await giftApi(`templates?kind=${displayMode ?? 'CARD'}&access=PREMIUM`).catch(() => null);
+  const premium: { slug: string; name: string }[] = premiumResponse?.ok ? await premiumResponse.json() : [];
+  async function choose(form: FormData) {
+    'use server';
+    const headers = await sessionHeaders();
+    if (!headers) redirect('/login');
+    const response = await giftApi(`${endpoint}/template`, { method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ template: form.get('template') }) }).catch(() => null);
+    redirect(`/dashboard/design/${encodeURIComponent(slug)}?templateResult=${response?.ok ? 'saved' : response?.status === 403 ? 'locked' : 'error'}`);
+  }
   const library = await giftApi('owner/templates', { headers }).catch(() => null);
   const templates: { id: string; name: string }[] = library?.ok ? await library.json() : [];
 
@@ -60,7 +71,10 @@ export default async function DesignPage({ params }: { params: Promise<{ slug: s
         <Link className="text-link" href={`/dashboard/preview/${encodeURIComponent(slug)}`}>نمای جشن</Link>
       </nav>
       <h1>ویرایش طرح جشن</h1>
-      <AppearanceEditor celebration={{ slug, title, description, cardTheme, beneficiary, displayMode, appearance }} save={save}
+      {premium.length > 0 && <form action={choose}><label>قالب پریمیوم <select name="template">{premium.map(item =>
+        <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label><button>اعمال قالب ذخیره‌شده روی جشن</button></form>}
+      {result && <p role="status">{result === 'saved' ? 'قالب اعمال شد.' : result === 'locked' ? 'پلن پریمیوم فعال برای این جشن لازم است.' : 'اعمال قالب ممکن نشد.'}</p>}
+      <AppearanceEditor key={JSON.stringify([cardTheme, appearance])} celebration={{ slug, title, description, cardTheme, beneficiary, displayMode, appearance }} save={save}
         templates={templates} storeTemplate={storeTemplate} loadTemplate={loadTemplate} />
     </main>
   );

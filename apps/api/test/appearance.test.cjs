@@ -32,7 +32,8 @@ test('saving an appearance checks ownership and keeps existing mode and design d
   let written;
   const tx = {
     celebration: { findFirst: async ({ where }) => {
-      assert.deepEqual(where, { slug: 'test-board', members: { some: { userId: 'owner-one', role: 'OWNER' } } });
+      assert.deepEqual(where, { slug: 'test-board', status: { not: 'CLOSED' },
+        members: { some: { userId: 'owner-one', role: { in: ['OWNER', 'CO_ADMIN'] } } } });
       return found ? { id: 'row-id', design: { design: { retained: true } } } : null;
     } },
     celebrationDesign: { upsert: async (input) => { written = input; } },

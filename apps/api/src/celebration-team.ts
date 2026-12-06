@@ -6,9 +6,9 @@ import { ownedCelebrationScope } from './celebration-presentation';
 import { prisma } from './db';
 
 @Controller('owner/celebrations/:slug')
-@Header('Cache-Control', 'private, no-store')
 export class CelebrationTeamController {
   @Get('team')
+  @Header('Cache-Control', 'private, no-store')
   async list(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const { id } = await requireUser(request);
     const celebration = await prisma.celebration.findFirst({
@@ -24,6 +24,7 @@ export class CelebrationTeamController {
   }
 
   @Post('team')
+  @Header('Cache-Control', 'private, no-store')
   async add(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
     @Body() body: { email?: unknown }) {
     const { id } = await requireUser(request);
@@ -45,6 +46,7 @@ export class CelebrationTeamController {
   }
 
   @Post('team/remove')
+  @Header('Cache-Control', 'private, no-store')
   async remove(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
     @Body() body: { userId?: unknown }) {
     const { id } = await requireUser(request);
@@ -63,6 +65,7 @@ export class CelebrationTeamController {
   }
 
   @Post('clone')
+  @Header('Cache-Control', 'private, no-store')
   async clone(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const { id } = await requireUser(request);
     const source = await prisma.celebration.findFirst({
@@ -95,6 +98,7 @@ export class CelebrationTeamController {
   }
 
   @Post('archive')
+  @Header('Cache-Control', 'private, no-store')
   async archive(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
     @Body() body: { confirmed?: unknown }) {
     const { id } = await requireUser(request);
