@@ -9,6 +9,7 @@ import { CardPicker } from './card-picker';
 import { InviteLink } from './invite-link';
 import { SaveButton } from './save-button';
 import { selectedCardTheme } from '../template-selection';
+import { formatGiftAmount } from '../create/quote';
 import './dashboard.css';
 
 type OwnedCelebration = Celebration & { status: string; visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
@@ -75,7 +76,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <span className="eyebrow">{statuses[item.status]} · {occasionLabels[item.occasion ?? 'OTHER']}{item.managementRole === 'CO_ADMIN' && ' · هم‌مدیر'}</span>
                   <h3>{item.title}</h3>
                   <p>{item.contributionCount.toLocaleString('fa-IR')} مشارکت تأییدشده
-                    {item.collected !== null && ' · ' + new Intl.NumberFormat('fa-IR', { style: 'currency', currency: item.currency }).format(BigInt(item.collected))}
+                    {item.collected !== null && <> · <bdi>{formatGiftAmount(item.collected, item.currency)}</bdi></>}
                     {item.scheduledDelivery && statuses[item.scheduledDelivery.status] && ' · ' + statuses[item.scheduledDelivery.status]}</p>
                   <Link className="text-link" href={`/dashboard/manage/${encodeURIComponent(item.slug)}`}>مدیریت جشن</Link>
                   {item.beneficiary && <p>برای {item.beneficiary.displayName}</p>}
@@ -122,10 +123,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </details>}
                 </li>
               ))}</ul>}
-            <nav aria-label="صفحه‌های جشن‌ها">
+            {(index > 1 || (payload?.hasMore && index < 99999)) && <nav aria-label="صفحه‌های جشن‌ها">
               {index > 1 && <Link href={'/dashboard?' + query(index - 1)}>صفحهٔ قبل</Link>}
-              {payload?.hasMore && <Link href={'/dashboard?' + query(index + 1)}>صفحهٔ بعد</Link>}
-            </nav>
+              <span aria-current="page"> صفحهٔ {index.toLocaleString('fa-IR')} </span>
+              {payload?.hasMore && index < 99999 && <Link href={'/dashboard?' + query(index + 1)}>صفحهٔ بعد</Link>}
+            </nav>}
           </section>
           <section aria-labelledby="new-celebration">
             <h2 id="new-celebration">ساخت کارت</h2>
