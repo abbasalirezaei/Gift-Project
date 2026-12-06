@@ -1,0 +1,8 @@
+.manage-panel { max-inline-size: 72rem; margin-inline: auto; padding: clamp(1rem, 4vw, 3rem); }
+.manage-layout { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 4fr); gap: 2rem; }
+.manage-sidebar nav, .manage-content { display: grid; align-content: start; gap: 1rem; }
+.manage-section { padding: 1rem; border: 1px solid var(--line); border-radius: 12px; }
+.manage-links, .manage-toggle, .manage-stats { display: flex; flex-wrap: wrap; gap: 1rem; }
+.manage-print { display: none; }
+@media (max-width: 680px) { .manage-layout { grid-template-columns: minmax(0, 1fr); } }
+@media print { .manage-screen { display: none; } .manage-print, .manage-layout { display: block; } }

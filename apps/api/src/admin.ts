@@ -10,7 +10,7 @@ type SessionRequest = Parameters<typeof requireUser>[0];
 const pageSize = 20;
 const recentFirst = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
 
-async function requireAdmin(request: SessionRequest) {
+export async function requireAdmin(request: SessionRequest) {
   const user = await requireUser(request);
   const ids = (process.env.ADMIN_USER_IDS ?? '').split(',').map((id) => id.trim().toLowerCase());
   if (!ids.includes(user.id.toLowerCase())) throw new ForbiddenException();
@@ -27,7 +27,7 @@ function pageResult<T>(rows: T[]) {
   return { items: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
 }
 
-function checkWriteHeader(marker: string | undefined) {
+export function checkWriteHeader(marker: string | undefined) {
   if (marker !== '1') throw new ForbiddenException();
 }
 

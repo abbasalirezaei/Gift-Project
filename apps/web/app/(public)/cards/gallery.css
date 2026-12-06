@@ -1,0 +1,97 @@
+.illustrated-gallery {
+  --gallery-paper: #f8f2e8;
+  --gallery-border: #e0d4c3;
+  --gallery-ink: #223c34;
+  background: var(--gallery-paper);
+}
+
+.illustrated-gallery-intro {
+  padding-block: clamp(20px, 5vw, 56px);
+  border-block-end: 1px solid var(--gallery-border);
+  margin-block-end: 24px;
+}
+
+.illustrated-gallery-intro h1 {
+  color: var(--gallery-ink);
+  font-size: clamp(1.9rem, 5.8vw, 3.65rem);
+}
+
+.illustrated-gallery-intro .public-guide-intro { margin-block-end: 0; }
+
+.occasion-gallery-layout {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 4fr);
+  gap: 24px;
+}
+
+.occasion-gallery-side,
+.occasion-gallery-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.occasion-gallery-side {
+  flex-direction: column;
+  align-content: start;
+  align-items: start;
+  border-inline-end: 1px solid var(--gallery-border);
+  padding-inline-end: 12px;
+}
+
+.occasion-gallery-side a { padding: 4px 9px; }
+.occasion-gallery-side a[aria-current] { font-weight: 700; color: var(--gallery-ink); background: #e8dfce; border-radius: 6px; }
+.occasion-gallery-filters { align-items: end; }
+.occasion-gallery-filters label { display: grid; gap: 4px; }
+.occasion-gallery-filters :is(input, select, button) {
+  min-block-size: 40px;
+  max-inline-size: 100%;
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+.occasion-gallery-filters button { cursor: pointer; }
+.occasion-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+.occasion-gallery-card {
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 7px;
+  border: 1px solid var(--gallery-border);
+  border-radius: 13px;
+  background: #fffaf0;
+  box-shadow: 0 4px 14px #55381312;
+}
+.occasion-gallery-card-body { padding: 12px 8px 6px; }
+.occasion-gallery-card .celebration-card { border-radius: 8px; }
+.occasion-gallery-card h2 { font-size: 1.12rem; margin: 0; overflow-wrap: anywhere; }
+.occasion-gallery-card p { margin: 4px 0 12px; }
+.occasion-gallery-card summary, .occasion-gallery-faq summary { cursor: pointer; }
+.occasion-gallery-card details .celebration-card { margin-block-start: 8px; }
+.occasion-gallery-card .public-guide-action { margin-block-start: 10px; }
+.occasion-gallery-subcategories, .occasion-gallery-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.occasion-gallery-pagination, .occasion-gallery-faq { margin-block: 20px; }
+.occasion-gallery-pagination a, .occasion-gallery-subcategories a { text-decoration: underline; }
+@media (max-width: 620px) {
+  .occasion-gallery-layout { grid-template-columns: minmax(0, 1fr); }
+  .occasion-gallery-side { flex-direction: row; border: 0; padding: 0; gap: 4px; }
+}
+.gallery-thumbnail { display: grid; place-items: center; position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1; border-radius: 8px; }
+.gallery-thumbnail[data-mode="BOARD"] { aspect-ratio: 3 / 2; }
+.gallery-thumbnail img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.gallery-thumbnail strong { max-inline-size: 75%; overflow-wrap: anywhere; text-align: center; padding: .4em .8em; border-radius: .45em; background: #fffaf0ed; color: #223c34; }
+.gallery-thumbnail[data-theme="HELLO_BABY"][data-mode="CARD"] { aspect-ratio: 9 / 14; }
+.gallery-thumbnail[data-theme="HELLO_BABY"] strong { align-self: end; margin-block-end: 9%; }

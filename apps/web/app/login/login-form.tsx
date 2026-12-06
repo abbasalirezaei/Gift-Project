@@ -2,10 +2,12 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Button } from '../components';
+import { TextInput } from '../ui';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
-export function LoginForm() {
+export function LoginForm({ destination = '/dashboard' }: { destination?: string }) {
   const router = useRouter();
   const emailInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
@@ -52,17 +54,16 @@ export function LoginForm() {
       const response = await fetch(`${apiOrigin}/api/auth/email/verify`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, code }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorMessage(body.message, 'کد تأیید نشد. ممکن است منقضی شده باشد.'));
-      router.replace('/dashboard');
+      router.replace(destination);
     } catch (cause) { setError(errorMessage(cause instanceof Error ? cause.message : cause, 'ارتباط با سرور برقرار نشد.')); }
     finally { setBusy(false); }
   }
 
   return <form className="auth-form" onSubmit={step === 'email' ? requestCode : verifyCode}>
-    <label htmlFor="email">ایمیل</label>
-    <input ref={emailInput} id="email" type="email" dir="ltr" autoComplete="email" required disabled={step === 'code' || busy} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+    <TextInput ref={emailInput} label="ایمیل" id="email" type="email" dir="ltr" autoComplete="email" required disabled={step === 'code' || busy} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
     {step === 'code' && <><div className="code-label"><label htmlFor="code">کد ورود</label><button type="button" disabled={busy} onClick={editEmail}>تغییر ایمیل</button></div><input id="code" className="code-input" dir="ltr" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9۰-۹]{6}" maxLength={6} required autoFocus disabled={busy} value={code} onChange={(event) => setCode(event.target.value.replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g, ''))} placeholder="••••••" /></>}
     {message && <p className="form-message" role="status">{message}</p>}
     {error && <div className="form-error" role="alert"><p>{error}</p>{step === 'code' && <button type="button" disabled={busy} onClick={editEmail}>درخواست کد تازه</button>}</div>}
-    <button className="button button-primary auth-submit" disabled={busy}>{busy ? 'کمی صبر کن…' : step === 'email' ? 'ارسال کد ورود' : 'تأیید و ورود'}</button>
+    <Button className="auth-submit" disabled={busy}>{busy ? 'کمی صبر کن…' : step === 'email' ? 'ارسال کد ورود' : 'تأیید و ورود'}</Button>
   </form>;
 }

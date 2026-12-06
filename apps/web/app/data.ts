@@ -1,10 +1,21 @@
+import type { Appearance } from './celebrations/appearance';
+
 export interface Celebration {
   slug: string;
   title: string;
   description: string | null;
   cardTheme?: string;
+  displayMode?: 'CARD' | 'BOARD';
+  appearance?: Appearance;
+  messagePage?: CelebrationMessagePage;
+  gifts?: { currency: string; goal: string | null; total: string | null; recent: { id: string; amount: string }[] } | null;
   occasion?: 'BIRTHDAY' | 'WEDDING' | 'ANNIVERSARY' | 'GRADUATION' | 'OTHER';
   beneficiary: { displayName: string } | null;
+}
+
+export interface CelebrationMessagePage {
+  items: { id: string; author: string; body: string }[];
+  nextCursor: string | null;
 }
 
 export function giftApi(path: string, options?: RequestInit) {

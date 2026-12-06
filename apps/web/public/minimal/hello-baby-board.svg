@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600">
+  <rect width="100%" height="100%" fill="#fff0af"/>
+  <defs><path id="spark" d="m0 -12 3 9 8 3 -8 3 -3 10 -3 -10 -8 -3 8 -3z"/></defs>
+  <g fill="#d88755"><use href="#spark" transform="translate(81 72)"/><use href="#spark" transform="translate(765 78)"/><use href="#spark" transform="translate(117 312)"/><use href="#spark" transform="translate(783 468)"/><use href="#spark" transform="translate(189 534)"/><use href="#spark" transform="translate(657 341.99999999999994)"/></g>
+  <g transform="translate(715 180) scale(0.68)">
+    <path d="M-110 16 C-137 -140 41 -167 61 -34 S-16 145 97 141" fill="none" stroke="#af7859" stroke-width="3" stroke-dasharray="5 6"/>
+    <ellipse cx="65" cy="-69" rx="37" ry="47" fill="#df785c" transform="rotate(14 65 -69)"/>
+    <path d="m55 -26 8 7 -12 1z" fill="#bd604e"/>
+    <path d="M49 -95q-12 9 -11 22" fill="none" stroke="#ffe5c6" stroke-width="6" stroke-linecap="round"/>
+    <g text-anchor="middle" direction="rtl" font-family="Tahoma, sans-serif" font-weight="bold" paint-order="stroke" stroke="#fffaf0" stroke-linejoin="round" stroke-width="14">
+      <text y="34" font-size="68" fill="#446c66">سلام</text>
+      <text y="135" font-size="102" fill="#ae5436">کوچولو</text>
+    </g>
+  </g>
+</svg>

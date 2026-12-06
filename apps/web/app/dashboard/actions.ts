@@ -15,7 +15,7 @@ export async function logout() {
   redirect('/');
 }
 
-async function updateDraft(slug: string, operation: 'edit' | 'publish', body: object) {
+async function updateDraft(slug: string, operation: 'edit' | 'publish' | 'display-mode', body: object) {
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
   const response = await giftApi(`owner/celebrations/${encodeURIComponent(slug)}/${operation}`, {
@@ -35,18 +35,6 @@ export async function publishDraft(slug: string, form: FormData) {
   await updateDraft(slug, 'publish', { visibility: form.get('visibility') });
 }
 
-export async function createCelebration(form: FormData) {
-  const token = (await cookies()).get('gift_session')?.value;
-  if (!token) redirect('/login');
-  const body = Object.fromEntries(
-    ['title', 'description', 'beneficiaryName', 'occasion', 'cardTheme'].map((key) => [key, form.get(key)]),
-  );
-  const response = await giftApi('owner/celebrations', {
-    method: 'POST',
-    headers: { cookie: `gift_session=${encodeURIComponent(token)}`, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  }).catch(() => null);
-  if (response?.status === 401) redirect('/login');
-  redirect(response?.ok ? '/dashboard?result=created' :
-    response?.status === 400 ? '/dashboard?result=invalid' : '/dashboard?result=unavailable');
+export async function changeDisplayMode(slug: string, form: FormData) {
+  await updateDraft(slug, 'display-mode', { displayMode: form.get('displayMode') });
 }

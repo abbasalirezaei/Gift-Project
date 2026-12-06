@@ -5,8 +5,11 @@
   "scripts": {
     "dev:api": "pnpm --filter @gift/api dev",
     "dev:web": "pnpm --filter @gift/web dev",
-    "build": "pnpm -r build",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "test:api": "pnpm --filter @gift/api test",
+    "check": "pnpm --filter @gift/web typecheck && pnpm build && pnpm --filter @gift/api prisma validate",
     "db:generate": "pnpm --filter @gift/api prisma generate",
-    "db:migrate": "pnpm --filter @gift/api prisma migrate deploy"
+    "db:migrate": "pnpm --filter @gift/api prisma migrate deploy",
+    "db:seed": "pnpm --filter @gift/api seed"
   }
 }

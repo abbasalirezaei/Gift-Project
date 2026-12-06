@@ -18,8 +18,15 @@ export default async function Preview({ params }: { params: Promise<{ slug: stri
   if (!response?.ok) return <main><Link href="/dashboard">بازگشت به داشبورد</Link><p role="status">نمای جشن موقتاً در دسترس نیست.</p></main>;
   const celebration: Celebration & { status: string } = await response.json();
   const ownerLabel = celebration.status === 'DRAFT' ? 'پیش‌نمایش پیش‌نویس ذخیره‌شده' : 'نمای جشن برای میزبان';
+  async function loadMore(cursor: string) {
+    'use server';
+    const headers = await sessionHeaders();
+    if (!headers) return null;
+    const response = await giftApi(`owner/celebrations/${encodeURIComponent(slug)}/messages?cursor=${encodeURIComponent(cursor)}`, { headers }).catch(() => null);
+    return response?.ok ? response.json() : null;
+  }
   return (
-    <CelebrationView celebration={celebration} ownerLabel={ownerLabel}>
+    <CelebrationView celebration={celebration} ownerLabel={ownerLabel} loadMore={loadMore}>
       {celebration.status === 'DRAFT' && <PublishForm slug={slug} />}
     </CelebrationView>
   );

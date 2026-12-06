@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { giftApi, type Celebration } from '../../data';
 import { CelebrationView } from '../celebration-view';
 import { MessageForm } from '../message-form';
+import { hasActiveSession } from '../../session';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +12,17 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
   const response = await giftApi('celebrations/' + encodeURIComponent(slug)).catch(() => null);
   if (response?.status === 404) notFound();
   if (!response?.ok) return <main><Link href="/">جشن‌های عمومی</Link><p role="status">دسترسی به جشن موقتاً برقرار نیست.</p></main>;
-  const celebration: Celebration & { acceptsMessages: boolean; requiresGuestEmail: boolean } = await response.json();
-  return <CelebrationView celebration={celebration}>
-    {celebration.acceptsMessages && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail} />}
+  const celebration: Celebration & { acceptsMessages: boolean; requiresGuestEmail: boolean; memberMessages: boolean;
+    allowsAnonymous: boolean; allowsPrivate: boolean } = await response.json();
+  const canSend = celebration.acceptsMessages || (celebration.memberMessages && await hasActiveSession());
+  async function loadMore(cursor: string) {
+    'use server';
+    const response = await giftApi(`celebrations/${encodeURIComponent(slug)}/messages?cursor=${encodeURIComponent(cursor)}`).catch(() => null);
+    return response?.ok ? response.json() : null;
+  }
+  return <CelebrationView celebration={celebration} loadMore={loadMore}>
+    {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail}
+      allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}
+    {!canSend && celebration.memberMessages && <Link href="/login">برای ثبت پیام وارد حساب شوید</Link>}
   </CelebrationView>;
 }

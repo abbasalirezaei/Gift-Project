@@ -30,6 +30,7 @@ enum GoalType {
 }
 enum MemberRole {
   OWNER
+  CO_ADMIN
 }
 enum ContributionType {
   FINANCIAL
@@ -100,6 +101,66 @@ enum MediaStatus {
   FAILED
   DELETED
 }
+enum TemplateKind {
+  CARD
+  BOARD
+}
+enum TemplateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum TemplateAccess {
+  FREE
+  PREMIUM
+}
+enum CelebrationDisplayMode {
+  CARD
+  BOARD
+}
+enum ReminderStatus {
+  SCHEDULED
+  SENT
+  CANCELLED
+  FAILED
+}
+enum NotificationType {
+  GENERAL
+  INVITATION
+  MESSAGE
+  REMINDER
+  DELIVERY
+  PAYMENT
+}
+enum DeliveryChannel {
+  EMAIL
+  IN_APP
+}
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+enum ScheduledDeliveryStatus {
+  SCHEDULED
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+enum PlanStatus {
+  ACTIVE
+  INACTIVE
+}
+enum PlanPurchaseStatus {
+  PENDING
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  REFUNDED
+  FAILED
+}
 model User {
   id             String               @id @default(uuid()) @db.Uuid
   email          String?              @unique
@@ -107,15 +168,23 @@ model User {
   displayName    String
   passwordHash   String?
   emailVerifiedAt DateTime?
+  preferredLocale String @default("fa-IR") @db.VarChar(10)
+  emailNotificationsEnabled Boolean @default(true)
   deletedAt      DateTime?
   createdAt      DateTime             @default(now())
   memberships    CelebrationMember[]
   beneficiaries  Beneficiary[]
   contributions  Contribution[]
   reports        ModerationReport[]
+  reviewedReports ModerationReport[] @relation("ReportReviewer")
   auditLogs      AdminAuditLog[]
   assets         MediaAsset[]
   authSessions   AuthSession[]
+  templates      CardTemplate[]
+  sentInvitations Invitation[] @relation("InvitationSender")
+  reminders       OccasionReminder[]
+  notifications   Notification[]
+  planPurchases   PlanPurchase[]
 }
 
 model EmailAuthChallenge {
@@ -159,6 +228,7 @@ model Celebration {
   visibility     Visibility            @default(UNLISTED)
   status         CelebrationStatus     @default(DRAFT)
   occasion       Occasion
+  occasionCategoryId String?            @db.Uuid
   cardTheme      String                @default("TAZHIB")
   goalType       GoalType              @default(NO_GOAL)
   goalAmount     BigInt?
@@ -168,9 +238,14 @@ model Celebration {
   members        CelebrationMember[]
   beneficiary    Beneficiary?
   settings       CelebrationSettings?
+  design         CelebrationDesign?
+  invitations    Invitation[]
+  reminders      OccasionReminder[]
+  scheduledDelivery ScheduledDelivery?
   contributions  Contribution[]
   coverId        String?               @db.Uuid
   cover          MediaAsset?           @relation(fields: [coverId], references: [id], onDelete: SetNull)
+  occasionCategory OccasionCategory?   @relation(fields: [occasionCategoryId], references: [id], onDelete: SetNull)
 
   @@index([visibility, status, createdAt, id])
 }
@@ -223,6 +298,7 @@ model ContributionMessage {
   body              String
   visibility        MessageVisibility   @default(PUBLIC)
   moderationStatus  MessageStatus       @default(VISIBLE)
+  hiddenByHost      Boolean             @default(false)
   createdAt         DateTime            @default(now())
   contribution      Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   reports           ModerationReport[]
@@ -250,12 +326,14 @@ model Payment {
 model PaymentTransaction {
   id               String           @id @default(uuid()) @db.Uuid
   paymentId        String           @db.Uuid
+  provider         String
   type             TransactionType
   providerEventId  String?
+  metadata         Json?
   createdAt        DateTime         @default(now())
   payment          Payment          @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
-  @@unique([paymentId, providerEventId])
+  @@unique([provider, providerEventId])
   @@index([paymentId, createdAt])
 }
 
@@ -265,6 +343,10 @@ model Refund {
   idempotencyKey  String        @unique
   status          RefundStatus  @default(REQUESTED)
   amount          BigInt
+  providerReference String?
+  reason          String?
+  failureReason   String?
+  processedAt     DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   payment         Payment       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
@@ -276,6 +358,7 @@ model CelebrationSettings {
   celebrationId              String       @id @db.Uuid
   financialEnabled           Boolean      @default(true)
   messageOnlyEnabled         Boolean      @default(true)
+  notifyOnMessage            Boolean      @default(false)
   showContributors           Boolean      @default(true)
   showAmounts                Boolean      @default(true)
   showTotal                  Boolean      @default(true)
@@ -294,12 +377,16 @@ model ModerationReport {
   id          String               @id @default(uuid()) @db.Uuid
   messageId   String               @db.Uuid
   reporterId  String?              @db.Uuid
+  reviewerId  String?              @db.Uuid
   type        ReportType
   status      ReportStatus         @default(PENDING)
   details     String?
+  resolutionNote String?
+  reviewedAt  DateTime?
   createdAt   DateTime             @default(now())
   message     ContributionMessage  @relation(fields: [messageId], references: [id], onDelete: Restrict)
   reporter    User?                @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  reviewer    User?                @relation("ReportReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([messageId])
@@ -312,6 +399,7 @@ model AdminAuditLog {
   action      String
   targetType  String
   targetId    String
+  requestId   String?
   metadata    Json?
   createdAt   DateTime  @default(now())
   actor       User      @relation(fields: [actorId], references: [id], onDelete: Restrict)
@@ -325,11 +413,193 @@ model MediaAsset {
   ownerId            String         @db.Uuid
   storageProvider    String
   storageKey         String
+  originalName       String?
+  contentType        String?
+  sizeBytes          BigInt?
+  checksumSha256     String?
   status             MediaStatus    @default(UPLOADED)
   createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  deletedAt          DateTime?
   owner              User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   celebrationCovers  Celebration[]
+  templatePreviews   CardTemplate[]
 
   @@unique([storageProvider, storageKey])
   @@index([ownerId, status])
+}
+
+model CardTemplate {
+  id              String         @id @default(uuid()) @db.Uuid
+  slug            String         @unique
+  name            String
+  description     String?
+  occasion        Occasion
+  occasionCategoryId String?        @db.Uuid
+  kind            TemplateKind   @default(CARD)
+  status          TemplateStatus @default(DRAFT)
+  access          TemplateAccess @default(FREE)
+  design          Json
+  sortOrder       Int            @default(0)
+  previewAssetId  String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  previewAsset    MediaAsset?    @relation(fields: [previewAssetId], references: [id], onDelete: SetNull)
+  ownerId         String?        @db.Uuid
+  owner           User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  occasionCategory OccasionCategory? @relation(fields: [occasionCategoryId], references: [id], onDelete: SetNull)
+
+  @@index([occasion, status, sortOrder])
+  @@index([status, access, createdAt])
+  @@index([ownerId, status])
+}
+
+model OccasionCategory {
+  id          String             @id @default(uuid()) @db.Uuid
+  slug        String
+  name        String
+  description String?
+  locale      String             @default("fa-IR")
+  occasion    Occasion
+  sortOrder   Int                @default(0)
+  isActive    Boolean            @default(true)
+  parentId    String?            @db.Uuid
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  parent      OccasionCategory?  @relation("OccasionCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    OccasionCategory[] @relation("OccasionCategoryTree")
+  celebrations Celebration[]
+  templates    CardTemplate[]
+
+  @@unique([locale, slug])
+  @@index([occasion, isActive, sortOrder])
+  @@index([parentId, isActive, sortOrder])
+}
+
+model CelebrationDesign {
+  id            String                 @id @default(uuid()) @db.Uuid
+  celebrationId String                 @unique @db.Uuid
+  displayMode   CelebrationDisplayMode @default(CARD)
+  design        Json
+  version       Int                    @default(1)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  celebration  Celebration            @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+}
+
+model Invitation {
+  id           String     @id @default(uuid()) @db.Uuid
+  celebrationId String    @db.Uuid
+  invitedById  String     @db.Uuid
+  invitedEmail String?
+  role         MemberRole @default(CO_ADMIN)
+  tokenHash    String     @unique
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime   @default(now())
+  celebration Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  invitedBy    User       @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([celebrationId, revokedAt, expiresAt])
+  @@index([invitedEmail, createdAt])
+}
+
+model OccasionReminder {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  celebrationId  String?        @db.Uuid
+  occasion       Occasion
+  recipientName  String
+  remindAt       DateTime
+  status         ReminderStatus @default(SCHEDULED)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  celebration    Celebration?   @relation(fields: [celebrationId], references: [id], onDelete: SetNull)
+
+  @@index([status, remindAt])
+  @@index([userId, remindAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([userId, readAt, createdAt])
+}
+
+model NotificationDelivery {
+  id                String         @id @default(uuid()) @db.Uuid
+  notificationId    String         @db.Uuid
+  channel           DeliveryChannel
+  status            DeliveryStatus @default(PENDING)
+  providerReference String?
+  attempts          Int            @default(0)
+  lastError         String?
+  nextAttemptAt     DateTime?
+  deliveredAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  notification      Notification   @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([status, nextAttemptAt])
+}
+
+model ScheduledDelivery {
+  id             String                 @id @default(uuid()) @db.Uuid
+  celebrationId  String                 @unique @db.Uuid
+  idempotencyKey String                 @unique
+  scheduledFor   DateTime
+  status         ScheduledDeliveryStatus @default(SCHEDULED)
+  attempts       Int                    @default(0)
+  lastError      String?
+  deliveredAt    DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  celebration   Celebration            @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+
+  @@index([status, scheduledFor])
+}
+
+model Plan {
+  id          String     @id @default(uuid()) @db.Uuid
+  slug        String     @unique
+  name        String
+  description String?
+  price       BigInt
+  currency    String     @db.Char(3)
+  status      PlanStatus @default(ACTIVE)
+  features    Json
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  purchases   PlanPurchase[]
+
+  @@index([status, price])
+}
+
+model PlanPurchase {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @db.Uuid
+  planId         String            @db.Uuid
+  idempotencyKey String            @unique
+  status         PlanPurchaseStatus @default(PENDING)
+  amount         BigInt
+  currency       String            @db.Char(3)
+  startsAt       DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  user           User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  plan           Plan              @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, createdAt])
+  @@index([planId, status])
 }
