@@ -8,7 +8,7 @@ import { saveWizardDraft } from './actions';
 import { draftStepError, isWizardDraft, newWizardDraft, wizardSteps, type WizardDraft } from './draft';
 import './wizard.css';
 import { OptionsForm } from './options-form';
-import { formatCreationAmount, type CreationQuote } from './quote';
+import { formatCreationAmount, formatGiftAmount, type CreationQuote } from './quote';
 
 const visibilityOptions = [
   ['PRIVATE', 'خصوصی', 'فقط از داشبورد خودتان قابل مشاهده است.'],
@@ -218,6 +218,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
             <>
               <dl className="wizard-summary">
                 <div><dt>عنوان</dt><dd>{draft.title.trim()}</dd></div>
+                {draft.description.trim() && <div><dt>توضیحات</dt><dd dir="auto">{draft.description.trim()}</dd></div>}
                 {draft.beneficiaryName.trim() && <div><dt>گیرنده</dt><dd>{draft.beneficiaryName.trim()}</dd></div>}
                 <div><dt>مناسبت</dt><dd>{occasionLabels[draft.occasion]}</dd></div>
                 <div><dt>طرح</dt><dd>{cardThemes.find(([value]) => value === draft.cardTheme)?.[1]}</dd></div>
@@ -228,7 +229,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
                 {draft.options.financialEnabled && <>
                   <div><dt>مشارکت مالی مهمانان</dt><dd>{draft.options.guestContributionsEnabled ? 'فعال' : 'غیرفعال'}</dd></div>
                   <div><dt>هدف مالی</dt><dd>{draft.options.goalAmount
-                    ? formatCreationAmount(draft.options.goalAmount, draft.options.currency)
+                    ? formatGiftAmount(draft.options.goalAmount, draft.options.currency)
                     : `بدون هدف · ${draft.options.currency}`}</dd></div>
                   <div><dt>نمایش کمک‌ها</dt><dd>{draft.options.showTotal ? 'مجموع قابل مشاهده' : 'مجموع پنهان'}، {draft.options.showAmounts ? 'مبلغ‌ها قابل مشاهده' : 'مبلغ‌ها پنهان'}</dd></div>
                 </>}
