@@ -11,5 +11,8 @@
     "db:generate": "pnpm --filter @gift/api prisma generate",
     "db:migrate": "pnpm --filter @gift/api prisma migrate deploy",
     "db:seed": "pnpm --filter @gift/api seed"
+  },
+  "dependencies": {
+    "ioredis": "^6.1.1"
   }
 }

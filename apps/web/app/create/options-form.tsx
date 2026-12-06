@@ -19,7 +19,10 @@ export function OptionsForm({ value = defaultOptions, change, quotes = [] }: {
           <option value="IRR">ریال ایران</option><option value="USD">دلار آمریکا</option><option value="EUR">یورو</option>
         </select></label>
         <label>هدف اختیاری ({value.currency === 'IRR' ? 'ریال' : 'سنت'})<input dir="ltr" inputMode="numeric"
-          maxLength={18} value={value.goalAmount} onChange={e => set('goalAmount', e.target.value.replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776)))} /></label>
+          value={value.goalAmount} onChange={e => {
+            const amount = e.target.value.replace(/[۰-۹٠-٩]/g, digit => String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) % 10)).replace(/[٬,]/g, '');
+            if (amount.length <= 18) set('goalAmount', amount);
+          }} /></label>
         <label>مشارکت مالی برای<select value={String(value.guestContributionsEnabled)} onChange={e => set('guestContributionsEnabled', e.target.value === 'true')}>
           <option value="true">همهٔ همراهان</option><option value="false">فقط کاربران واردشده</option>
         </select></label>
@@ -40,6 +43,7 @@ export function OptionsForm({ value = defaultOptions, change, quotes = [] }: {
         return <label key={code} className="wizard-choice"><input type="radio" name="plan" checked={value.plan === code}
           disabled={!quote} onChange={() => set('plan', code)} />
           <span><strong>{code === 'CLASSIC' ? 'کلاسیک' : 'پریمیوم'}</strong>
+            <small>{code === 'CLASSIC' ? 'قالب‌های رایگان و دریافت پیام' : 'امکانات کلاسیک و دسترسی به قالب‌های پریمیوم برای همین جشن پس از فعال‌شدن پلن'}</small>
             <small>{quote ? (quote.amount === '0' ? 'رایگان' : formatCreationAmount(quote.amount, quote.currency)) : 'فعلاً قابل انتخاب نیست'}</small></span>
         </label>;
       })}

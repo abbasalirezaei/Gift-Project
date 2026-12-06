@@ -49,18 +49,12 @@
 .appearance-error { color: #8d2920; }
 .appearance-preview { position: sticky; top: 16px; }
 .appearance-preview h2 { font-size: 1.05rem; }
+.appearance-preview .celebration-card { min-block-size: max-content; }
+.appearance-preview .celebration-card[data-mode="board"] { aspect-ratio: auto; min-block-size: 10rem; }
 
 @media (max-width: 730px) {
   .appearance-columns { grid-template-columns: minmax(0, 1fr); }
-  .appearance-preview { grid-row: 1; top: 6px; z-index: 2; }
-  .appearance-preview .celebration-card {
-    aspect-ratio: 3 / 2;
-    min-block-size: 6rem;
-    max-block-size: min(45vw, 25dvh);
-    padding: 8px;
-    overflow: auto;
-  }
-  .appearance-form :is(input, select, button) { scroll-margin-block-start: 40dvh; }
+  .appearance-preview { grid-row: 1; position: static; }
 }
 @media (max-width: 730px) and (max-height: 450px) {
   .appearance-preview { position: static; }

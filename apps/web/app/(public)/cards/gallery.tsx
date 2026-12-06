@@ -14,21 +14,21 @@ const number = new Intl.NumberFormat('fa-IR');
 const first = (value: GalleryQuery[string]) => typeof value === 'string' ? value : '';
 const pageSize = 6;
 
-type GalleryEntry = { slug: string; occasionSlug: string; title: string; description: string; theme: Occasion['theme'] };
+type GalleryEntry = { premium?: boolean; slug: string; occasionSlug: string; title: string; description: string; theme: Occasion['theme'] };
 
-async function publishedTemplates(entries: readonly Occasion[], kind: 'CARD' | 'BOARD'): Promise<GalleryEntry[] | null> {
+async function publishedTemplates(entries: readonly Occasion[], kind: 'CARD' | 'BOARD', access: string): Promise<GalleryEntry[] | null> {
   try {
-    const response = await giftApi(`templates?kind=${kind}&access=FREE`);
+    const response = await giftApi(`templates?kind=${kind}${access === 'premium' ? '&access=PREMIUM' : access === 'free' ? '&access=FREE' : ''}`);
     if (!response.ok) return null;
     const templates: unknown = await response.json();
     if (!Array.isArray(templates)) return null;
     return templates.flatMap((row) => {
       const theme = selectedCardTheme(row?.design?.cardTheme);
       const occasion = entries.find((entry) => entry.slug === row?.occasionCategory?.slug);
-      if (!occasion || row.occasionCategory.isActive !== true || row.kind !== kind || row.access !== 'FREE' ||
+      if (!occasion || row.occasionCategory.isActive !== true || row.kind !== kind || !['FREE', 'PREMIUM'].includes(row.access) ||
         !theme || typeof row.slug !== 'string' || typeof row.name !== 'string') return [];
       return [{
-        slug: row.slug,
+        slug: row.slug, premium: row.access === 'PREMIUM',
         occasionSlug: occasion.slug,
         title: row.name,
         description: typeof row.description === 'string' ? row.description : occasion.description,
@@ -49,10 +49,10 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
   const roots = occasionCatalog.filter(({ parentSlug }) => !parentSlug);
   const children = occasion ? occasionCatalog.filter(({ parentSlug }) => parentSlug === occasion.slug) : [];
   const categories = occasion ? [occasion, ...children] : occasionCatalog;
-  const published = access === 'premium' ? [] : await publishedTemplates(categories, mode);
-  const entries = published ?? categories.map((category) => ({ ...category, occasionSlug: category.slug }));
+  const published = await publishedTemplates(categories, mode, access);
+  const entries: GalleryEntry[] = published ?? (access === 'premium' ? [] : categories).map((category) => ({ ...category, occasionSlug: category.slug }));
   const themeName = (entry: GalleryEntry) => cardThemes.find(([key]) => key === entry.theme)?.[1] ?? '';
-  const results = access === 'premium' ? [] : entries.filter((entry) =>
+  const results = entries.filter((entry) =>
     `${entry.title} ${entry.description} ${themeName(entry)}`.includes(q));
   if (sort === 'title') results.sort((a, b) => a.title.localeCompare(b.title, 'fa'));
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
@@ -117,12 +117,12 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
               </div>
               <div className="occasion-gallery-card-body">
                 <h2><Link href={categoryLink(entry.occasionSlug)}>{entry.title}</Link></h2>
-                <p>{themeName(entry)} · رایگان</p>
+                <p>{themeName(entry)} · {entry.premium ? 'پریمیوم' : 'رایگان'}</p>
                 <details>
                   <summary>{isBoard ? 'پیش‌نمایش جلد کارت' : 'پیش‌نمایش پس‌زمینهٔ برد'}</summary>
                   <CelebrationCard mode={isBoard ? 'cover' : 'board'} theme={entry.theme} title={entry.title} />
                 </details>
-                <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? 'ساخت برد با این طرح' : 'ساخت کارت با این طرح'}</Link>
+                {entry.premium ? <Link className="public-guide-action" href="/dashboard">انتخاب در ویرایشگر جشن</Link> : <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? 'ساخت برد با این طرح' : 'ساخت کارت با این طرح'}</Link>}
               </div>
             </article>)}
           </div>
