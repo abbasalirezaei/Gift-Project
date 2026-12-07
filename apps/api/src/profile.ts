@@ -4,6 +4,7 @@ import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { codeLifetimeMs, cookieToken, deliverCode, hashCode, normalizeEmail, passwordMatches, requireUser, throttle, validateCode } from './auth';
 import { prisma } from './db';
 import { ProfileService } from './features/profile/profile.service';
+import { UpdateProfileDto } from './features/profile/profile.dto';
 import { RequiresSession } from './features/auth/session.guard';
 
 const emailChangePurpose = 'CHANGE_EMAIL';
@@ -184,15 +185,7 @@ export class ProfileController {
   }
 
   @Post('profile')
-  async update(@Req() request: Parameters<typeof requireUser>[0], @Body() body: { displayName?: unknown }) {
-    const user = await requireUser(request);
-    const name = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
-    if (!name || name.length > 100) throw new BadRequestException('نام باید بین ۱ تا ۱۰۰ نویسه باشد.');
-    const updated = await prisma.user.updateMany({
-      where: { id: user.id, deletedAt: null },
-      data: { displayName: name },
-    });
-    if (!updated.count) throw new UnauthorizedException();
-    return { displayName: name };
+  update(@Req() request: Parameters<typeof requireUser>[0], @Body() body: UpdateProfileDto) {
+    return this.profileService.updateDisplayName(request, body?.displayName);
   }
 }
