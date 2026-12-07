@@ -1,6 +1,11 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
+  async headers() {
+    return [{ source: '/share/:token', headers: [
+      { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'Cache-Control', value: 'private, no-store' },
+    ] }];
+  },
   redirects() {
     return [{ source: '/c/:slug', destination: '/celebrations/:slug', permanent: false }];
   },

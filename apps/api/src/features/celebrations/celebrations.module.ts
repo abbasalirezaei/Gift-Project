@@ -5,13 +5,14 @@ import { InvitationsController, OwnerInvitationsController } from '../../invitat
 import { ReportsController } from '../../reports';
 import { CelebrationMediaController, MediaController } from '../../media';
 import { CelebrationManagementController } from '../../celebration-management';
+import { OwnerShareLinksController, ShareLinksController } from '../../share-links';
 import { OwnerCelebrationsController } from '../../owner-celebrations';
 import { AuthModule } from '../auth/auth.module';
 import { CelebrationsService } from './celebrations.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController],
+  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController],
   providers: [CelebrationsService],
 })
 export class CelebrationsModule {}

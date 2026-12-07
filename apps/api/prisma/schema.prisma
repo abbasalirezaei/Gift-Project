@@ -246,6 +246,7 @@ model Celebration {
   settings       CelebrationSettings?
   design         CelebrationDesign?
   invitations    Invitation[]
+  shareLinks     CelebrationShareLink[]
   reminders      OccasionReminder[]
   scheduledDelivery ScheduledDelivery?
   contributions  Contribution[]
@@ -255,6 +256,18 @@ model Celebration {
 
   @@index([visibility, status, createdAt, id])
   @@index([status, expiresAt])
+}
+
+model CelebrationShareLink {
+  id            String      @id @db.Uuid
+  celebrationId String      @db.Uuid
+  tokenHash     String      @unique
+  createdAt     DateTime    @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+
+  @@index([celebrationId, createdAt])
 }
 
 model CelebrationMember {
