@@ -14,6 +14,9 @@ test('environment validation applies safe local defaults', () => {
 test('environment validation rejects malformed values', () => {
   assert.throws(() => validateEnvironment({ ...base, API_PORT: '70000' }), /API_PORT/);
   assert.throws(() => validateEnvironment({ ...base, WEB_ORIGIN: 'not a URL' }), /WEB_ORIGIN/);
+  assert.throws(() => validateEnvironment({ ...base, WEB_ORIGIN: 'file:///local' }), /WEB_ORIGIN/);
+  assert.throws(() => validateEnvironment({ ...base, DATABASE_URL: 'https://example.test' }), /DATABASE_URL/);
+  assert.throws(() => validateEnvironment({ ...base, GIFT_ENABLE_TEST_CHECKOUT: 'true' }), /GIFT_ENABLE_TEST_CHECKOUT/);
   assert.throws(() => validateEnvironment({ ...base, SMTP_SECURE: 'yes' }), /SMTP_SECURE/);
   assert.throws(() => validateEnvironment({ ...base, ADMIN_USER_IDS: 'not-a-uuid' }), /ADMIN_USER_IDS/);
 });

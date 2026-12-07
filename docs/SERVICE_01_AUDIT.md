@@ -159,3 +159,5 @@ This supplemental source review changes the relevant “Per docs only” labels 
 - Task 3 remains partial. The global validation pipe is wired up and the email-code request uses the first DTO.
 - Task 4 remains partial. Startup validates key API settings and enforces production authentication and SMTP requirements. Full configuration coverage remains pending.
 - Task 5 introduced `@gift/shared`, used by the API and web for the creation options type and runtime validation.
+
+The next increment unified session lookup in the auth service and added startup checks for database and browser-origin protocols, checkout flags, and blank infrastructure settings. Tasks 2–4 still have partial coverage.

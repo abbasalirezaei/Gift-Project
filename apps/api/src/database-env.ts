@@ -60,8 +60,14 @@ export function validateEnvironment(env: Environment = process.env) {
   const nodeEnv = env.NODE_ENV ?? 'development';
   if (!['development', 'test', 'production'].includes(nodeEnv)) throw new Error('NODE_ENV must be development, test, or production');
   const databaseUrl = url(env, 'DATABASE_URL');
+  if (!['postgres:', 'postgresql:'].includes(new URL(databaseUrl).protocol)) {
+    throw new Error('DATABASE_URL must use PostgreSQL');
+  }
+  port(env, 'GIFT_DB_PORT', 5433);
   const apiPort = port(env, 'API_PORT', 4000);
-  const webOrigin = new URL(url(env, 'WEB_ORIGIN', 'http://127.0.0.1:3000')).origin;
+  const webUrl = new URL(url(env, 'WEB_ORIGIN', 'http://127.0.0.1:3000'));
+  if (!['http:', 'https:'].includes(webUrl.protocol)) throw new Error('WEB_ORIGIN must use HTTP or HTTPS');
+  const webOrigin = webUrl.origin;
   const redisPort = port(env, 'REDIS_PORT', 6379);
   const smtpPort = port(env, 'SMTP_PORT', 587);
   const smtpSecure = boolean(env, 'SMTP_SECURE', false);
@@ -78,6 +84,12 @@ export function validateEnvironment(env: Environment = process.env) {
   const s3Values = ['S3_ENDPOINT', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET'].map((name) => env[name]);
   if (s3Values.some(Boolean) && !s3Values.every(Boolean)) throw new Error('S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, and S3_BUCKET must be configured together');
   if (env.S3_ENDPOINT) url(env, 'S3_ENDPOINT');
+  if (env.GIFT_ENABLE_TEST_CHECKOUT !== undefined && !['0', '1'].includes(env.GIFT_ENABLE_TEST_CHECKOUT)) {
+    throw new Error('GIFT_ENABLE_TEST_CHECKOUT must be 0 or 1');
+  }
+  for (const name of ['REDIS_HOST', 'S3_REGION']) {
+    if (env[name] !== undefined && !env[name]?.trim()) throw new Error(`${name} must not be empty`);
+  }
   return {
     nodeEnv, databaseUrl, apiPort, webOrigin, redisPort, smtpPort, smtpSecure,
     s3ForcePathStyle, logLevel, adminUserIds: uuidList(env, 'ADMIN_USER_IDS'),
