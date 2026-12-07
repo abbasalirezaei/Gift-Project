@@ -61,7 +61,7 @@ export function validateEnvironment(env: Environment = process.env) {
   if (!['development', 'test', 'production'].includes(nodeEnv)) throw new Error('NODE_ENV must be development, test, or production');
   const databaseUrl = url(env, 'DATABASE_URL');
   const apiPort = port(env, 'API_PORT', 4000);
-  const webOrigin = url(env, 'WEB_ORIGIN', 'http://127.0.0.1:3000');
+  const webOrigin = new URL(url(env, 'WEB_ORIGIN', 'http://127.0.0.1:3000')).origin;
   const redisPort = port(env, 'REDIS_PORT', 6379);
   const smtpPort = port(env, 'SMTP_PORT', 587);
   const smtpSecure = boolean(env, 'SMTP_SECURE', false);

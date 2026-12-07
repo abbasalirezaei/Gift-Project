@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpException, HttpStatus, 
 import { createHash, createHmac, randomInt, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { prisma } from './db';
+import { RequestEmailCodeDto } from './features/auth/auth.dto';
 
 type RequestLike = { ip?: string; headers: { cookie?: string } };
 type ResponseLike = {
@@ -250,7 +251,7 @@ export class AuthController {
   }
 
   @Post('email/request')
-  async requestCode(@Body() body: { email?: unknown }, @Req() request: RequestLike) {
+  async requestCode(@Body() body: RequestEmailCodeDto, @Req() request: RequestLike) {
     const email = normalizeEmail(body?.email);
     await throttle('issue-ip', request.ip ?? '', 60);
     await throttle('legacy-email', email, 3);

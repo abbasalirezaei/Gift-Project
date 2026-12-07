@@ -10,13 +10,15 @@
     "prisma": "prisma"
   },
   "dependencies": {
-    "@gift/shared": "workspace:*",
     "@aws-sdk/client-s3": "^3.1177.0",
+    "@gift/shared": "workspace:*",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
     "@prisma/client": "6.19.0",
     "bullmq": "^6.7.10",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "dotenv": "^16.6.1",
     "nodemailer": "^10.6.1",
     "pino": "^10.4.0",

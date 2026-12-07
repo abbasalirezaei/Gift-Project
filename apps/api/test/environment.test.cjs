@@ -8,7 +8,7 @@ test('environment validation applies safe local defaults', () => {
   const value = validateEnvironment(base);
   assert.equal(value.apiPort, 4000);
   assert.equal(value.redisPort, 6379);
-  assert.equal(value.webOrigin, 'http://127.0.0.1:3000/');
+  assert.equal(value.webOrigin, 'http://127.0.0.1:3000');
 });
 
 test('environment validation rejects malformed values', () => {

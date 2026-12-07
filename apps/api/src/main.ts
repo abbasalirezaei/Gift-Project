@@ -2,21 +2,21 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { ArgumentsHost, Catch, Controller, ExceptionFilter, Get, HttpException, Module, NotFoundException, Param, Query } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 
 import './database-env';
 import { validateEnvironment } from './database-env';
-import { AuthController } from './auth';
-import { AdminController } from './admin';
-import { ProfileController } from './profile';
-import { OwnerCelebrationsController } from './owner-celebrations';
-import { CelebrationTeamController } from './celebration-team';
 import { prisma } from './db';
-import { GuestMessagesController, acceptsGuestMessage, messageSettings } from './guest-messages';
+import { acceptsGuestMessage, messageSettings } from './guest-messages';
 import { giftSettings, giftSummary } from './gift-summary';
 import { logger } from './logger';
 import { QueueLifecycle } from './queue-lifecycle';
-import { AdminTemplatesController, TemplatesController, PersonalTemplatesController } from './templates';
 import { appearanceField, listPresentationMessages, publicCelebrationScope, withDisplayMode } from './celebration-presentation';
+import { AuthModule } from './features/auth/auth.module';
+import { AdminModule } from './features/admin/admin.module';
+import { CelebrationsModule } from './features/celebrations/celebrations.module';
+import { ProfileModule } from './features/profile/profile.module';
+import { TemplatesModule } from './features/templates/templates.module';
 
 @Catch()
 class ApiExceptionFilter implements ExceptionFilter {
@@ -86,7 +86,11 @@ class GiftController {
   }
 }
 
-@Module({ controllers: [GiftController, AuthController, AdminController, ProfileController, OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, TemplatesController, AdminTemplatesController, PersonalTemplatesController], providers: [QueueLifecycle] })
+@Module({
+  imports: [AuthModule, AdminModule, CelebrationsModule, ProfileModule, TemplatesModule],
+  controllers: [GiftController],
+  providers: [QueueLifecycle],
+})
 class AppModule {}
 
 async function bootstrap() {
@@ -94,6 +98,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new ApiExceptionFilter());
+  app.useGlobalPipes(new ValidationPipe({ validationError: { target: false, value: false } }));
   app.enableCors({ origin: environment.webOrigin, credentials: true });
   app.enableShutdownHooks();
   app.use((request: { method: string; url: string }, response: { on(event: string, listener: () => void): void; setHeader(name: string, value: string): void; statusCode: number }, next: () => void) => {

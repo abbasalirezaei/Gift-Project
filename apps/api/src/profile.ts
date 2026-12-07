@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { codeLifetimeMs, cookieToken, deliverCode, hashCode, normalizeEmail, passwordMatches, requireUser, throttle, validateCode } from './auth';
 import { prisma } from './db';
+import { ProfileService } from './features/profile/profile.service';
 
 const emailChangePurpose = 'CHANGE_EMAIL';
 const invalidEmailChange = () => new BadRequestException('کد تغییر ایمیل نامعتبر یا منقضی شده است.');
@@ -11,9 +12,11 @@ const accountVersion = (email: string | null, passwordHash: string) => createHas
 
 @Controller('account')
 export class ProfileController {
+  constructor(private readonly profileService: ProfileService) {}
+
   @Get()
   async details(@Req() request: Parameters<typeof requireUser>[0]) {
-    const user = await requireUser(request);
+    const user = await this.profileService.requireUser(request);
     const [profile, sessions, payments, purchases] = await Promise.all([
       prisma.user.findUnique({
         where: { id: user.id, deletedAt: null },
