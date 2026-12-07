@@ -60,7 +60,7 @@ class GiftController {
     });
   }
 
-  @Get('celebrations/:slug')
+  @Get(['celebrations/:slug', 'celebrations/by-slug/:slug'])
   async detail(@Param('slug') slug: string) {
     const scope = publicCelebrationScope(slug);
     const celebration = await prisma.celebration.findFirst({

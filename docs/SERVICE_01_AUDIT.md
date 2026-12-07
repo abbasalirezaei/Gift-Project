@@ -175,3 +175,9 @@ The next increment unified session lookup in the auth service and added startup 
 - The profile display-name update now uses a DTO and a service. Tasks 2 and 3 still need the remaining controller logic and request contracts migrated.
 - API startup now rejects partial SMTP configuration, unsupported storage endpoint protocols, and blank configured credentials. Live dependencies still need an integration run.
 - Stage A remains open pending those migrations and verification.
+
+## 11. Stage B implementation
+
+- Task 11 is partial. Owner invitation creation, listing, revocation, and token rotation are available. Inspection and verified-email acceptance or decline use a hashed token. Decline invalidates the invitation using the existing revocation field. Token rotation returns a replacement for sharing. Automatic email delivery, invitation UI, and live database flow verification remain pending.
+- Task 13 adds a temporary `/c/[slug]` redirect and `GET /api/celebrations/by-slug/:slug`. Both reuse the public celebration view and access scope.
+- Tasks 12 and 14–20 remain open.
