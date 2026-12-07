@@ -20,3 +20,5 @@ jobs:
       - run: pnpm db:generate
       - run: pnpm check
       - run: pnpm test:api
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
