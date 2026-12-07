@@ -29,12 +29,12 @@ export class OwnerInvitationsController {
   async list(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const user = await requireUser(request);
     const celebration = await prisma.celebration.findFirst({
-      where: ownedCelebrationScope(slug, user.id), select: { invitations: {
+      where: ownedCelebrationScope(slug, user.id), select: { status: true, invitations: {
         select: fields, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 100,
       } },
     });
     if (!celebration) throw unavailable();
-    return { invitations: celebration.invitations };
+    return { invitations: celebration.invitations, status: celebration.status };
   }
 
   @Post()
