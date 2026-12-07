@@ -213,3 +213,8 @@ Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated
 - PostgreSQL verified duplicate retries, separate browser totals, paused celebrations, and analytics authorization. Chrome verified that a reload creates a new visit while retaining the browser ID, and a separate browser context uses another ID.
 - Task 36 adds owner-only settings for message availability, identity requirements, anonymous and private messages, and public amount display. Existing closed celebrations are read-only.
 - The new share-link migration and all five API flows were verified on isolated PostgreSQL. Chrome verified the organizer UI with an HTTP fixture. MinIO verification remains deferred.
+## 14. Stage E implementation
+
+- Task 37 adds an authenticated Card Engine at `GET /api/owner/celebrations/:slug/card` and `POST /api/owner/celebrations/:slug/card/edit`. Edit requests carry the current version and a command for save, add, update, reorder, duplicate, or delete. A stale version returns 409. A card retains at least one page.
+- Card documents use a versioned JSON schema in a separate table. Existing design JSON and display mode remain intact. Cards without a stored document return a starter page and their prior appearance as a separate fallback. Cloning copies card content to the new draft.
+- PostgreSQL verified the migration, owner and co-admin access, rejection of stale writes, persisted ordering, and preservation of legacy appearance. The interactive card editor and public rendering remain in tasks 38–40 and 44.

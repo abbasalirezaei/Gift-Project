@@ -116,4 +116,25 @@ test('message moderation preserves financial records and organizer scopes', asyn
   await call(`${manage}/settings`, 201, owner, settings);
   assert.deepEqual((await call(`${manage}/settings`, 200, owner)).settings, settings);
   assert.equal((await call(`celebrations/${slug}`, 200)).memberMessages, false);
+
+  await prisma.celebrationDesign.create({ data: {
+    celebrationId: celebration.id, displayMode: 'CARD', design: { appearance: { title: 'ظاهر پیشین' } },
+  } });
+  const cardPath = `${manage}/card`;
+  await call(cardPath, 404, outsider);
+  const initial = await call(cardPath, 200, owner);
+  assert.equal(initial.version, 0);
+  assert.equal(initial.legacy.appearance.title, 'ظاهر پیشین');
+  const pageId = randomUUID();
+  const page = { id: pageId, background: '#fffabc', layers: [] };
+  const result = await call(cardPath + '/edit', 201, coAdmin, { version: 0, command: { action: 'add', page } });
+  assert.equal(result.version, 1);
+  await call(cardPath + '/edit', 409, owner, { version: 0, command: { action: 'add', page } });
+  const reordered = await call(cardPath + '/edit', 201, owner, {
+    version: 1, command: { action: 'reorder', order: [pageId, initial.document.pages[0].id] },
+  });
+  assert.equal(reordered.document.pages[0].id, pageId);
+  const reread = await call(cardPath, 200, owner);
+  assert.equal(reread.legacy.appearance.title, 'ظاهر پیشین');
+  assert.deepEqual(reread.document, reordered.document);
 });

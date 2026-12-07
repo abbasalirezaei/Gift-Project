@@ -60,3 +60,4 @@ export function messageStyle(color: unknown, font: unknown) {
   if (!validColor || !validFont) return null;
   return { color: color as keyof typeof messageColors, font: font as keyof typeof messageFonts };
 }
+export * from './card-document';

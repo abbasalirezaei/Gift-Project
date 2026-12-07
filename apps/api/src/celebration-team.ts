@@ -99,10 +99,11 @@ export class CelebrationTeamController {
         currency: true, goalType: true, goalAmount: true, coverId: true,
         beneficiary: { select: { displayName: true } }, settings: true,
         design: { select: { displayMode: true, design: true } },
+        cardDocument: { select: { document: true } },
       },
     });
     if (!source) throw new NotFoundException();
-    const { title, beneficiary, design, settings, ...fields } = source;
+    const { title, beneficiary, design, settings, cardDocument, ...fields } = source;
     const document = design?.design;
     const appearance = document && typeof document === 'object' && !Array.isArray(document) ? document.appearance : undefined;
     const { celebrationId: _celebrationId, ...configuration } = settings ?? {};
@@ -112,6 +113,9 @@ export class CelebrationTeamController {
         members: { create: { userId: id, role: 'OWNER' } },
         ...(beneficiary ? { beneficiary: { create: beneficiary } } : {}),
         ...(settings ? { settings: { create: configuration } } : {}),
+        ...(cardDocument && cardDocument.document !== null ? { cardDocument: { create: {
+          document: cardDocument.document as Prisma.InputJsonValue,
+        } } } : {}),
         ...(design ? { design: { create: {
           displayMode: design.displayMode,
           design: appearance == null ? {} : { appearance: appearance as Prisma.InputJsonValue },

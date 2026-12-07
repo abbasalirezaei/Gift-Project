@@ -19,6 +19,8 @@ Stage D tasks 29–31 add message moderation, member and invitation management, 
 Stage D tasks 32–36 add organizer media, revocable share links, recent activity, aggregate analytics, and participation settings. The audit records scope and verification.
 
 Celebration analytics now reports total public page views and unique browsers. Tracking starts after migration and deployment.
+
+Stage E started with the Card Engine API and a versioned card document. Existing appearance data is preserved.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

@@ -247,6 +247,7 @@ model Celebration {
   design         CelebrationDesign?
   invitations    Invitation[]
   shareLinks     CelebrationShareLink[]
+  cardDocument   CardDocument?
   pageViews      CelebrationPageView[]
   reminders      OccasionReminder[]
   scheduledDelivery ScheduledDelivery?
@@ -269,6 +270,14 @@ model CelebrationShareLink {
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
 
   @@index([celebrationId, createdAt])
+}
+
+model CardDocument {
+  celebrationId String      @id @db.Uuid
+  version       Int         @default(1)
+  document      Json
+  updatedAt     DateTime    @updatedAt
+  celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
 }
 
 model CelebrationPageView {
