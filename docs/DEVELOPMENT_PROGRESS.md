@@ -8,7 +8,7 @@ Service 01 Stage A progress is tracked in [SERVICE_01_AUDIT.md](SERVICE_01_AUDIT
 
 See the audit for coverage and verification limits for Service 01 tasks 6–10.
 
-The Stage A exit review tracks remaining controller and DTO migration work. Stage B includes the invitation flow, public celebration alias, and contributor message and signature forms.
+The Stage A exit review tracks remaining controller and DTO migration work. Stage B includes the invitation flow, public celebration alias, contributor message and signature forms, the public wall, abuse reporting, and the thank-you page. The audit tracks remaining invitation email and live database verification.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

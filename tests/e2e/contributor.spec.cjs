@@ -9,6 +9,7 @@ test('a guest previews and submits an anonymous private message', async ({ page 
   await page.getByRole('combobox', { name: /رنگ پیام/ }).selectOption('teal');
   await expect(page.getByRole('figure').getByText('تبریک🎉', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ثبت پیام تبریک' }).click();
+  await expect(page).toHaveURL(/\/thank-you\?kind=message$/);
   await expect(page.getByText('پیام تبریک شما ثبت شد.')).toBeVisible();
 });
 
@@ -16,5 +17,20 @@ test('a guest signs a card without an optional note', async ({ page }) => {
   await page.goto('/c/card-fixture/sign');
   await page.getByLabel('نام امضاکننده').fill('مریم');
   await page.getByRole('button', { name: 'ثبت امضا', exact: true }).click();
+  await expect(page).toHaveURL(/\/thank-you\?kind=signature$/);
   await expect(page.getByText('امضای شما ثبت شد.')).toBeVisible();
+});
+
+test('a participant can open a card and board and report a public wall message', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  await page.goto('/c/board-fixture');
+  await expect(page.getByRole('region', { name: 'نمای برد' })).toBeVisible();
+  await page.goto('/c/card-fixture');
+  await expect(page.getByRole('region', { name: 'نمای کارت' })).toBeVisible();
+  await page.getByRole('link', { name: 'دیوار پیام‌ها' }).click();
+  await expect(page.getByText('ناشناس', { exact: true })).toBeVisible();
+  await page.getByText('گزارش این پیام', { exact: true }).click();
+  await page.getByRole('combobox', { name: /دلیل گزارش/ }).selectOption('SPAM');
+  await page.getByRole('button', { name: 'ارسال گزارش' }).click();
+  await expect(page.getByText('گزارش برای بررسی ثبت شد.')).toBeVisible();
 });

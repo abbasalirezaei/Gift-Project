@@ -21,6 +21,7 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
     return response?.ok ? response.json() : null;
   }
   return <CelebrationView celebration={celebration} loadMore={loadMore}>
+    <Link href={`/c/${encodeURIComponent(slug)}/wall`}>دیوار پیام‌ها</Link>
     {canSend && <nav aria-label="مشارکت در جشن" className="celebration-nav">
       <Link href={`/c/${encodeURIComponent(slug)}/message`}>نوشتن پیام</Link>
       {celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}

@@ -41,12 +41,16 @@ createServer(async (request, response) => {
     if (JSON.parse(raw).token !== inviteToken) return send(404, {});
     return send(200, { expiresAt: '2035-01-01T00:00:00.000Z' });
   }
-  if (request.method === 'GET' && url.pathname === '/api/celebrations/by-slug/card-fixture') {
+  const note = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام عمومی آزمون', author: 'ناشناس' };
+  const messagePage = { items: [note], nextCursor: null };
+  if (request.method === 'GET' && ['/api/celebrations/by-slug/card-fixture', '/api/celebrations/card-fixture', '/api/celebrations/board-fixture'].includes(url.pathname)) {
     return send(200, {
-      slug: 'card-fixture', title: 'جشن آزمون', displayMode: 'CARD',
+      slug: url.pathname.split('/').at(-1), title: 'جشن آزمون', displayMode: url.pathname.endsWith('board-fixture') ? 'BOARD' : 'CARD',
+      beneficiary: null, messagePage,
       acceptsMessages: true, memberMessages: true, allowsAnonymous: true, allowsPrivate: true,
     });
   }
+  if (request.method === 'GET' && url.pathname === '/api/celebrations/card-fixture/wall') return send(200, messagePage);
   if (request.method === 'POST' && url.pathname === '/api/celebrations/card-fixture/messages') {
     let raw = '';
     for await (const chunk of request) raw += chunk;
@@ -57,6 +61,13 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'POST' && url.pathname === '/api/reports') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    return body.slug === 'card-fixture' && body.contributionId === note.id && body.type === 'SPAM' &&
+      typeof body.requestId === 'string' ? send(201, { ok: true }) : send(400, {});
+  }
   if (request.method === 'POST' && url.pathname === '/api/invitations/accept') {
     let raw = '';
     for await (const chunk of request) raw += chunk;

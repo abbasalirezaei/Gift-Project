@@ -1,5 +1,6 @@
 'use server';
 
+import { redirect } from 'next/navigation';
 import { giftApi } from '../data';
 import { sessionHeaders } from '../session';
 
@@ -12,7 +13,7 @@ export async function sendMessage(slug: string, _previous: string, form: FormDat
       requestId: form.get('requestId') ?? undefined,
       visibility: form.get('visibility') ?? 'PRIVATE_TO_HOST', anonymous: form.has('anonymous') }),
   }).catch(() => null);
-  if (response?.ok) return 'sent';
+  if (response?.ok) redirect(`/c/${encodeURIComponent(slug)}/thank-you?kind=${form.get('kind') === 'SIGNATURE' ? 'signature' : 'message'}`);
   if (response?.status === 401) return 'برای ثبت پیام ابتدا وارد حساب خود شوید.';
   if (response?.status === 404) return 'این جشن در حال حاضر پیام نمی‌پذیرد.';
   if (response?.status === 400) return 'اطلاعات فرم را بررسی کنید.';

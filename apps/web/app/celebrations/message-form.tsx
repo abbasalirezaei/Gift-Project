@@ -16,7 +16,6 @@ export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate
   const [requestId, setRequestId] = useState('');
   useEffect(() => { setRequestId(crypto.randomUUID()); }, []);
   const [status, submit, pending] = useActionState(sendMessage.bind(null, slug), '');
-  if (status === 'sent') return <p role="status">{signature ? 'امضای شما ثبت شد.' : 'پیام تبریک شما ثبت شد.'}</p>;
   return <section className="guest-message">
     <h2>{signature ? 'امضای کارت' : 'پیام تبریک شما'}</h2>
     <form action={submit}>
