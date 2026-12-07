@@ -6,6 +6,7 @@ const user = {
   displayName: 'حساب آزمون',
 };
 const token = 'a'.repeat(43);
+const inviteToken = 'b'.repeat(43);
 
 createServer(async (request, response) => {
   response.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3382');
@@ -34,7 +35,18 @@ createServer(async (request, response) => {
     }
     return send(401, { message: 'ایمیل یا رمز عبور صحیح نیست.' });
   }
+  if (request.method === 'POST' && url.pathname === '/api/invitations/inspect') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    if (JSON.parse(raw).token !== inviteToken) return send(404, {});
+    return send(200, { expiresAt: '2035-01-01T00:00:00.000Z' });
+  }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'POST' && url.pathname === '/api/invitations/accept') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    return JSON.parse(raw).token === inviteToken ? send(200, { ok: true }) : send(404, {});
+  }
   if (url.pathname === '/api/auth/me') return send(200, { user });
   if (url.pathname === '/api/owner/celebrations/finalisation/quote') {
     const code = url.searchParams.get('plan');

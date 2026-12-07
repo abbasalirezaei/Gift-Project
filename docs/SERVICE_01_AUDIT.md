@@ -180,4 +180,5 @@ The next increment unified session lookup in the auth service and added startup 
 
 - Task 11 is partial. Owner invitation creation, listing, revocation, and token rotation are available. Inspection and verified-email acceptance or decline use a hashed token. Decline invalidates the invitation using the existing revocation field. Token rotation returns a replacement for sharing. Automatic email delivery, invitation UI, and live database flow verification remain pending.
 - Task 13 adds a temporary `/c/[slug]` redirect and `GET /api/celebrations/by-slug/:slug`. Both reuse the public celebration view and access scope.
-- Tasks 12 and 14–20 remain open.
+- Task 12 adds the Persian invitation page, inline sign-in, and accept/decline actions. Local Playwright verified sign-in and acceptance against the HTTP fixture. Live persistence and browser decline remain unverified.
+- Tasks 14–20 remain open.
