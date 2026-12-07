@@ -14,7 +14,7 @@ import { giftSettings, giftSummary } from './gift-summary';
 import { logger } from './logger';
 import { QueueLifecycle } from './queue-lifecycle';
 import { CelebrationExpiryJob } from './celebration-lifecycle';
-import { appearanceField, listPresentationMessages, publicCelebrationScope, withDisplayMode } from './celebration-presentation';
+import { appearanceField, listPinnedMessages, listPresentationMessages, publicCelebrationScope, withDisplayMode } from './celebration-presentation';
 import { AuthModule } from './features/auth/auth.module';
 import { AdminModule } from './features/admin/admin.module';
 import { CelebrationsModule } from './features/celebrations/celebrations.module';
@@ -82,11 +82,17 @@ class GiftController {
     };
   }
 
-  @Get(['celebrations/:slug/messages', 'celebrations/:slug/wall'])
+  @Get('celebrations/:slug/messages')
   async messages(@Param('slug') slug: string, @Query('cursor') cursor?: string) {
     const scope = publicCelebrationScope(slug);
     if (!await prisma.celebration.findFirst({ where: scope, select: { id: true } })) throw new NotFoundException();
     return listPresentationMessages(scope, 'public', cursor);
+  }
+
+  @Get('celebrations/:slug/wall')
+  async wall(@Param('slug') slug: string, @Query('cursor') cursor?: string) {
+    const page = await this.messages(slug, cursor);
+    return { ...page, pinned: cursor ? [] : await listPinnedMessages(publicCelebrationScope(slug)) };
   }
 }
 

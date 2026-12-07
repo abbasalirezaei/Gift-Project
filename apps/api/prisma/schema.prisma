@@ -309,6 +309,8 @@ model ContributionMessage {
   visibility        MessageVisibility   @default(PUBLIC)
   moderationStatus  MessageStatus       @default(VISIBLE)
   hiddenByHost      Boolean             @default(false)
+  removedByHostAt   DateTime?
+  pinnedAt          DateTime?
   mediaId           String?             @db.Uuid
   media             MediaAsset?         @relation(fields: [mediaId], references: [id], onDelete: SetNull)
   createdAt         DateTime            @default(now())

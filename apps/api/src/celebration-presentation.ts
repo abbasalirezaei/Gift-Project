@@ -38,7 +38,7 @@ export function managementMembership(userId: string): Prisma.CelebrationWhereInp
 }
 
 const pageSize = 24;
-export const publicMessageScope = { moderationStatus: 'VISIBLE', visibility: 'PUBLIC', hiddenByHost: false } as const;
+export const publicMessageScope = { moderationStatus: 'VISIBLE', visibility: 'PUBLIC', hiddenByHost: false, removedByHostAt: null } as const;
 
 export async function listPresentationMessages(
   celebration: Prisma.CelebrationWhereInput,
@@ -48,7 +48,7 @@ export async function listPresentationMessages(
   const where: Prisma.ContributionWhereInput = {
     celebration,
     status: 'CONFIRMED',
-    message: { is: audience === 'public' ? publicMessageScope : { moderationStatus: 'VISIBLE' } },
+    message: { is: audience === 'public' ? publicMessageScope : { moderationStatus: 'VISIBLE', removedByHostAt: null } },
   };
   if (cursor !== undefined && (typeof cursor !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(cursor))) {
     throw new BadRequestException('صفحهٔ پیام‌ها معتبر نیست.');
@@ -68,7 +68,7 @@ export async function listPresentationMessages(
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: pageSize + 1,
-    select: { id: true, anonymous: true, guestName: true, message: { select: { body: true, isSignature: true, color: true, font: true, mediaId: true } } },
+    select: presentationFields,
   });
   const page = rows.slice(0, pageSize);
   return {
@@ -79,4 +79,20 @@ export async function listPresentationMessages(
     }] : []),
     nextCursor: rows.length > pageSize ? page.at(-1)?.id ?? null : null,
   };
+}
+
+const presentationFields = { id: true, anonymous: true, guestName: true,
+  message: { select: { body: true, isSignature: true, color: true, font: true, mediaId: true } },
+} as const;
+
+export async function listPinnedMessages(celebration: Prisma.CelebrationWhereInput) {
+  const rows = await prisma.contribution.findMany({
+    where: { celebration, status: 'CONFIRMED', message: { is: { ...publicMessageScope, pinnedAt: { not: null } } } },
+    orderBy: [{ message: { pinnedAt: 'desc' } }, { id: 'desc' }], take: 12, select: presentationFields,
+  });
+  return rows.flatMap(({ id, anonymous, guestName, message }) => message ? [{
+    id, author: anonymous ? 'ناشناس' : guestName || 'همراه جشن', body: message.body,
+    isSignature: message.isSignature, color: message.color, font: message.font,
+    ...(message.mediaId ? { mediaId: message.mediaId } : {}),
+  }] : []);
 }

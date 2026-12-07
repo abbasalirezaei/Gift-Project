@@ -54,7 +54,7 @@ export class CelebrationMediaController {
       const celebration = managedCelebrationScope(slug, userId);
       asset = await prisma.mediaAsset.findFirst({ where: { ...base, OR: [
         { celebrationCovers: { some: celebration } },
-        { messages: { some: { moderationStatus: 'VISIBLE', contribution: { status: 'CONFIRMED', celebration } } } },
+        { messages: { some: { moderationStatus: 'VISIBLE', removedByHostAt: null, contribution: { status: 'CONFIRMED', celebration } } } },
       ] }, select });
     }
     if (!asset?.contentType || !asset.sizeBytes || asset.sizeBytes > BigInt(maxBytes)) throw absent();

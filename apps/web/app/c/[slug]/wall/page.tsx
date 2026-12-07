@@ -16,16 +16,19 @@ export default async function WallPage({ params, searchParams }: {
   const query = typeof cursor === 'string' ? `?cursor=${encodeURIComponent(cursor)}` : '';
   const response = await giftApi(`celebrations/${encodeURIComponent(slug)}/wall${query}`).catch(() => null);
   if (response?.status === 404) notFound();
-  const page = response?.ok ? await response.json() as CelebrationMessagePage : null;
-  const active = page?.items.length ? await hasActiveSession() : false;
+  const page = response?.ok ? await response.json() as CelebrationMessagePage & { pinned?: CelebrationMessagePage['items'] } : null;
+  const pins = new Set(page?.pinned?.map(note => note.id));
+  const notes = [...new Map([...(page?.pinned ?? []), ...(page?.items ?? [])].map(note => [note.id, note])).values()];
+  const active = notes.length ? await hasActiveSession() : false;
   return <main className="celebration-page">
     <nav className="celebration-nav" aria-label="ناوبری جشن"><Link href={base}>بازگشت به کارت یا برد</Link></nav>
     <h1>دیوار پیام‌ها</h1>
     {!page && <p role="status">بارگیری پیام‌ها ممکن نشد. <Link href={`${base}/wall`}>بازگشت به ابتدای دیوار</Link></p>}
     {page && !page.items.length && <p>در این صفحه پیام عمومی وجود ندارد.</p>}
-    {page?.items.map(note => {
+    {notes.map(note => {
       const style = messageStyle(note.color, note.font);
       return <Card key={note.id}>
+        {pins.has(note.id) && <p>سنجاق‌شده</p>}
         <figure>
           <figcaption>{note.isSignature && 'امضا · '}<bdi>{note.author}</bdi></figcaption>
           {note.body && <blockquote dir="auto" style={{

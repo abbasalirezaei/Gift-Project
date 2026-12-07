@@ -136,7 +136,7 @@ export class OwnerCelebrationsController {
     const { settings, currency, goalAmount, members, _count, ...card } = celebration;
     const [messagePage, messageCount, gifts, recipientMessages, recipientGifts] = await Promise.all([
       listPresentationMessages(scope, 'owner'),
-      prisma.contribution.count({ where: { celebration: scope, status: 'CONFIRMED', message: { is: { moderationStatus: 'VISIBLE' } } } }),
+      prisma.contribution.count({ where: { celebration: scope, status: 'CONFIRMED', message: { is: { moderationStatus: 'VISIBLE', removedByHostAt: null } } } }),
       giftSummary(scope, settings, currency, goalAmount, true),
       listPresentationMessages(scope, 'public'),
       giftSummary(scope, settings, currency, goalAmount),
@@ -291,7 +291,7 @@ export class OwnerCelebrationsController {
         scheduledDelivery: { select: { status: true } },
         _count: { select: { contributions: { where: { status: 'CONFIRMED' } } } },
         ...displayModeField, contributions: {
-        where: { type: 'MESSAGE_ONLY', status: 'CONFIRMED', message: { moderationStatus: 'VISIBLE' } },
+        where: { type: 'MESSAGE_ONLY', status: 'CONFIRMED', message: { moderationStatus: 'VISIBLE', removedByHostAt: null } },
         take: 20, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: { id: true, anonymous: true, guestName: true, message: { select: { body: true } } },
       } },
