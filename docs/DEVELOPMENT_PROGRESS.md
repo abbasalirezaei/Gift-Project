@@ -5,6 +5,8 @@ Roadmap: Master Backlog v1.0 (`GP-001`–`GP-596`)<br>
 Source: ChatGPT conversation `6b07c697-eaac-83eb-b0a0-890d3e41d650`<br>
 
 Service 01 Stage A progress is tracked in [SERVICE_01_AUDIT.md](SERVICE_01_AUDIT.md#8-stage-a-implementation-update).
+
+See the audit for coverage and verification limits for Service 01 tasks 6–10.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

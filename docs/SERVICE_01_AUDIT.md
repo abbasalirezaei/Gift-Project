@@ -161,3 +161,11 @@ This supplemental source review changes the relevant “Per docs only” labels 
 - Task 5 introduced `@gift/shared`, used by the API and web for the creation options type and runtime validation.
 
 The next increment unified session lookup in the auth service and added startup checks for database and browser-origin protocols, checkout flags, and blank infrastructure settings. Tasks 2–4 still have partial coverage.
+
+## 9. Tasks 6–10
+
+- ESLint covers TypeScript and TSX with an initial rule set. Prettier checks the lint and CI configuration through `pnpm check`.
+- GitHub Actions runs install, Prisma generation, the workspace checks, API tests, and Playwright. Hosted execution remains unverified until the workflow runs on GitHub.
+- HTTP integration tests exercise real Nest feature modules on loopback with fixture Prisma delegates. They cover DTO validation, session scope, and private cache headers. Live PostgreSQL remains unverified.
+- Playwright covers login and the creation wizard using an isolated API fixture.
+- Helmet, a per-process IP rate limiter, and a shared session guard are wired into the API. Existing owner and admin authorization stays in the handlers. Live rate-limit responses and Helmet headers remain unverified.
