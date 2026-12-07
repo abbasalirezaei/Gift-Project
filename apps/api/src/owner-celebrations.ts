@@ -275,7 +275,7 @@ export class OwnerCelebrationsController {
     if (typeof q !== 'string' || q.length > 120 || (page !== undefined && !/^[1-9]\d{0,4}$/.test(page))) throw new BadRequestException();
     const scope: Prisma.CelebrationWhereInput = { AND: [managementMembership(user.id)] };
     if (status === 'SENT' || status === 'SCHEDULED') scope.scheduledDelivery = { status };
-    else if (status === 'DRAFT' || status === 'ACTIVE' || status === 'CLOSED') scope.status = status;
+    else if (status === 'DRAFT' || status === 'ACTIVE' || status === 'PAUSED' || status === 'CLOSED') scope.status = status;
     else if (status) throw new BadRequestException();
     if (q.trim()) scope.OR = [
       { title: { contains: q.trim(), mode: 'insensitive' } },

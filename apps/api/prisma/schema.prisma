@@ -15,6 +15,7 @@ enum Visibility {
 enum CelebrationStatus {
   DRAFT
   ACTIVE
+  PAUSED
   CLOSED
 }
 enum Occasion {

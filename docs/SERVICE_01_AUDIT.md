@@ -195,3 +195,8 @@ Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated
 - Tasks 23–26 add upload preview and real browser progress, verified-media attachments on signed-in non-anonymous messages, celebration covers, profile avatars, and paginated personal and celebration libraries. The public celebration library lists the cover and publicly visible message attachments. Serving an image through the celebration API keeps the object key private and checks the celebration scope on each request.
 - Migration `20261207180000_media_attachments` applied to isolated PostgreSQL. The local HTTP test verified avatar, cover, and message attachment persistence, exclusion of private attachments from the public library, and blocking deletion of attached files.
 - Playwright verified the upload flow against an HTTP storage fixture. The pinned MinIO image could not be pulled from Docker Hub or Quay. Production storage CORS and real presigned PUT/GET remain unverified. Image signature checking does not decode the entire image. Object cleanup remains pending.
+- The source-based MinIO build and live browser storage test are deferred until the end of the project. The Dockerfile and isolated smoke test are ready to resume in `infra/minio-test` and `apps/api/test/minio.local.cjs`.
+
+## 13. Stage D implementation
+
+- Task 27 started with owner-only pause and resume. Paused celebrations keep their visibility setting, while public reads and submissions still require an active celebration. The existing archive behavior remains available. A distinct close operation and automatic expiration remain open.

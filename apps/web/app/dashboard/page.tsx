@@ -16,7 +16,7 @@ type OwnedCelebration = Celebration & { status: string; visibility: 'PUBLIC' | '
   managementRole?: 'OWNER' | 'CO_ADMIN';
   contributionCount: number; collected: string | null; currency: string; scheduledDelivery: { status: string } | null;
   contributions?: { id: string; anonymous: boolean; guestName: string | null; message: { body: string } }[] };
-const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'فعال', CLOSED: 'بسته', SENT: 'ارسال‌شده', SCHEDULED: 'زمان‌بندی‌شده' };
+const statuses: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'فعال', PAUSED: 'متوقف', CLOSED: 'بسته', SENT: 'ارسال‌شده', SCHEDULED: 'زمان‌بندی‌شده' };
 type Upcoming = { id: string; recipientName: string; occasion: keyof typeof occasionLabels; remindAt: string };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ result?: string; theme?: string; q?: string; status?: string; page?: string }> }) {

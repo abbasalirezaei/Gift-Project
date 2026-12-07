@@ -23,7 +23,7 @@ type ManagedCelebration = Celebration & {
 };
 type Purchase = { plan: { name: string }; amount: string; currency: string; status: string; testCheckout: boolean };
 const visibilityText = { PUBLIC: 'عمومی', UNLISTED: 'فقط با پیوند', PRIVATE: 'خصوصی' };
-const statusText: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'منتشرشده', CLOSED: 'بسته‌شده', ARCHIVED: 'بایگانی‌شده' };
+const statusText: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'منتشرشده', PAUSED: 'متوقف‌شده', CLOSED: 'بسته‌شده', ARCHIVED: 'بایگانی‌شده' };
 
 export default async function ManageCard({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ result?: string; messagePage?: string }>;
@@ -106,7 +106,10 @@ export default async function ManageCard({ params, searchParams }: {
               {publicHref && <Link href={publicHref}>باز کردن صفحهٔ منتشرشده</Link>}
             </div>
           </section>
-          {!closed && <div className="manage-screen" id="controls"><ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} /></div>}
+          {!closed && <div className="manage-screen" id="controls">
+            {query.result === 'lifecycle-error' && <p role="alert">تغییر وضعیت جشن انجام نشد.</p>}
+            <ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} status={status} owner={owner} />
+          </div>}
           {owner && <div className="manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
           {owner && <section className="manage-section manage-screen" id="plan" aria-labelledby="manage-plan-title">
             <h2 id="manage-plan-title">وضعیت پلن</h2>

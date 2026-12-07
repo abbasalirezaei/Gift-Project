@@ -9,6 +9,27 @@ import { RequiresSession } from './features/auth/session.guard';
 @Controller('owner/celebrations/:slug')
 @RequiresSession()
 export class CelebrationTeamController {
+  @Post('pause')
+  pause(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    return this.transition(request, slug, 'ACTIVE', 'PAUSED');
+  }
+
+  @Post('resume')
+  resume(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    return this.transition(request, slug, 'PAUSED', 'ACTIVE');
+  }
+
+  private async transition(request: Parameters<typeof requireUser>[0], slug: string, from: 'ACTIVE' | 'PAUSED', to: 'ACTIVE' | 'PAUSED') {
+    const user = await requireUser(request);
+    const scope = ownedCelebrationScope(slug, user.id);
+    const updated = await prisma.celebration.updateMany({ where: { ...scope, status: from }, data: { status: to } });
+    if (updated.count) return { status: to };
+    const celebration = await prisma.celebration.findFirst({ where: scope, select: { status: true } });
+    if (!celebration) throw new NotFoundException('جشن پیدا نشد.');
+    if (celebration.status === to) return { status: to };
+    throw new ConflictException('تغییر وضعیت از حالت فعلی ممکن نیست.');
+  }
+
   @Get('team')
   @Header('Cache-Control', 'private, no-store')
   async list(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
