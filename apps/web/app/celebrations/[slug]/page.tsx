@@ -14,7 +14,8 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
   if (!response?.ok) return <main><Link href="/">جشن‌های عمومی</Link><p role="status">دسترسی به جشن موقتاً برقرار نیست.</p></main>;
   const celebration: Celebration & { acceptsMessages: boolean; requiresGuestEmail: boolean; memberMessages: boolean;
     allowsAnonymous: boolean; allowsPrivate: boolean } = await response.json();
-  const canSend = celebration.acceptsMessages || (celebration.memberMessages && await hasActiveSession());
+  const active = await hasActiveSession();
+  const canSend = celebration.acceptsMessages || (celebration.memberMessages && active);
   async function loadMore(cursor: string) {
     'use server';
     const response = await giftApi(`celebrations/${encodeURIComponent(slug)}/messages?cursor=${encodeURIComponent(cursor)}`).catch(() => null);
@@ -22,11 +23,12 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
   }
   return <CelebrationView celebration={celebration} loadMore={loadMore}>
     <Link href={`/c/${encodeURIComponent(slug)}/wall`}>دیوار پیام‌ها</Link>
+    {' · '}<Link href={`/c/${encodeURIComponent(slug)}/media`}>رسانه‌های جشن</Link>
     {canSend && <nav aria-label="مشارکت در جشن" className="celebration-nav">
       <Link href={`/c/${encodeURIComponent(slug)}/message`}>نوشتن پیام</Link>
       {celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}
     </nav>}
-    {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail}
+    {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail} canAttach={active}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}
     {!canSend && celebration.memberMessages && <Link href="/login">برای ثبت پیام وارد حساب شوید</Link>}
   </CelebrationView>;

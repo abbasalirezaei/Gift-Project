@@ -10,7 +10,7 @@ See the audit for coverage and verification limits for Service 01 tasks 6–10.
 
 The Stage A exit review tracks remaining controller and DTO migration work. Stage B tasks 11–20 are implemented. The Stage B smoke test verified SMTP and persistence using isolated Mailpit and PostgreSQL services.
 
-Stage C has started with the owner-scoped media upload API. See the audit for storage verification and remaining UI work.
+Stage C has the upload API and UI, media attachments, profile avatars, and personal and celebration libraries. PostgreSQL verified attachment persistence and visibility. Real MinIO upload and download remain open.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

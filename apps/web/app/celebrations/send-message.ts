@@ -11,6 +11,7 @@ export async function sendMessage(slug: string, _previous: string, form: FormDat
     body: JSON.stringify({ name: form.get('name'), text: form.get('text'), email: form.get('email'),
       kind: form.get('kind') ?? 'MESSAGE', color: form.get('color') ?? 'ink', font: form.get('font') ?? 'standard',
       requestId: form.get('requestId') ?? undefined,
+      mediaId: form.get('mediaId') || undefined,
       visibility: form.get('visibility') ?? 'PRIVATE_TO_HOST', anonymous: form.has('anonymous') }),
   }).catch(() => null);
   if (response?.ok) redirect(`/c/${encodeURIComponent(slug)}/thank-you?kind=${form.get('kind') === 'SIGNATURE' ? 'signature' : 'message'}`);

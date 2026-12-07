@@ -5,12 +5,14 @@ import { sessionCookie, sessionHeaders } from '../session';
 import { giftApi } from '../data';
 import { Button } from '../components';
 import { AccountEmailForm } from './email-form';
+import { MediaAttachment } from '../media/attachment';
+import { mediaImageUrl } from '../media/urls';
 import '../dashboard/dashboard.css';
 import './account.css';
 
 type RecordItem = { id: string; amount: string; currency: string; status: string; createdAt: string };
 type AccountDetails = {
-  profile: { displayName: string; email: string | null; emailVerifiedAt: string | null; phone: string | null; preferredLocale: string; emailNotificationsEnabled: boolean };
+  profile: { displayName: string; email: string | null; emailVerifiedAt: string | null; phone: string | null; preferredLocale: string; emailNotificationsEnabled: boolean; avatarId?: string | null };
   sessions: number;
   payments: RecordItem[];
   purchases: RecordItem[];
@@ -96,9 +98,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     <div className="account-heading">
       <Link className="text-link" href="/dashboard">بازگشت به داشبورد</Link>
       <h1>حساب کاربری</h1>
+      <Link href="/me/media">رسانه‌های من</Link>
     </div>
     <section className="account-section" aria-labelledby="account-profile-title">
       <h2 id="account-profile-title">پروفایل</h2>
+      {user.avatarId && <img src={mediaImageUrl(user.avatarId)} width={96} height={96} alt="عکس پروفایل" referrerPolicy="no-referrer" />}
+      <details><summary>تغییر عکس پروفایل</summary><MediaAttachment /></details>
       <dl>
         <div><dt>ایمیل</dt><dd><bdi>{user.email ?? 'ثبت نشده'}</bdi>{user.emailVerifiedAt && <small>تأیید شده</small>}</dd></div>
         <div><dt>شمارهٔ موبایل</dt><dd><bdi>{user.phone ?? 'ثبت نشده'}</bdi></dd></div>

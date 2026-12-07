@@ -5,6 +5,7 @@ import { giftApi, type CelebrationMessagePage } from '../../../data';
 import { hasActiveSession } from '../../../session';
 import { Card } from '../../../ui';
 import { ReportForm } from './report-form';
+import { mediaImageUrl } from '../../../media/urls';
 
 export default async function WallPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ cursor?: string }>;
@@ -32,6 +33,7 @@ export default async function WallPage({ params, searchParams }: {
             fontFamily: style ? messageFonts[style.font] : undefined,
             whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
           }}>{note.body}</blockquote>}
+          {note.mediaId && <img src={mediaImageUrl(note.mediaId, slug)} alt="تصویر پیوست پیام" loading="lazy" style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />}
         </figure>
         {active && <ReportForm slug={slug} id={note.id} />}
       </Card>;

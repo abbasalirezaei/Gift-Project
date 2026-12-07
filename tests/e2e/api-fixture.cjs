@@ -1,4 +1,5 @@
 const { createServer } = require('node:http');
+const { createHash } = require('node:crypto');
 
 const user = {
   id: '955856d5-3adb-4b93-97d9-85a03ab73886',
@@ -7,18 +8,31 @@ const user = {
 };
 const token = 'a'.repeat(43);
 const inviteToken = 'b'.repeat(43);
+const uploads = new Map();
 
 createServer(async (request, response) => {
   response.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3382');
   response.setHeader('Access-Control-Allow-Credentials', 'true');
-  response.setHeader('Access-Control-Allow-Headers', 'content-type');
-  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  response.setHeader('Access-Control-Allow-Headers', 'content-type,x-amz-checksum-sha256');
+  response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
   const send = (status, data) => {
     response.writeHead(status, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify(data));
   };
   const url = new URL(request.url, 'http://127.0.0.1');
+  const assetId = url.pathname.split('/')[3];
   if (request.method === 'OPTIONS' || url.pathname === '/api/health') {
+    return send(200, {});
+  }
+  if (request.method === 'PUT' && url.pathname === `/api/mock-upload/${assetId}`) {
+    const asset = uploads.get(assetId);
+    if (!asset) return send(404, {});
+    const parts = [];
+    for await (const chunk of request) parts.push(chunk);
+    const bytes = Buffer.concat(parts);
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (digest !== asset.checksumSha256 || bytes.length !== asset.sizeBytes) return send(400, {});
+    asset.bytes = bytes;
     return send(200, {});
   }
   if (request.method === 'POST' && url.pathname === '/api/auth/password/login') {
@@ -61,6 +75,31 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === '/api/media') {
+    return send(200, { items: [...uploads.values()].filter(item => item.ready).map(item => ({
+      id: item.requestId, originalName: item.originalName, createdAt: '2026-12-07T00:00:00.000Z',
+    })), nextCursor: null });
+  }
+  if (request.method === 'POST' && url.pathname === '/api/media/upload-request') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const asset = JSON.parse(raw);
+    uploads.set(asset.requestId, asset);
+    return send(201, { id: asset.requestId, uploadUrl: `http://127.0.0.1:4382/api/mock-upload/${asset.requestId}`,
+      headers: { 'Content-Type': asset.contentType, 'x-amz-checksum-sha256': Buffer.from(asset.checksumSha256, 'hex').toString('base64') } });
+  }
+  if (request.method === 'POST' && url.pathname === `/api/media/${assetId}/complete`) {
+    const asset = uploads.get(assetId);
+    if (!asset?.bytes) return send(400, {});
+    asset.ready = true;
+    return send(201, { id: assetId, status: 'READY' });
+  }
+  if (request.method === 'GET' && url.pathname === `/api/media/${assetId}/image` && uploads.get(assetId)?.ready) {
+    const asset = uploads.get(assetId);
+    response.writeHead(200, { 'Content-Type': asset.contentType });
+    response.end(asset.bytes);
+    return;
+  }
   if (request.method === 'POST' && url.pathname === '/api/reports') {
     let raw = '';
     for await (const chunk of request) raw += chunk;

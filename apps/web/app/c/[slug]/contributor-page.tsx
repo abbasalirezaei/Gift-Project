@@ -14,11 +14,12 @@ export async function ContributorPage({ slug, signature = false }: { slug: strin
     allowsAnonymous: boolean; allowsPrivate: boolean;
   };
   if (signature && celebration.displayMode === 'BOARD') notFound();
-  const canSend = celebration.acceptsMessages || (celebration.memberMessages && await hasActiveSession());
+  const active = await hasActiveSession();
+  const canSend = celebration.acceptsMessages || (celebration.memberMessages && active);
   return <main className="celebration-page">
     <nav className="celebration-nav" aria-label="ناوبری جشن"><Link href={`/c/${encoded}`}>بازگشت به جشن</Link></nav>
     <h1>{celebration.title}</h1>
-    {canSend ? <MessageForm slug={slug} signature={signature} requireEmail={celebration.requiresGuestEmail}
+    {canSend ? <MessageForm slug={slug} signature={signature} requireEmail={celebration.requiresGuestEmail} canAttach={active}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />
       : celebration.memberMessages ? <Link href="/login">برای مشارکت وارد حساب شوید</Link>
       : <p role="status">ثبت پیام و امضا برای این جشن بسته است.</p>}

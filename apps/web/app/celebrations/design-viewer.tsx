@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { messageColors, messageFonts, messageStyle } from '@gift/shared';
 import type { Celebration, CelebrationMessagePage } from '../data';
 import { Modal } from '../ui';
+import { mediaImageUrl } from '../media/urls';
 import { CelebrationCard } from './card';
 import { appearanceBackground } from './appearance';
 import './design-viewer.css';
@@ -23,24 +24,27 @@ function buildPages(notes: Note[]): ReaderPage[] {
   return pages;
 }
 
-function MessageNote({ note }: { note: Note }) {
+function MessageNote({ note, slug }: { note: Note; slug: string }) {
   const style = messageStyle(note.color, note.font);
   return (
     <figure className="viewer-note" style={style ? { color: messageColors[style.color], fontFamily: messageFonts[style.font] } : undefined}>
       {note.body && <blockquote dir="auto">{note.body}</blockquote>}
+      {note.mediaId && <img src={mediaImageUrl(note.mediaId, slug)} alt="تصویر پیوست پیام" loading="lazy" style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />}
       <figcaption>{note.isSignature && 'امضا · '}<bdi>{note.author}</bdi></figcaption>
     </figure>
   );
 }
 
 function Cover({ celebration }: { celebration: Celebration }) {
-  return <CelebrationCard
+  return <><CelebrationCard
     theme={celebration.cardTheme}
     title={celebration.title}
     description={celebration.description}
     beneficiary={celebration.beneficiary?.displayName}
     appearance={celebration.appearance}
-  />;
+  />
+    {celebration.coverId && <img src={mediaImageUrl(celebration.coverId, celebration.slug)} alt="تصویر جلد جشن" style={{ maxWidth: '100%', maxHeight: '20rem', objectFit: 'contain' }} />}
+  </>;
 }
 
 function CardReader({ celebration, pages, page, onPageChange }: {
@@ -105,7 +109,7 @@ function CardReader({ celebration, pages, page, onPageChange }: {
             {item.kind === 'messages' && (
               <section className="viewer-page-paper" aria-label="پیام‌های کارت">
                 <h2>پیام‌های کارت</h2>
-                {item.notes.length ? item.notes.map((note) => <MessageNote key={note.id} note={note} />) :
+                {item.notes.length ? item.notes.map((note) => <MessageNote key={note.id} note={note} slug={celebration.slug} />) :
                   <p className="viewer-empty">هنوز پیامی برای نمایش نیست.</p>}
               </section>
             )}
@@ -146,7 +150,7 @@ function Board({ celebration, notes, compact }: { celebration: Celebration; note
       )}
       {notes.length ? (
         <ul className="viewer-board-notes" aria-label="پیام‌های برد">
-          {notes.map((note) => <li key={note.id}><MessageNote note={note} /></li>)}
+          {notes.map((note) => <li key={note.id}><MessageNote note={note} slug={celebration.slug} /></li>)}
         </ul>
       ) : <p className="viewer-empty">هنوز پیامی برای نمایش روی برد نیست.</p>}
     </div>

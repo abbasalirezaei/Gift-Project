@@ -3,10 +3,11 @@
 import { useActionState, useEffect, useState } from 'react';
 import { messageColors, messageFonts } from '@gift/shared';
 import { Dropdown, TextInput } from '../ui';
+import { MediaUpload } from '../media/upload';
 import { sendMessage } from './send-message';
 
-export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate, signature = false }: {
-  slug: string; requireEmail: boolean; allowsAnonymous: boolean; allowsPrivate: boolean; signature?: boolean;
+export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate, signature = false, canAttach = false }: {
+  slug: string; requireEmail: boolean; allowsAnonymous: boolean; allowsPrivate: boolean; signature?: boolean; canAttach?: boolean;
 }) {
   const [anonymous, setAnonymous] = useState(false);
   const [name, setName] = useState('');
@@ -14,6 +15,7 @@ export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate
   const [color, setColor] = useState<keyof typeof messageColors>('ink');
   const [font, setFont] = useState<keyof typeof messageFonts>('standard');
   const [requestId, setRequestId] = useState('');
+  const [mediaId, setMediaId] = useState('');
   useEffect(() => { setRequestId(crypto.randomUUID()); }, []);
   const [status, submit, pending] = useActionState(sendMessage.bind(null, slug), '');
   return <section className="guest-message">
@@ -21,6 +23,13 @@ export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate
     <form action={submit}>
       <input type="hidden" name="kind" value={signature ? 'SIGNATURE' : 'MESSAGE'} />
       <input type="hidden" name="requestId" value={requestId} />
+      {canAttach && !anonymous && <>
+        <input type="hidden" name="mediaId" value={mediaId} />
+        <details><summary>پیوست تصویر</summary>
+          <MediaUpload onUploaded={setMediaId} />
+          {mediaId && <button className="button" type="button" onClick={() => setMediaId('')}>برداشتن پیوست</button>}
+        </details>
+      </>}
       {allowsAnonymous && !signature && <label><input type="checkbox" name="anonymous" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> ثبت ناشناس</label>}
       {!anonymous && <TextInput label={signature ? 'نام امضاکننده' : 'نام شما'} name="name" autoComplete="name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} />}
       <label>نمایش پیام<select name="visibility" defaultValue={allowsPrivate ? 'PRIVATE_TO_HOST' : 'PUBLIC'}>

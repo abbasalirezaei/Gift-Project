@@ -5,6 +5,7 @@ export interface Celebration {
   title: string;
   description: string | null;
   cardTheme?: string;
+  coverId?: string | null;
   displayMode?: 'CARD' | 'BOARD';
   appearance?: Appearance;
   messagePage?: CelebrationMessagePage;
@@ -14,7 +15,7 @@ export interface Celebration {
 }
 
 export interface CelebrationMessagePage {
-  items: { id: string; author: string; body: string; isSignature?: boolean; color?: string; font?: string }[];
+  items: { id: string; author: string; body: string; isSignature?: boolean; color?: string; font?: string; mediaId?: string }[];
   nextCursor: string | null;
 }
 

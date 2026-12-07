@@ -5,6 +5,7 @@ import { sessionHeaders } from '../../../session';
 import { formatCreationAmount } from '../../../create/quote';
 import { ManagementControls } from './management-controls';
 import { TeamControls } from './team-controls';
+import { MediaAttachment } from '../../../media/attachment';
 import { UpgradeOffer } from './upgrade-offer';
 import { PanelPreview } from './panel-preview';
 import '../../dashboard.css';
@@ -90,6 +91,7 @@ export default async function ManageCard({ params, searchParams }: {
           <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />
           <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">
             <h2 id="manage-design-title">طرح و جلد</h2>
+            {!closed && <details><summary>بارگذاری تصویر جلد</summary><MediaAttachment slug={slug} /></details>}
             <div className="manage-links">
               <Link href={`${designHref}#appearance-copy`}>متن روی طرح</Link>
               <Link href={`${designHref}#appearance-background`}>پس‌زمینه</Link>
