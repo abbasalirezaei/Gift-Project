@@ -20,6 +20,15 @@ const organizerMessage = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پ
   removedByHostAt: null, createdAt: '2026-12-01T10:00:00.000Z' };
 const organizerPath = '/api/owner/celebrations/organize-fixture';
 const editorPath = '/api/owner/celebrations/editor-fixture';
+const boardEditorPath = '/api/owner/celebrations/board-editor-fixture';
+const boardEditorDocument = {
+  version: 0,
+  document: {
+    schemaVersion: 1, layout: 'grid', theme: 'paper', header: { title: '', description: '' },
+    posts: [],
+  },
+  legacy: {},
+};
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -102,6 +111,21 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === boardEditorPath) return send(200, {
+    slug: 'board-editor-fixture', title: 'جشن بازنشستگی', description: 'خاطره‌های همکاران',
+    beneficiary: null, status: 'DRAFT', displayMode: 'BOARD', managementRole: 'OWNER',
+  });
+  if (request.method === 'GET' && url.pathname === boardEditorPath + '/board') return send(200, boardEditorDocument);
+  if (request.method === 'POST' && url.pathname === boardEditorPath + '/board/edit') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    if (body.version !== boardEditorDocument.version) return send(409, { message: 'نسخهٔ برد تغییر کرده است.' });
+    if (body.command?.action !== 'save' || !Array.isArray(body.command.document?.posts)) return send(400, {});
+    boardEditorDocument.version++;
+    boardEditorDocument.document = body.command.document;
+    return send(201, boardEditorDocument);
+  }
   if (request.method === 'GET' && url.pathname === editorPath) return send(200, {
     slug: 'editor-fixture', title: 'جشنِ امروز', description: 'یک کارت برای تبریک و قدردانی',
     beneficiary: { displayName: 'بهار' }, status: 'DRAFT', displayMode: 'CARD', cardTheme: 'TAZHIB',

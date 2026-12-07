@@ -1,0 +1,75 @@
+.page {
+  inline-size: min(74rem, calc(100% - 1.5rem));
+  margin: clamp(1.25rem, 4vw, 3.25rem) auto;
+  color: var(--ink);
+}
+
+.links, .postActions, .save {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+
+.links { gap: .5rem 1rem; }
+.header { margin-block: 1.5rem; }
+.header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.45rem); }
+.header p { margin: .45rem 0 0; color: var(--light); text-align: start; overflow-wrap: anywhere; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(.85rem, 2.5vw, 1.75rem);
+  align-items: start;
+}
+
+.preview { position: sticky; inset-block-start: 1.25rem; }
+.preview h2 { margin: 0 0 .65rem; font-size: 1rem; }
+.controls, .controls fieldset {
+  display: grid;
+  align-content: start;
+  gap: .85rem;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.controls fieldset {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: .8rem 1rem 1rem;
+  background: var(--paper);
+}
+
+.controls legend { font-weight: 700; padding-inline: .35rem; }
+.controls fieldset.post { background: var(--white, white); }
+.post legend { font-size: .9rem; }
+.controls label { display: grid; min-inline-size: 0; gap: .3rem; font-size: .875rem; }
+.appearance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+
+.controls :is(input, select, textarea) {
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: .55rem .65rem;
+  min-block-size: 2.65rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--white, white);
+}
+
+.controls textarea { resize: vertical; }
+.controls button { min-block-size: 2.65rem; padding: .45rem .65rem; font-size: .825rem; }
+.controls :is(.secondary, .postActions button) { color: var(--ink); background: var(--white, white); border: 1px solid var(--line); }
+.secondary { justify-self: start; }
+.controls .postActions .delete { color: #962e2b; }
+.controls button:disabled { opacity: .48; cursor: default; }
+.note { font-size: .825rem; color: var(--soft); margin: 0; }
+.note:empty { display: none; }
+.conflict { inline-size: 100%; padding: .75rem; border-inline-start: 3px solid #962e2b; background: var(--paper); }
+.conflict p { margin-block: .4rem; }
+
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; }
+}
