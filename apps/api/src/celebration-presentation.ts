@@ -17,8 +17,9 @@ export function withDisplayMode<T extends { design: { displayMode: 'CARD' | 'BOA
   return { ...celebration, displayMode: design?.displayMode ?? ('CARD' as const), appearance };
 }
 
-export function publicCelebrationScope(slug: string): Prisma.CelebrationWhereInput {
-  return { slug, status: 'ACTIVE', visibility: { in: ['PUBLIC', 'UNLISTED'] } };
+export function publicCelebrationScope(slug?: string): Prisma.CelebrationWhereInput {
+  return { slug, status: 'ACTIVE', visibility: { in: ['PUBLIC', 'UNLISTED'] },
+    OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] };
 }
 
 export function ownedCelebrationScope(slug: string, userId: string): Prisma.CelebrationWhereInput {

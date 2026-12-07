@@ -231,6 +231,8 @@ model Celebration {
   description    String?
   visibility     Visibility            @default(UNLISTED)
   status         CelebrationStatus     @default(DRAFT)
+  expiresAt      DateTime?
+  archivedAt     DateTime?
   occasion       Occasion
   occasionCategoryId String?            @db.Uuid
   cardTheme      String                @default("TAZHIB")
@@ -252,6 +254,7 @@ model Celebration {
   occasionCategory OccasionCategory?   @relation(fields: [occasionCategoryId], references: [id], onDelete: SetNull)
 
   @@index([visibility, status, createdAt, id])
+  @@index([status, expiresAt])
 }
 
 model CelebrationMember {

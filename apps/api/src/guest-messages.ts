@@ -3,6 +3,7 @@ import { messageStyle } from '@gift/shared';
 import { cookieToken, requireUser } from './auth';
 import { prisma } from './db';
 import { lockOwnedMedia } from './media-ownership';
+import { publicCelebrationScope } from './celebration-presentation';
 
 export const messageSettings = {
   messageOnlyEnabled: true, guestMessagesEnabled: true, anonymousEnabled: true, requireName: true,
@@ -36,7 +37,7 @@ export class GuestMessagesController {
       (visibility !== 'PRIVATE_TO_HOST' && visibility !== 'PUBLIC')) throw new BadRequestException('اطلاعات پیام یا امضا معتبر نیست.');
     return prisma.$transaction(async (tx) => {
       const celebration = await tx.celebration.findFirst({
-        where: { slug, status: 'ACTIVE', visibility: { in: ['PUBLIC', 'UNLISTED'] } },
+        where: publicCelebrationScope(slug),
         select: { id: true, design: { select: { displayMode: true } }, settings: { select: messageSettings } },
       });
       if (!celebration?.settings?.messageOnlyEnabled || (isSignature && celebration.design?.displayMode === 'BOARD')) {

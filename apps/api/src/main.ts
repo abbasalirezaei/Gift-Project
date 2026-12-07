@@ -13,6 +13,7 @@ import { acceptsGuestMessage, messageSettings } from './guest-messages';
 import { giftSettings, giftSummary } from './gift-summary';
 import { logger } from './logger';
 import { QueueLifecycle } from './queue-lifecycle';
+import { CelebrationExpiryJob } from './celebration-lifecycle';
 import { appearanceField, listPresentationMessages, publicCelebrationScope, withDisplayMode } from './celebration-presentation';
 import { AuthModule } from './features/auth/auth.module';
 import { AdminModule } from './features/admin/admin.module';
@@ -54,7 +55,7 @@ class GiftController {
   @Get('celebrations')
   list() {
     return prisma.celebration.findMany({
-      where: { visibility: 'PUBLIC', status: 'ACTIVE' },
+      where: { ...publicCelebrationScope(), visibility: 'PUBLIC' },
       select: publicFields,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 30,
@@ -92,7 +93,7 @@ class GiftController {
 @Module({
   imports: [AuthModule, AdminModule, CelebrationsModule, ProfileModule, TemplatesModule],
   controllers: [GiftController],
-  providers: [QueueLifecycle],
+  providers: [QueueLifecycle, CelebrationExpiryJob],
 })
 class AppModule {}
 

@@ -5,6 +5,7 @@ import { normalizeEmail, requireUser } from './auth';
 import { ownedCelebrationScope } from './celebration-presentation';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
+import { endCelebration } from './celebration-lifecycle';
 
 @Controller('owner/celebrations/:slug')
 @RequiresSession()
@@ -124,26 +125,45 @@ export class CelebrationTeamController {
   @Header('Cache-Control', 'private, no-store')
   async archive(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
     @Body() body: { confirmed?: unknown }) {
+    return this.finish(request, slug, body?.confirmed, true);
+  }
+
+  @Post('close')
+  close(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Body() body: { confirmed?: unknown }) {
+    return this.finish(request, slug, body?.confirmed, false);
+  }
+
+  @Post('expiration')
+  async expiration(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Body() body: { days?: unknown }) {
     const { id } = await requireUser(request);
-    if (body?.confirmed !== true) throw new BadRequestException('بایگانی جشن را تأیید کنید.');
-    return prisma.$transaction(async (tx) => {
-      const where = ownedCelebrationScope(slug, id);
-      const celebration = await tx.celebration.findFirst({ where, select: { id: true, status: true } });
-      if (!celebration) throw new NotFoundException();
-      if (celebration.status === 'CLOSED') return { ok: true };
-      const { count } = await tx.celebration.updateMany({
-        where: { ...where, OR: [
-          { scheduledDelivery: null }, { scheduledDelivery: { status: { not: 'PROCESSING' } } },
-        ] }, data: { status: 'CLOSED', visibility: 'PRIVATE' },
-      });
-      if (!count) throw new ConflictException('ارسال جشن در حال انجام است. پس از پایان دوباره تلاش کنید.');
-      await tx.scheduledDelivery.updateMany({
-        where: { celebrationId: celebration.id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' },
-      });
-      await tx.occasionReminder.updateMany({
-        where: { celebrationId: celebration.id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' },
-      });
-      return { ok: true };
+    const days = body?.days;
+    if (days !== null && (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 365)) {
+      throw new BadRequestException('مهلت باید بین ۱ تا ۳۶۵ روز باشد.');
+    }
+    const expiresAt = days === null ? null : new Date(Date.now() + days * 86_400_000);
+    const result = await prisma.celebration.updateMany({
+      where: { ...ownedCelebrationScope(slug, id), status: { in: ['ACTIVE', 'PAUSED'] } }, data: { expiresAt },
     });
+    if (!result.count) throw new NotFoundException('جشن قابل تنظیم نیست.');
+    return { expiresAt };
+  }
+
+  private async finish(request: Parameters<typeof requireUser>[0], slug: string, confirmed: unknown, archive: boolean) {
+    const { id } = await requireUser(request);
+    if (confirmed !== true) throw new BadRequestException(archive ? 'بایگانی جشن را تأیید کنید.' : 'بستن جشن را تأیید کنید.');
+    const scope = ownedCelebrationScope(slug, id);
+    const celebration = await prisma.celebration.findFirst({ where: scope, select: { id: true, status: true, archivedAt: true } });
+    if (!celebration) throw new NotFoundException('جشن پیدا نشد.');
+    if (archive ? celebration.archivedAt : celebration.status === 'CLOSED') return { ok: true };
+    const where = archive ? { ...scope, archivedAt: null } : { ...scope, status: { not: 'CLOSED' as const } };
+    if (!await endCelebration(where, celebration.id, archive ? new Date() : undefined)) {
+      const current = await prisma.celebration.findFirst({ where: scope, select: { status: true, archivedAt: true } });
+      if (!(archive ? current?.archivedAt : current?.status === 'CLOSED')) {
+        throw new ConflictException('تغییر وضعیت انجام نشد. اگر ارسال در جریان است، پس از پایان آن دوباره تلاش کنید.');
+      }
+    }
+    return { ok: true };
   }
 }
