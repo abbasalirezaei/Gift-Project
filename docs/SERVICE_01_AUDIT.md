@@ -167,5 +167,5 @@ The next increment unified session lookup in the auth service and added startup 
 - ESLint covers TypeScript and TSX with an initial rule set. Prettier checks the lint and CI configuration through `pnpm check`.
 - GitHub Actions runs install, Prisma generation, the workspace checks, API tests, and Playwright. Hosted execution remains unverified until the workflow runs on GitHub.
 - HTTP integration tests exercise real Nest feature modules on loopback with fixture Prisma delegates. They cover DTO validation, session scope, and private cache headers. Live PostgreSQL remains unverified.
-- Playwright covers login and the creation wizard using an isolated API fixture.
+- Both Playwright scenarios passed in local Chrome. They cover login and the creation wizard using an isolated API fixture.
 - Helmet, a per-process IP rate limiter, and a shared session guard are wired into the API. Existing owner and admin authorization stays in the handlers. Live rate-limit responses and Helmet headers remain unverified.

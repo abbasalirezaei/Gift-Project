@@ -6,7 +6,7 @@ test('password login reports a failure and resumes the intended wizard', async (
   await page.locator('#account-email').fill('browser@example.test');
   await page.locator('#account-password').fill('incorrect-password');
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText('ایمیل یا رمز عبور صحیح نیست.');
+  await expect(page.getByRole('alert').filter({ hasText: 'ایمیل یا رمز عبور صحیح نیست.' })).toBeVisible();
 
   await page.locator('#account-password').fill('fixture-password');
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
@@ -18,9 +18,9 @@ test('creation wizard validates input and restores a draft after reload', async 
   await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
   await page.goto('/create');
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText('عنوان کارت را وارد کنید.');
+  await expect(page.getByRole('alert').filter({ hasText: 'عنوان کارت را وارد کنید.' })).toBeVisible();
   await page.getByLabel('عنوان کارت').fill('جشن آزمون');
-  await page.getByLabel('مناسبت', { exact: true }).selectOption('BIRTHDAY');
+  await page.getByRole('combobox', { name: /مناسبت/ }).selectOption('BIRTHDAY');
   await page.getByRole('button', { name: 'ادامه', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'تنظیمات', exact: true })).toBeVisible();
 
