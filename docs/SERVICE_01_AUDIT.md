@@ -1,69 +1,154 @@
-# Service 01 implementation audit
+# Service 01 Audit — Celebrations & Group Gifting
 
-Audit date: 2026-12-07  
-Audited baseline: `b53a2e0` (`main`)  
-Scope: Celebrations & Group Gifting
+Date: 2026-12-07
+Scope: comparison of the Service 01 product map (pages, APIs, rules) with the code on `main`.
 
-This document records evidence visible in the repository. An item is only described as implemented when a code path or schema definition exists; runtime-dependent behavior is called out separately.
+## How to read this document
 
-## Verified architecture
+- **Verified in code**: the source file was read for this audit.
+- **Per docs only**: the status comes from `docs/DEVELOPMENT_PROGRESS.md`; the code file was not re-read in this audit.
+- Status values: `DONE`, `PARTIAL`, `MISSING`, `NEEDS REDESIGN`.
+- The API prefix is `/api` (set in `apps/api/src/main.ts`). The product map proposed `/api/v1`; the code does not use a version segment.
 
-- The repository is a pnpm monorepo containing `apps/web` (Next.js 16 and React 19) and `apps/api` (NestJS 11 and Prisma 6).
-- The HTTP prefix is `/api`, configured by `app.setGlobalPrefix('api')` in `apps/api/src/main.ts`.
-- PostgreSQL, Redis, MinIO, Mailpit, and Adminer are declared in `compose.yaml` for local development.
-- API request logging is structured through Pino, assigns an `x-request-id`, and does not include query strings in the logged path.
-- Controllers are currently registered in one root `AppModule`. Persistence and most business rules are still implemented directly inside flat controller files. Feature modules, application services, global DTO validation, and a central authentication guard are absent at this baseline.
-- Authentication uses database-backed sessions. Email/password registration and login, email-code login, password reset, logout, and account lookup are present in `auth.ts`.
-- Account profile, preferences, session revocation, email change, and account closure are present in `profile.ts`.
-- Public, personal, and administrator template endpoints are present in `templates.ts`. Premium access is checked when a template is applied to a celebration.
-- Administrator identity is configured by `ADMIN_USER_IDS`; sensitive administrator writes require `x-gift-admin-action: 1` and create `AdminAuditLog` rows in the implemented write paths.
+## 1. Backend structure (verified in code)
 
-## Verified data model
+| Item | Finding |
+|---|---|
+| Layout | Flat files in `apps/api/src`; each file holds controller, validation and Prisma access together. Single `AppModule` in `main.ts`. |
+| Services / feature modules | MISSING. No service layer; controllers call `prisma` directly. |
+| Input validation | PARTIAL. Hand-written checks per handler; no global `ValidationPipe`, no DTO classes (only `ParseUUIDPipe` in admin). |
+| Error handling | DONE. Global `ApiExceptionFilter`, generic 500 body, server-side logging. |
+| Request logging | DONE. Request id header, duration, status, via Pino. |
+| Auth guard | PARTIAL. `requireUser(request)` is called manually in each handler instead of a Nest guard; easy to forget on a new route. |
+| Admin authorization | PARTIAL. Admin ids come from the `ADMIN_USER_IDS` env variable; no role/permission model. Admin writes require header `x-gift-admin-action: 1`. |
+| Env validation | PARTIAL. Port and database URL are validated (`database-env.ts`); other variables are not checked at startup. |
+| Rate limiting | PARTIAL per docs. Database-backed throttles exist for sign-in, enrollment and recovery; no general limiter. |
+| Security headers | MISSING. No helmet or equivalent in `main.ts`. |
+| Shared types package | MISSING. Types are duplicated between `apps/web` and `apps/api`. |
 
-`apps/api/prisma/schema.prisma` contains models for users and sessions, celebrations and members, beneficiaries, settings, contributions and messages, payments and refunds, moderation reports, audit logs, media assets, templates and categories, celebration design, invitations, reminders, notifications and deliveries, scheduled delivery, plans, and plan purchases.
+## 2. API inventory (verified in code unless marked)
 
-Notable constraints already represented in the schema:
+Prefix `/api`.
 
-- Invitation tokens are stored in `tokenHash`, not as a plaintext token.
-- Payment provider events have a compound uniqueness constraint for idempotent ingestion.
-- Celebration membership has a compound uniqueness constraint per user and celebration.
-- `CelebrationDesign` preserves the existing `displayMode` plus JSON design representation.
+### Public
 
-The presence of a model does not imply that its API, worker, or UI has been implemented.
+| Route | Status | Note |
+|---|---|---|
+| `GET health` | DONE | Runs `SELECT 1`. |
+| `GET celebrations` | DONE | Public, active, newest 30. |
+| `GET celebrations/:slug` | DONE | Includes gift summary, first message page, message settings. |
+| `GET celebrations/:slug/messages` | DONE | Cursor pagination. |
+| `POST celebrations/:slug/messages` | PARTIAL | Message-only. Supports anonymous, private-to-host, required email/name/account. No media, no signature, no color/font options. |
 
-## Implemented product surface
+### Owner (`owner/celebrations`, session required)
 
-- Celebration creation, owner listing/detail/edit, publishing, cloning/archive-related management controls, display mode and appearance updates.
-- Public celebration detail at `/celebrations/:slug` and public message pagination.
-- Guest message submission with settings for identity, email, membership, anonymous messages, and private messages.
-- Co-administrator membership by email.
-- Template catalogue, personal templates, administrator template management, and template application.
-- Simulated plan checkout/settlement. No real payment gateway is connected.
-- Administrator access, user listing/rename, moderation report listing/status changes, and audit records for implemented sensitive writes.
-- Queue and object-storage adapters exist, but their existence alone does not complete invitation, upload, notification, or scheduled-delivery workflows.
+| Route | Status | Note |
+|---|---|---|
+| `GET /` (list, search, status filter, paging) | DONE | |
+| `POST /` (create with options, plan, checkout) | DONE | Idempotent by request id; conflict detection on retry. |
+| `GET :slug` (management detail) | DONE | |
+| `POST :slug/edit` | DONE | Draft only. |
+| `POST :slug/publish` | DONE | Draft to Active with visibility. |
+| `POST :slug/display-mode` | DONE | Card or Board. |
+| `POST :slug/appearance` | DONE | Stored in the design JSON. |
+| `POST :slug/template` | DONE | Premium templates check an active premium purchase. |
+| `GET :slug/messages` | DONE | Host or recipient view. |
+| `GET finalisation/quote`, `GET/POST :slug/checkout`, `POST :slug/upgrade` | PARTIAL | Plan purchase only. Settlement is simulated (`GIFT_ENABLE_TEST_CHECKOUT`). |
+| `GET dashboard/upcoming` | DONE | Next 10 reminders. |
+| `GET/POST :slug/team`, `POST :slug/team/remove` | PARTIAL | Co-admin by verified account email only; no invitation token flow. |
+| `POST :slug/clone` | DONE | |
+| `POST :slug/archive` | PARTIAL | Closes the celebration; no pause, resume or separate expire step. |
 
-## Service 01 gaps at the baseline
+### Admin
 
-- Invitation API and `/invite/[token]` UI.
-- `/c/[slug]` alias and participant message/signing flows.
-- Host message moderation and end-user abuse reporting.
-- Presigned media upload API, file validation, ownership checks, UI upload, and media libraries.
-- Gift proposals, voting, contribution ledger, refund workflow, and their UI.
-- Scheduled delivery API/worker and recipient `/receive` experience.
-- Reminder/notification CRUD and workers, calendar, sharing links, and analytics.
-- Layered card/board engines and editors.
-- Administrator user blocking, celebration suspension, finance/refund management, and system settings.
-- Production deployment, backup, monitoring, OpenAPI, and complete security/performance/accessibility review.
+| Route | Status | Note |
+|---|---|---|
+| `GET admin/access` | DONE | |
+| `GET admin/users` | PARTIAL | Read-only list. No suspend or reactivate. |
+| `GET admin/reports` | DONE | |
+| `POST admin/reports/:id/status` | DONE | Compare-and-set plus audit log. |
+| `POST admin/users/:id/name` | DONE | Audit logged. |
+| Templates (`AdminTemplatesController`) | Per docs only | List, create, edit, publish, archive with version checks. |
 
-## Technical risks and required hardening
+### Auth, profile, templates (per docs only)
 
-1. Split the flat controllers into feature modules and services without changing route paths or response shapes.
-2. Add global DTO validation while preserving Persian user-facing errors.
-3. Validate all API environment configuration at startup rather than interpreting values ad hoc.
-4. Introduce a shared package for contracts and validation schemas used by both applications.
-5. Add formatting/linting, CI, integration tests, browser tests, Helmet, rate limiting, and a central Nest authentication guard.
-6. Preserve private response caching rules and enforce authorization server-side as endpoints are moved.
+- Auth (`auth.ts`): registration, login, email code, session, logout, password recovery. Not re-read.
+- Profile (`profile.ts`): profile name, email change with OTP, sessions, soft close, payment history. Not re-read.
+- Templates (`templates.ts`): public listing/detail and personal templates. Not re-read.
 
-## Verification status
+### Not present in the code that was read
 
-This audit is a source review of the baseline commit. It confirms the listed files, routes, and schema declarations. It does not claim that PostgreSQL-, Redis-, MinIO-, email-, or browser-dependent behavior ran successfully. Those behaviors require the corresponding test commands and local services and must be recorded separately when executed.
+| Area (product map) | Status |
+|---|---|
+| Invitations (`/invitations/*`, create, accept, revoke, resend) | MISSING (model exists per docs) |
+| Participants list and role change | MISSING (only co-admin add/remove) |
+| Message moderation by host (hide, restore, delete, pin) | MISSING |
+| `POST /reports` (user report submission) | MISSING |
+| Media upload requests and completion | MISSING (`object-storage.ts` adapter only) |
+| Gift proposals, votes, final selection | MISSING (only `giftSummary` read model) |
+| Financial contribution and payment endpoints, webhooks | MISSING (blocked by provider decision) |
+| Refund endpoints | MISSING |
+| Delivery configure, deliver, cancel; recipient token access | MISSING (only archive cancels schedules) |
+| Reminders CRUD and sending | MISSING (only `dashboard/upcoming`) |
+| Notifications API | MISSING (model and queue exist) |
+| Share links | MISSING |
+| Card Engine / Board Engine APIs (pages, posts, reorder, pin) | NEEDS REDESIGN: card and board are currently a display mode plus an `appearance` JSON on `CelebrationDesign`, not separate engines |
+| Calendar, analytics, financial summary | MISSING |
+| Admin: suspend/reactivate user, suspend/restore celebration, payments, refunds, audit-log read | MISSING |
+
+## 3. Web app routes (top-level folders verified in code)
+
+`apps/web/app` contains: `(public)`, `account`, `admin`, `celebrations`, `create`, `dashboard`, `login`, `register`.
+
+| Product map page | Status | Note |
+|---|---|---|
+| Public pages: `/how-it-works`, `/pricing`, `/cards`, `/gifts`, `/enterprise`, `/about`, `/contact`, `/help`, `/faq`, `/blog`, `/privacy`, `/terms` | PARTIAL | Pages exist. Pricing, contact, blog, privacy and terms still need approved content. |
+| `/occasions`, `/templates`, `/examples` | Per docs only | Gallery and occasion pages are reported as implemented; route names may differ from the map. |
+| `/login`, `/register` | DONE | |
+| `/verify`, `/forgot-password`, `/reset-password`, `/onboarding` | PARTIAL | Verification and recovery exist (`/login/reset` per docs); no onboarding page seen. |
+| `/dashboard` and sub-pages | PARTIAL | `dashboard` has `design`, `manage`, `preview`. Per-section pages from the map (cards, boards, gifts, contributions, received, invitations, calendar, drafts, archive, notifications) are not present as routes. |
+| `/create` wizard | DONE | Single wizard (per docs, three steps plus options and finalisation). |
+| Public celebration page (map: `/c/[slug]`) | PARTIAL | Exists as `/celebrations/[slug]` with card/board view and message form. Sub-pages (`sign`, `media`, `vote`, `contribute`, `checkout`, `thank-you`) are not separate routes. |
+| `/invite/[token]` | MISSING | |
+| `/receive/[token]/*` (countdown, reveal, memories, thank-you) | MISSING | |
+| Card Editor `/cards/[id]/edit` | NEEDS REDESIGN | Current editor is a background/typography/icon appearance editor under `dashboard/design`, not a Canva-like canvas with layers and undo/redo. |
+| Board Editor `/boards/[id]/edit` | NEEDS REDESIGN | Board is a display mode; no layout, pin, reorder or moderation UI. |
+| `/settings/*` | PARTIAL | An `account` area exists; the full settings tree from the map is not verified. |
+| `/admin/*` | PARTIAL | Admin has users, reports and templates tabs. Celebrations, assets, payments, refunds, pricing, audit-logs and settings are missing. |
+
+## 4. Business rules check (from the product map, verified where code was read)
+
+| Rule | Status |
+|---|---|
+| Server-side permission checks | PARTIAL: done per handler through `requireUser` and scoped queries; not centralized. |
+| Private message hidden from public API | DONE (`PRIVATE_TO_HOST` visibility, public listing scope). |
+| Anonymous identity not exposed publicly | PARTIAL: name is dropped on write; public listing was not re-read. |
+| Draft not visible to others | DONE (public scope requires `ACTIVE` and public/unlisted). |
+| Duplicate request must not duplicate effects | DONE for celebration creation and plan purchase (idempotency keys). |
+| Vote duplicate control | MISSING (no voting). |
+| Only confirmed payments count toward collected amount | DONE in dashboard totals (`status: CONFIRMED`). |
+| Message deletion must not delete financial record | Not testable yet (no host deletion route). |
+| Persian calendar in UI, standard dates in backend | Not verified in this audit. |
+
+## 5. Suggested order for the remaining work
+
+1. Backend hardening: global validation, auth guard, env validation, helmet, shared types, lint, CI (tasks 2 to 10 of the task list).
+2. Contributor flow: invitations, moderation, reports, sign and media (tasks 11 to 26).
+3. Host management, delivery and recipient experience.
+4. Real card and board editors.
+5. Gift voting, then payment provider integration when the provider is chosen.
+
+## 6. Not covered by this audit
+
+`auth.ts`, `profile.ts`, `templates.ts`, `appearance.ts`, `prisma/schema.prisma`, the contents of web route folders below the top level, tests, and CI configuration were not read in the supplied audit. Statuses that depend on them were marked "per docs only".
+
+## 7. Supplemental verification on 2026-12-07
+
+The files listed as not re-read in the supplied audit were subsequently read at baseline `b53a2e0`:
+
+- `auth.ts`: VERIFIED — registration, password and email-code login, password recovery, session lookup/logout, database throttling, and Persian validation messages are present.
+- `profile.ts`: VERIFIED — profile details/update, email change with OTP, other-session revocation, preferences, soft account closure, and payment/plan purchase history are present.
+- `templates.ts`: VERIFIED — public listing/detail, personal template listing/detail/create, and administrator list/create/edit/status flows are present. Administrator writes use the required action header and audit logging.
+- `schema.prisma`: VERIFIED — the models and constraints referenced throughout this audit exist, including hashed invitation tokens, scheduled delivery, notification delivery, plans/purchases, media metadata, and the current JSON-based `CelebrationDesign` representation.
+
+This supplemental source review changes the relevant “Per docs only” labels to verified findings; it does not constitute runtime verification.
