@@ -99,7 +99,7 @@ export class CelebrationTeamController {
         currency: true, goalType: true, goalAmount: true, coverId: true,
         beneficiary: { select: { displayName: true } }, settings: true,
         design: { select: { displayMode: true, design: true } },
-        cardDocument: { select: { document: true } },
+        cardDocument: { select: { document: true, assets: { select: { mediaId: true } } } },
       },
     });
     if (!source) throw new NotFoundException();
@@ -115,6 +115,7 @@ export class CelebrationTeamController {
         ...(settings ? { settings: { create: configuration } } : {}),
         ...(cardDocument && cardDocument.document !== null ? { cardDocument: { create: {
           document: cardDocument.document as Prisma.InputJsonValue,
+          ...(cardDocument.assets.length ? { assets: { createMany: { data: cardDocument.assets } } } : {}),
         } } } : {}),
         ...(design ? { design: { create: {
           displayMode: design.displayMode,

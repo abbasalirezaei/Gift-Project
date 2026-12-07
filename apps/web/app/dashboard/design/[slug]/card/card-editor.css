@@ -141,3 +141,4 @@
 @media (max-width: 365px) {
   .card-studio-background, .card-studio-fields { grid-template-columns: minmax(0, 1fr); }
 }
+.card-studio-image { display: block; inline-size: 100%; max-block-size: 18rem; object-fit: contain; }

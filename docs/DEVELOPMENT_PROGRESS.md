@@ -23,6 +23,8 @@ Celebration analytics now reports total public page views and unique browsers. T
 Stage E started with the Card Engine API and a versioned card document. Existing appearance data is preserved.
 
 The private card editor adds the live canvas and text, typography, and background controls from task 38.
+
+Task 39 adds sticker and image layers, ordering and placement. Saved images are scoped to the authorized card editor.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

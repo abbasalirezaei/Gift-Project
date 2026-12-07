@@ -107,6 +107,13 @@ createServer(async (request, response) => {
     beneficiary: { displayName: 'بهار' }, status: 'DRAFT', displayMode: 'CARD', cardTheme: 'TAZHIB',
   });
   if (request.method === 'GET' && url.pathname === editorPath + '/card') return send(200, editorDocument);
+  if (request.method === 'GET' && url.pathname.startsWith(editorPath + '/card/media/')) {
+    const asset = uploads.get(url.pathname.split('/').at(-1));
+    if (!asset?.ready) return send(404, {});
+    response.writeHead(200, { 'Content-Type': asset.contentType });
+    response.end(asset.bytes);
+    return;
+  }
   if (request.method === 'POST' && url.pathname === editorPath + '/card/edit') {
     let raw = '';
     for await (const chunk of request) raw += chunk;

@@ -43,3 +43,30 @@ test('card text and typography update the canvas, persist, and fit a mobile view
   await expect(page.getByText(/نسخهٔ کارت تغییر کرده است/)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'متن کارت', exact: true })).toHaveValue('متن ذخیره‌نشده');
 });
+
+test('stickers and uploaded images can be reordered, removed and saved as card layers', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  await page.goto(route);
+  await page.getByRole('button', { name: 'افزودن استیکر قلب', exact: true }).click();
+  await page.getByRole('button', { name: 'افزودن استیکر گل', exact: true }).click();
+  await page.getByRole('button', { name: 'یک لایه عقب', exact: true }).click();
+  const canvas = page.getByRole('region', { name: 'بوم کارت' });
+  const order = () => canvas.locator('.card-studio-layer').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+  expect((await order()).slice(-2)).toEqual(['انتخاب استیکر گل', 'انتخاب استیکر قلب']);
+  await page.getByRole('button', { name: 'برداشتن لایه', exact: true }).click();
+  await expect(canvas.getByRole('button', { name: 'انتخاب استیکر گل' })).toHaveCount(0);
+  await page.locator('summary').getByText('افزودن تصویر به کارت', { exact: true }).click();
+  await page.getByLabel('انتخاب تصویر').setInputFiles({
+    name: 'card-layer.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=', 'base64'),
+  });
+  await page.getByRole('button', { name: 'بارگذاری تصویر' }).click();
+  const image = canvas.getByRole('button', { name: /انتخاب تصویر/ }).locator('img');
+  await expect(image).toBeVisible();
+  await page.getByRole('button', { name: 'ذخیرهٔ کارت', exact: true }).click();
+  await expect(page.getByText('کارت ذخیره شد.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(image).toHaveAttribute('src', /\/card\/media\//);
+  await expect.poll(() => image.evaluate(node => node.naturalWidth)).toBeGreaterThan(0);
+  await expect(canvas.getByRole('button', { name: 'انتخاب استیکر قلب' })).toBeVisible();
+});

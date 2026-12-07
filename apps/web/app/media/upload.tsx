@@ -31,7 +31,7 @@ function uploadFile(url: string, headers: Record<string, string>, file: File, pr
   });
 }
 
-export function MediaUpload({ onUploaded }: { onUploaded: (id: string) => void }) {
+export function MediaUpload({ onUploaded, onBusyChange }: { onUploaded: (id: string) => void; onBusyChange?: (busy: boolean) => void }) {
   const [file, setFile] = useState<File | null>(null);
   const selection = useRef<{ id: string; uploaded: boolean } | null>(null);
   const [preview, setPreview] = useState('');
@@ -52,6 +52,7 @@ export function MediaUpload({ onUploaded }: { onUploaded: (id: string) => void }
     if (!file || !selection.current || busy || done) return;
     const item = selection.current;
     setBusy(true);
+    onBusyChange?.(true);
     setError('');
     try {
       if (!item.uploaded) {
@@ -77,6 +78,7 @@ export function MediaUpload({ onUploaded }: { onUploaded: (id: string) => void }
       setError(reason instanceof Error ? reason.message : 'بارگذاری انجام نشد.');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 

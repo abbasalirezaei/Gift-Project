@@ -137,4 +137,20 @@ test('message moderation preserves financial records and organizer scopes', asyn
   const reread = await call(cardPath, 200, owner);
   assert.equal(reread.legacy.appearance.title, 'ظاهر پیشین');
   assert.deepEqual(reread.document, reordered.document);
+  const mediaLayer = { id: randomUUID(), type: 'image', assetId: asset.id, width: 40, x: 50, y: 50 };
+  const sticker = { id: randomUUID(), type: 'sticker', sticker: 'heart', size: 44, x: 60, y: 60 };
+  const layeredPage = { ...reordered.document.pages[0], layers: [sticker, mediaLayer] };
+  const update = { version: 2, command: { action: 'update', pageId, page: layeredPage } };
+  await call(cardPath + '/edit', 400, coAdmin, update);
+  const layered = await call(cardPath + '/edit', 201, owner, update);
+  assert.deepEqual(layered.document.pages[0].layers, [sticker, mediaLayer]);
+  assert.equal(await prisma.cardDocumentAsset.count({ where: { celebrationId: celebration.id, mediaId: asset.id } }), 1);
+  await call(cardPath + '/media/' + asset.id, 404, outsider);
+  const detached = await call(cardPath + '/edit', 201, coAdmin, {
+    version: 3, command: { action: 'update', pageId, page: { ...layeredPage, layers: [mediaLayer, sticker] } },
+  });
+  assert.equal(detached.document.pages[0].layers[0].type, 'image');
+  const cloned = await call(manage + '/clone', 201, owner, {});
+  const copy = await call(`owner/celebrations/${cloned.slug}/card`, 200, owner);
+  assert.deepEqual(copy.document.pages[0].layers, [mediaLayer, sticker]);
 });

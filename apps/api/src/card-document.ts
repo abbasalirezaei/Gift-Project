@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardTextLayer } from '@gift/shared';
+import { cardStickers, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer, type CardStickerLayer } from '@gift/shared';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const color = /^#[\da-f]{6}$/i;
@@ -24,12 +24,18 @@ function readPage(value: unknown): CardPage {
   const { id: pageId, background, layers } = object(value);
   if (background !== null && (typeof background !== 'string' || !color.test(background))) throw bad();
   if (!Array.isArray(layers) || layers.length > MAX_CARD_LAYERS) throw bad();
-  const parsed = layers.map((value: unknown): CardTextLayer => {
+  const parsed = layers.map((value: unknown): CardLayer => {
     const data = object(value);
+    const position = { id: id(data.id), x: integer(data.x, 0, 100), y: integer(data.y, 0, 100) };
+    if (data.type === 'image') return { ...position, type: 'image', assetId: id(data.assetId), width: integer(data.width, 10, 100) };
+    if (data.type === 'sticker') {
+      if (typeof data.sticker !== 'string' || !Object.hasOwn(cardStickers, data.sticker)) throw bad();
+      return { ...position, type: 'sticker', sticker: data.sticker as CardStickerLayer['sticker'], size: integer(data.size, 10, 96) };
+    }
     if (data.type !== 'text' || typeof data.text !== 'string' || data.text.length > 500 ||
         typeof data.color !== 'string' || !color.test(data.color) || (data.font !== 'sans' && data.font !== 'serif')) throw bad();
-    return { id: id(data.id), type: 'text', text: data.text, color: data.color, font: data.font,
-      size: integer(data.size, 10, 96), x: integer(data.x, 0, 100), y: integer(data.y, 0, 100) };
+    return { ...position, type: 'text', text: data.text, color: data.color, font: data.font,
+      size: integer(data.size, 10, 96) };
   });
   if (new Set(parsed.map(layer => layer.id)).size !== parsed.length) throw bad();
   return { id: id(pageId), background, layers: parsed };
@@ -40,7 +46,13 @@ export function readCardDocument(value: unknown): CardDocument {
   if (schemaVersion !== 1 || !Array.isArray(pages) || !pages.length || pages.length > MAX_CARD_PAGES) throw bad();
   const result = pages.map(readPage);
   if (new Set(result.map(page => page.id)).size !== result.length) throw bad();
-  return { schemaVersion: 1, pages: result };
+  const document = { schemaVersion: 1 as const, pages: result };
+  if (cardMediaIds(document).length > MAX_CARD_LAYERS) throw bad();
+  return document;
+}
+
+export function cardMediaIds(document: CardDocument) {
+  return [...new Set(document.pages.flatMap(page => page.layers.flatMap(layer => layer.type === 'image' ? [layer.assetId] : [])))].sort();
 }
 
 export function initialCardDocument(celebrationId: string): CardDocument {

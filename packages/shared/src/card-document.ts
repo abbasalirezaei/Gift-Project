@@ -1,15 +1,23 @@
-export type CardTextLayer = {
+type LayerPosition = {
   id: string;
-  type: 'text';
-  text: string;
   x: number;
   y: number;
+};
+
+export type CardTextLayer = LayerPosition & {
+  type: 'text';
+  text: string;
   color: string;
   font: 'sans' | 'serif';
   size: number;
 };
 
-export type CardPage = { id: string; background: string | null; layers: CardTextLayer[] };
+export const cardStickers = { spark: '✦', heart: '♥', flower: '❀', star: '★' } as const;
+export type CardStickerLayer = LayerPosition & { type: 'sticker'; sticker: keyof typeof cardStickers; size: number };
+export type CardImageLayer = LayerPosition & { type: 'image'; assetId: string; width: number };
+export type CardLayer = CardTextLayer | CardStickerLayer | CardImageLayer;
+
+export type CardPage = { id: string; background: string | null; layers: CardLayer[] };
 export type CardDocument = { schemaVersion: 1; pages: CardPage[] };
 
 export const MAX_CARD_PAGES = 12;

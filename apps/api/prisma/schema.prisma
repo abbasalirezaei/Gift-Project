@@ -278,6 +278,17 @@ model CardDocument {
   document      Json
   updatedAt     DateTime    @updatedAt
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  assets        CardDocumentAsset[]
+}
+
+model CardDocumentAsset {
+  celebrationId String       @db.Uuid
+  mediaId       String       @db.Uuid
+  cardDocument  CardDocument @relation(fields: [celebrationId], references: [celebrationId], onDelete: Cascade)
+  media         MediaAsset   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([celebrationId, mediaId])
+  @@index([mediaId])
 }
 
 model CelebrationPageView {
@@ -475,6 +486,7 @@ model MediaAsset {
   templatePreviews   CardTemplate[]
   avatars            User[]           @relation("UserAvatar")
   messages           ContributionMessage[]
+  cardLayers         CardDocumentAsset[]
 
   @@unique([storageProvider, storageKey])
   @@index([ownerId, status])
