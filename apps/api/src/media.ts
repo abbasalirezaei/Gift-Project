@@ -1,9 +1,11 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, Post, Req, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Header, NotFoundException, Param, Post, Query, Redirect, Req, ServiceUnavailableException, StreamableFile } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { requireUser } from './auth';
+import { cookieToken, requireUser } from './auth';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
 import { downloadObjectUrl, readUpload, storeObject, uploadObjectUrl } from './object-storage';
+import { lockOwnedMedia } from './media-ownership';
+import { managedCelebrationScope, publicCelebrationScope, publicMessageScope } from './celebration-presentation';
 
 const provider = 'S3';
 const maxBytes = 5 * 1024 * 1024;
@@ -11,6 +13,56 @@ const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const types = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const absent = () => new NotFoundException('رسانه در دسترس نیست.');
 const storageUnavailable = () => new ServiceUnavailableException('ذخیره‌سازی رسانه موقتاً در دسترس نیست.');
+
+function celebrationMediaScope(slug: string) {
+  const celebration = publicCelebrationScope(slug);
+  return { OR: [
+    { celebrationCovers: { some: celebration } },
+    { messages: { some: { ...publicMessageScope, contribution: { status: 'CONFIRMED' as const, celebration } } } },
+  ] };
+}
+
+@Controller('celebrations/:slug/media')
+export class CelebrationMediaController {
+  @Get()
+  async list(@Param('slug') slug: string, @Query('cursor') cursor?: string) {
+    if (!await prisma.celebration.findFirst({ where: publicCelebrationScope(slug), select: { id: true } })) throw absent();
+    const where = { ...celebrationMediaScope(slug), storageProvider: provider, deletedAt: null, status: 'READY' as const };
+    if (cursor && (!uuid.test(cursor) || !await prisma.mediaAsset.findFirst({ where: { ...where, id: cursor }, select: { id: true } }))) {
+      throw new BadRequestException('صفحهٔ رسانه‌ها معتبر نیست.');
+    }
+    const rows = await prisma.mediaAsset.findMany({
+      where, take: 25, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: { id: true },
+    });
+    const items = rows.slice(0, 24);
+    return { items, nextCursor: rows.length > 24 ? items.at(-1)?.id : null };
+  }
+
+  @Get(':id')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
+  async view(@Param('slug') slug: string, @Param('id') id: string, @Req() request: Parameters<typeof requireUser>[0]) {
+    if (!uuid.test(id)) throw absent();
+    const base = { id, storageProvider: provider, deletedAt: null, status: 'READY' as const };
+    const select = { storageKey: true, contentType: true, sizeBytes: true } as const;
+    let asset = await prisma.mediaAsset.findFirst({ where: { ...base, ...celebrationMediaScope(slug) }, select });
+    if (!asset && cookieToken(request)) {
+      const { id: userId } = await requireUser(request);
+      const celebration = managedCelebrationScope(slug, userId);
+      asset = await prisma.mediaAsset.findFirst({ where: { ...base, OR: [
+        { celebrationCovers: { some: celebration } },
+        { messages: { some: { moderationStatus: 'VISIBLE', contribution: { status: 'CONFIRMED', celebration } } } },
+      ] }, select });
+    }
+    if (!asset?.contentType || !asset.sizeBytes || asset.sizeBytes > BigInt(maxBytes)) throw absent();
+    const bytes = await readUpload(asset.storageKey, Number(asset.sizeBytes)).catch(() => { throw storageUnavailable(); });
+    if (!bytes) throw absent();
+    return new StreamableFile(bytes, { type: asset.contentType, length: bytes.length });
+  }
+}
 
 export function readUploadInput(input: { requestId?: unknown; contentType?: unknown; sizeBytes?: unknown; checksumSha256?: unknown; originalName?: unknown } | undefined) {
   const { requestId, contentType, sizeBytes, checksumSha256, originalName } = input ?? {};
@@ -34,6 +86,44 @@ export function hasImageSignature(bytes: Buffer, contentType: string) {
 @Controller('media')
 @RequiresSession()
 export class MediaController {
+  @Post('avatar')
+  async setAvatar(@Req() request: Parameters<typeof requireUser>[0], @Body() input: { mediaId?: unknown }) {
+    const user = await requireUser(request);
+    await prisma.$transaction(async tx => {
+      const avatarId = input?.mediaId === null ? null : await lockOwnedMedia(tx, input?.mediaId, user.id);
+      const result = await tx.user.updateMany({ where: { id: user.id, deletedAt: null }, data: { avatarId } });
+      if (!result.count) throw absent();
+    });
+    return { ok: true };
+  }
+
+  @Post('celebrations/:slug/cover')
+  async setCover(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Body() input: { mediaId?: unknown }) {
+    const user = await requireUser(request);
+    await prisma.$transaction(async tx => {
+      const coverId = input?.mediaId === null ? null : await lockOwnedMedia(tx, input?.mediaId, user.id);
+      const result = await tx.celebration.updateMany({ where: managedCelebrationScope(slug, user.id), data: { coverId } });
+      if (!result.count) throw absent();
+    });
+    return { ok: true };
+  }
+
+  @Get()
+  async list(@Req() request: Parameters<typeof requireUser>[0], @Query('cursor') cursor?: string) {
+    const user = await requireUser(request);
+    const where = { ownerId: user.id, storageProvider: provider, status: 'READY' as const, deletedAt: null };
+    if (cursor && (!uuid.test(cursor) || !await prisma.mediaAsset.findFirst({ where: { ...where, id: cursor }, select: { id: true } }))) {
+      throw new BadRequestException('صفحهٔ رسانه‌ها معتبر نیست.');
+    }
+    const rows = await prisma.mediaAsset.findMany({
+      where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 25,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: { id: true, originalName: true, contentType: true, sizeBytes: true, createdAt: true },
+    });
+    const items = rows.slice(0, 24).map(item => ({ ...item, sizeBytes: item.sizeBytes?.toString() ?? null }));
+    return { items, nextCursor: rows.length > 24 ? items.at(-1)?.id : null };
+  }
+
   @Post('upload-request')
   async requestUpload(@Req() request: Parameters<typeof requireUser>[0], @Body() input: Parameters<typeof readUploadInput>[0]) {
     const user = await requireUser(request);
@@ -77,12 +167,25 @@ export class MediaController {
     return { id: asset.id, url, expiresIn: 60, contentType: asset.contentType, originalName: asset.originalName, sizeBytes: asset.sizeBytes?.toString() };
   }
 
+  @Get(':id/image')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
+  @Header('Referrer-Policy', 'no-referrer')
+  @Redirect()
+  async image(@Req() request: Parameters<typeof requireUser>[0], @Param('id') id: string) {
+    return { url: (await this.get(request, id)).url };
+  }
+
   @Delete(':id')
   async delete(@Req() request: Parameters<typeof requireUser>[0], @Param('id') id: string) {
     const asset = await this.owned(request, id);
-    const result = await prisma.mediaAsset.updateMany({
-      where: { id: asset.id, ownerId: asset.ownerId, deletedAt: null, celebrationCovers: { none: {} }, templatePreviews: { none: {} } },
-      data: { status: 'DELETED', deletedAt: new Date() },
+    const result = await prisma.$transaction(async tx => {
+      const where = { id: asset.id, ownerId: asset.ownerId, deletedAt: null };
+      await tx.mediaAsset.updateMany({ where, data: { updatedAt: new Date() } });
+      return tx.mediaAsset.updateMany({
+        where: { ...where, celebrationCovers: { none: {} }, templatePreviews: { none: {} },
+          avatars: { none: {} }, messages: { none: {} } },
+        data: { status: 'DELETED', deletedAt: new Date() },
+      });
     });
     if (!result.count) throw new ConflictException('رسانه قابل حذف نیست یا هنوز در حال استفاده است.');
     return { ok: true };

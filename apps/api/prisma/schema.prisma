@@ -179,12 +179,15 @@ model User {
   reviewedReports ModerationReport[] @relation("ReportReviewer")
   auditLogs      AdminAuditLog[]
   assets         MediaAsset[]
+  avatarId       String?              @db.Uuid
+  avatar         MediaAsset?          @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
   authSessions   AuthSession[]
   templates      CardTemplate[]
   sentInvitations Invitation[] @relation("InvitationSender")
   reminders       OccasionReminder[]
   notifications   Notification[]
   planPurchases   PlanPurchase[]
+  @@index([avatarId])
 }
 
 model EmailAuthChallenge {
@@ -302,9 +305,12 @@ model ContributionMessage {
   visibility        MessageVisibility   @default(PUBLIC)
   moderationStatus  MessageStatus       @default(VISIBLE)
   hiddenByHost      Boolean             @default(false)
+  mediaId           String?             @db.Uuid
+  media             MediaAsset?         @relation(fields: [mediaId], references: [id], onDelete: SetNull)
   createdAt         DateTime            @default(now())
   contribution      Contribution        @relation(fields: [contributionId], references: [id], onDelete: Restrict)
   reports           ModerationReport[]
+  @@index([mediaId])
 }
 
 model Payment {
@@ -427,6 +433,8 @@ model MediaAsset {
   owner              User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   celebrationCovers  Celebration[]
   templatePreviews   CardTemplate[]
+  avatars            User[]           @relation("UserAvatar")
+  messages           ContributionMessage[]
 
   @@unique([storageProvider, storageKey])
   @@index([ownerId, status])

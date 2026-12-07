@@ -2,6 +2,7 @@ import { BadRequestException, Body, ConflictException, Controller, Header, NotFo
 import { messageStyle } from '@gift/shared';
 import { cookieToken, requireUser } from './auth';
 import { prisma } from './db';
+import { lockOwnedMedia } from './media-ownership';
 
 export const messageSettings = {
   messageOnlyEnabled: true, guestMessagesEnabled: true, anonymousEnabled: true, requireName: true,
@@ -17,7 +18,7 @@ export function acceptsGuestMessage(settings: Record<keyof typeof messageSetting
 export class GuestMessagesController {
   @Post(':slug/messages')
   @Header('Cache-Control', 'private, no-store')
-  async send(@Param('slug') slug: string, @Body() input: { name?: unknown; text?: unknown; email?: unknown; anonymous?: unknown; visibility?: unknown; kind?: unknown; color?: unknown; font?: unknown; requestId?: unknown },
+  async send(@Param('slug') slug: string, @Body() input: { name?: unknown; text?: unknown; email?: unknown; anonymous?: unknown; visibility?: unknown; kind?: unknown; color?: unknown; font?: unknown; requestId?: unknown; mediaId?: unknown },
     @Req() request: Parameters<typeof requireUser>[0]) {
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     const text = typeof input?.text === 'string' ? input.text.trim() : '';
@@ -55,7 +56,10 @@ export class GuestMessagesController {
         celebrationId: celebration.id, userId: user?.id ?? null, anonymous, guestName: anonymous ? null : name,
         guestEmail: settings.requireEmail ? email : null, type: 'MESSAGE_ONLY' as const, status: 'CONFIRMED' as const,
       };
-      const message = { body: text, visibility, isSignature, ...style } as const;
+      if (input.mediaId != null && anonymous) throw new BadRequestException('پیام ناشناس نمی‌تواند تصویر پیوست داشته باشد.');
+      if (input.mediaId != null && !user) throw new UnauthorizedException('برای پیوست تصویر وارد حساب شوید.');
+      const mediaId = input.mediaId != null && user ? await lockOwnedMedia(tx, input.mediaId, user.id) : null;
+      const message = { body: text, visibility, isSignature, ...style, mediaId } as const;
       if (requestId) {
         const id = requestId.toLowerCase();
         const created = await tx.contribution.createMany({ data: [{ ...contribution, id }], skipDuplicates: true });

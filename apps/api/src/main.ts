@@ -39,6 +39,7 @@ const publicFields = {
   description: true,
   occasion: true,
   cardTheme: true,
+  coverId: true,
   beneficiary: { select: { displayName: true } },
 } as const;
 

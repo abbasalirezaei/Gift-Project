@@ -67,13 +67,14 @@ export async function listPresentationMessages(
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: pageSize + 1,
-    select: { id: true, anonymous: true, guestName: true, message: { select: { body: true, isSignature: true, color: true, font: true } } },
+    select: { id: true, anonymous: true, guestName: true, message: { select: { body: true, isSignature: true, color: true, font: true, mediaId: true } } },
   });
   const page = rows.slice(0, pageSize);
   return {
     items: page.flatMap(({ id, anonymous, guestName, message }) => message ? [{
       id, author: anonymous ? 'ناشناس' : guestName || 'همراه جشن', body: message.body,
       isSignature: message.isSignature, color: message.color, font: message.font,
+      ...(message.mediaId ? { mediaId: message.mediaId } : {}),
     }] : []),
     nextCursor: rows.length > pageSize ? page.at(-1)?.id ?? null : null,
   };

@@ -23,7 +23,7 @@ export class ProfileController {
     const [profile, sessions, payments, purchases] = await Promise.all([
       prisma.user.findUnique({
         where: { id: user.id, deletedAt: null },
-        select: { displayName: true, email: true, emailVerifiedAt: true, phone: true, preferredLocale: true, emailNotificationsEnabled: true },
+        select: { displayName: true, email: true, emailVerifiedAt: true, phone: true, preferredLocale: true, emailNotificationsEnabled: true, avatarId: true },
       }),
       prisma.authSession.count({ where: { userId: user.id, expiresAt: { gt: new Date() } } }),
       prisma.payment.findMany({
