@@ -70,17 +70,17 @@ Prefix `/api`.
 | `POST admin/users/:id/name` | DONE | Audit logged. |
 | Templates (`AdminTemplatesController`) | Per docs only | List, create, edit, publish, archive with version checks. |
 
-### Auth, profile, templates (per docs only)
+### Auth, profile, templates (verified in code)
 
-- Auth (`auth.ts`): registration, login, email code, session, logout, password recovery. Not re-read.
-- Profile (`profile.ts`): profile name, email change with OTP, sessions, soft close, payment history. Not re-read.
-- Templates (`templates.ts`): public listing/detail and personal templates. Not re-read.
+- Auth (`auth.ts`): registration, login, email code, session, logout, password recovery.
+- Profile (`profile.ts`): profile name, email change with OTP, sessions, soft close, payment history.
+- Templates (`templates.ts`): public listing/detail and personal templates.
 
 ### Not present in the code that was read
 
 | Area (product map) | Status |
 |---|---|
-| Invitations (`/invitations/*`, create, accept, revoke, resend) | MISSING (model exists per docs) |
+| Invitations (`/invitations/*`, create, accept, revoke, resend) | MISSING (model verified in Prisma schema) |
 | Participants list and role change | MISSING (only co-admin add/remove) |
 | Message moderation by host (hide, restore, delete, pin) | MISSING |
 | `POST /reports` (user report submission) | MISSING |
@@ -136,7 +136,7 @@ Prefix `/api`.
 2. Contributor flow: invitations, moderation, reports, sign and media (tasks 11 to 26).
 3. Host management, delivery and recipient experience.
 4. Real card and board editors.
-5. Gift voting, then payment provider integration when the provider is chosen.
+5. Gift voting, then a payment interface backed by the simulated adapter. Real payment and SMS are outside the current scope.
 
 ## 6. Not covered by this audit
 
