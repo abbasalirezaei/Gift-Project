@@ -168,4 +168,10 @@ The next increment unified session lookup in the auth service and added startup 
 - GitHub Actions runs install, Prisma generation, the workspace checks, API tests, and Playwright. Hosted execution remains unverified until the workflow runs on GitHub.
 - HTTP integration tests exercise real Nest feature modules on loopback with fixture Prisma delegates. They cover DTO validation, session scope, and private cache headers. Live PostgreSQL remains unverified.
 - Both Playwright scenarios passed in local Chrome. They cover login and the creation wizard using an isolated API fixture.
-- Helmet, a per-process IP rate limiter, and a shared session guard are wired into the API. Existing owner and admin authorization stays in the handlers. Live rate-limit responses and Helmet headers remain unverified.
+- Helmet, a per-process IP rate limiter, and a shared session guard are wired into the API. Existing owner and admin authorization stays in the handlers. A loopback test of the production bootstrap wiring verifies Helmet headers, CORS, private cache control, and the Persian 429 response.
+
+## 10. Stage A exit review
+
+- The profile display-name update now uses a DTO and a service. Tasks 2 and 3 still need the remaining controller logic and request contracts migrated.
+- API startup now rejects partial SMTP configuration, unsupported storage endpoint protocols, and blank configured credentials. Live dependencies still need an integration run.
+- Stage A remains open pending those migrations and verification.

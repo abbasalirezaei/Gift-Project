@@ -95,8 +95,7 @@ class GiftController {
 })
 class AppModule {}
 
-async function bootstrap() {
-  const environment = validateEnvironment();
+export async function createApiApp(environment = validateEnvironment(), requestLimit = 600) {
   const app = await NestFactory.create(AppModule);
   app.use(helmet({ strictTransportSecurity: environment.nodeEnv === 'production' ? undefined : false }));
   app.setGlobalPrefix('api');
@@ -114,15 +113,21 @@ async function bootstrap() {
   });
   app.use(rateLimit({
     windowMs: 60_000,
-    limit: 600,
+    limit: requestLimit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { statusCode: 429, message: 'درخواست‌های زیادی ثبت شده است. کمی بعد تلاش کنید.' },
   }));
+  return app;
+}
+
+async function bootstrap() {
+  const environment = validateEnvironment();
+  const app = await createApiApp(environment);
   await app.listen(environment.apiPort, '127.0.0.1');
 }
 
-void bootstrap().catch((error: unknown) => {
+if (require.main === module) void bootstrap().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });
