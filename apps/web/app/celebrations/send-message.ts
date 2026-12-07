@@ -8,11 +8,14 @@ export async function sendMessage(slug: string, _previous: string, form: FormDat
     method: 'POST',
     headers: { ...await sessionHeaders(), 'content-type': 'application/json' },
     body: JSON.stringify({ name: form.get('name'), text: form.get('text'), email: form.get('email'),
+      kind: form.get('kind') ?? 'MESSAGE', color: form.get('color') ?? 'ink', font: form.get('font') ?? 'standard',
+      requestId: form.get('requestId') ?? undefined,
       visibility: form.get('visibility') ?? 'PRIVATE_TO_HOST', anonymous: form.has('anonymous') }),
   }).catch(() => null);
   if (response?.ok) return 'sent';
   if (response?.status === 401) return 'برای ثبت پیام ابتدا وارد حساب خود شوید.';
   if (response?.status === 404) return 'این جشن در حال حاضر پیام نمی‌پذیرد.';
   if (response?.status === 400) return 'اطلاعات فرم را بررسی کنید.';
+  if (response?.status === 409) return 'این فرم قبلاً ثبت شده است. برای ارسال پیام دیگری صفحه را دوباره باز کنید.';
   return 'ثبت پیام تأیید نشد. کمی بعد دوباره تلاش کنید.';
 }

@@ -14,7 +14,7 @@ export interface Celebration {
 }
 
 export interface CelebrationMessagePage {
-  items: { id: string; author: string; body: string }[];
+  items: { id: string; author: string; body: string; isSignature?: boolean; color?: string; font?: string }[];
   nextCursor: string | null;
 }
 

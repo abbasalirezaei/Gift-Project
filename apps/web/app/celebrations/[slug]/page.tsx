@@ -21,6 +21,10 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
     return response?.ok ? response.json() : null;
   }
   return <CelebrationView celebration={celebration} loadMore={loadMore}>
+    {canSend && <nav aria-label="مشارکت در جشن" className="celebration-nav">
+      <Link href={`/c/${encodeURIComponent(slug)}/message`}>نوشتن پیام</Link>
+      {celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}
+    </nav>}
     {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}
     {!canSend && celebration.memberMessages && <Link href="/login">برای ثبت پیام وارد حساب شوید</Link>}

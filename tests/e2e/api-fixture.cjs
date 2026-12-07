@@ -41,6 +41,21 @@ createServer(async (request, response) => {
     if (JSON.parse(raw).token !== inviteToken) return send(404, {});
     return send(200, { expiresAt: '2035-01-01T00:00:00.000Z' });
   }
+  if (request.method === 'GET' && url.pathname === '/api/celebrations/by-slug/card-fixture') {
+    return send(200, {
+      slug: 'card-fixture', title: 'جشن آزمون', displayMode: 'CARD',
+      acceptsMessages: true, memberMessages: true, allowsAnonymous: true, allowsPrivate: true,
+    });
+  }
+  if (request.method === 'POST' && url.pathname === '/api/celebrations/card-fixture/messages') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    const valid = body.visibility === 'PRIVATE_TO_HOST' && typeof body.requestId === 'string' &&
+      ((body.kind === 'MESSAGE' && body.anonymous && body.name === null && body.color === 'teal' && body.text.includes('🎉')) ||
+       (body.kind === 'SIGNATURE' && body.name === 'مریم' && !body.anonymous));
+    return valid ? send(201, { ok: true }) : send(400, {});
+  }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
   if (request.method === 'POST' && url.pathname === '/api/invitations/accept') {
     let raw = '';

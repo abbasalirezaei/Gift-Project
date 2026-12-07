@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { messageColors, messageFonts, messageStyle } from '@gift/shared';
 import type { Celebration, CelebrationMessagePage } from '../data';
 import { Modal } from '../ui';
 import { CelebrationCard } from './card';
@@ -23,10 +24,11 @@ function buildPages(notes: Note[]): ReaderPage[] {
 }
 
 function MessageNote({ note }: { note: Note }) {
+  const style = messageStyle(note.color, note.font);
   return (
-    <figure className="viewer-note">
-      <blockquote dir="auto">{note.body}</blockquote>
-      <figcaption><bdi>{note.author}</bdi></figcaption>
+    <figure className="viewer-note" style={style ? { color: messageColors[style.color], fontFamily: messageFonts[style.font] } : undefined}>
+      {note.body && <blockquote dir="auto">{note.body}</blockquote>}
+      <figcaption>{note.isSignature && 'امضا · '}<bdi>{note.author}</bdi></figcaption>
     </figure>
   );
 }
