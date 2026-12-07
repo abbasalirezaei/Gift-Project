@@ -4,6 +4,7 @@ import { ArgumentsHost, Catch, Controller, ExceptionFilter, Get, HttpException, 
 import { NestFactory } from '@nestjs/core';
 
 import './database-env';
+import { validateEnvironment } from './database-env';
 import { AuthController } from './auth';
 import { AdminController } from './admin';
 import { ProfileController } from './profile';
@@ -89,10 +90,11 @@ class GiftController {
 class AppModule {}
 
 async function bootstrap() {
+  const environment = validateEnvironment();
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new ApiExceptionFilter());
-  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://127.0.0.1:3000', credentials: true });
+  app.enableCors({ origin: environment.webOrigin, credentials: true });
   app.enableShutdownHooks();
   app.use((request: { method: string; url: string }, response: { on(event: string, listener: () => void): void; setHeader(name: string, value: string): void; statusCode: number }, next: () => void) => {
     const startedAt = Date.now();
@@ -102,7 +104,7 @@ async function bootstrap() {
     response.on('finish', () => logger.info({ requestId, method: request.method, path, status: response.statusCode, durationMs: Date.now() - startedAt }, 'request completed'));
     next();
   });
-  await app.listen(Number(process.env.API_PORT ?? 4000), '127.0.0.1');
+  await app.listen(environment.apiPort, '127.0.0.1');
 }
 
 void bootstrap().catch((error: unknown) => {
