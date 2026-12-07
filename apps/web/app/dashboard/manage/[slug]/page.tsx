@@ -117,6 +117,11 @@ export default async function ManageCard({ params, searchParams }: {
               <Link href={`/dashboard/manage/${encoded}/messages`}>مدیریت پیام‌ها</Link>
               <Link href={`/dashboard/manage/${encoded}/participants`}>اعضای جشن</Link>
               <Link href={`/dashboard/manage/${encoded}/contributions`}>مشارکت‌ها</Link>
+              <Link href={`/dashboard/manage/${encoded}/media`}>رسانه‌ها</Link>
+              {owner && <Link href={`/dashboard/manage/${encoded}/share`}>پیوندهای اشتراک</Link>}
+              <Link href={`/dashboard/manage/${encoded}/activity`}>فعالیت اخیر</Link>
+              <Link href={`/dashboard/manage/${encoded}/analytics`}>آمار جشن</Link>
+              {owner && <Link href={`/dashboard/manage/${encoded}/settings`}>تنظیمات مشارکت</Link>}
             </nav>
           </section>
           <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />

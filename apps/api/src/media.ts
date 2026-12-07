@@ -5,7 +5,7 @@ import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
 import { downloadObjectUrl, readUpload, storeObject, uploadObjectUrl } from './object-storage';
 import { lockOwnedMedia } from './media-ownership';
-import { managedCelebrationScope, publicCelebrationScope, publicMessageScope } from './celebration-presentation';
+import { managedCelebrationScope, managementMembership, publicCelebrationScope, publicMessageScope } from './celebration-presentation';
 
 const provider = 'S3';
 const maxBytes = 5 * 1024 * 1024;
@@ -51,7 +51,7 @@ export class CelebrationMediaController {
     let asset = await prisma.mediaAsset.findFirst({ where: { ...base, ...celebrationMediaScope(slug) }, select });
     if (!asset && cookieToken(request)) {
       const { id: userId } = await requireUser(request);
-      const celebration = managedCelebrationScope(slug, userId);
+      const celebration = { slug, ...managementMembership(userId) };
       asset = await prisma.mediaAsset.findFirst({ where: { ...base, OR: [
         { celebrationCovers: { some: celebration } },
         { messages: { some: { moderationStatus: 'VISIBLE', removedByHostAt: null, contribution: { status: 'CONFIRMED', celebration } } } },

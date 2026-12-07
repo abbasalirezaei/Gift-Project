@@ -1,0 +1,30 @@
+const { expect, test } = require('@playwright/test');
+
+test('the owner detaches media, controls a share link and updates participation settings', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  const base = '/dashboard/manage/organize-fixture';
+  await page.goto(base + '/media');
+  await page.locator('summary').getByText('برداشتن تصویر از جشن', { exact: true }).click();
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'برداشتن تصویر', exact: true }).click();
+  await expect(page.getByText('تصویر از جشن برداشته شد.')).toBeVisible();
+  await page.goto(base + '/share');
+  await page.getByRole('button', { name: 'ساخت پیوند هفت‌روزه' }).click();
+  const share = page.getByRole('link', { name: 'باز کردن پیوند' });
+  await expect(share).toBeVisible();
+  await share.click();
+  await expect(page).toHaveURL(/\/celebrations\/card-fixture$/);
+  await page.goto(base + '/share');
+  await page.getByRole('button', { name: 'لغو پیوند' }).click();
+  await expect(page.getByText('پیوند لغو شد.')).toBeVisible();
+  await page.goto(base + '/activity');
+  await expect(page.getByText(/جشن ساخته شد/)).toBeVisible();
+  await page.goto(base + '/analytics');
+  await expect(page.getByRole('heading', { name: 'آمار جشن' })).toBeVisible();
+  await page.goto(base + '/settings');
+  const checkbox = page.getByRole('checkbox', { name: 'پذیرش پیام و امضا' });
+  await checkbox.uncheck();
+  await page.getByRole('button', { name: 'ذخیرهٔ تنظیمات' }).click();
+  await expect(page.getByText('تنظیمات ذخیره شد.')).toBeVisible();
+  await expect(checkbox).not.toBeChecked();
+});

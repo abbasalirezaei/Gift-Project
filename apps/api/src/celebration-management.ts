@@ -1,7 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { requireUser } from './auth';
-import { managedCelebrationScope, managementMembership, publicMessageScope } from './celebration-presentation';
+import { managedCelebrationScope, managementMembership, ownedCelebrationScope, publicMessageScope } from './celebration-presentation';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
 
@@ -9,10 +9,131 @@ const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const unavailable = () => new NotFoundException('جشن یا پیام در دسترس نیست.');
 const statuses = ['PENDING', 'CONFIRMED', 'FAILED', 'CANCELLED', 'REFUNDED', 'PARTIALLY_REFUNDED'] as const;
 const types = ['FINANCIAL', 'MESSAGE_ONLY'] as const;
+const settingFields = {
+  messageOnlyEnabled: true, guestMessagesEnabled: true, requireName: true, requireEmail: true, requireAccount: true,
+  anonymousEnabled: true, privateMessagesEnabled: true, showAmounts: true, showTotal: true,
+} as const;
 
 @Controller('owner/celebrations/:slug')
 @RequiresSession()
 export class CelebrationManagementController {
+  @Get('activity')
+  async activity(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    const { id } = await requireUser(request);
+    const celebration = { slug, ...managementMembership(id) };
+    const record = await prisma.celebration.findFirst({ where: celebration, select: { title: true, createdAt: true, archivedAt: true } });
+    if (!record) throw unavailable();
+    const [contributions, messages, invites, links] = await Promise.all([
+      prisma.contribution.findMany({ where: { celebration }, take: 30, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, createdAt: true, type: true } }),
+      prisma.contributionMessage.findMany({ where: { contribution: { celebration }, removedByHostAt: { not: null } },
+        take: 30, orderBy: [{ removedByHostAt: 'desc' }, { id: 'desc' }], select: { id: true, removedByHostAt: true } }),
+      prisma.invitation.findMany({ where: { celebration, acceptedAt: { not: null } }, take: 30,
+        orderBy: [{ acceptedAt: 'desc' }, { id: 'desc' }], select: { id: true, acceptedAt: true } }),
+      prisma.celebrationShareLink.findMany({ where: { celebration }, take: 30,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { id: true, createdAt: true, revokedAt: true } }),
+    ]);
+    const events = [{ id: 'creation', type: 'CREATED', at: record.createdAt }];
+    if (record.archivedAt) events.push({ id: 'archive', type: 'ARCHIVED', at: record.archivedAt });
+    for (const item of contributions) events.push({ id: item.id, type: item.type, at: item.createdAt });
+    for (const item of messages) if (item.removedByHostAt) events.push({ id: item.id, type: 'MESSAGE_REMOVED', at: item.removedByHostAt });
+    for (const item of invites) if (item.acceptedAt) events.push({ id: item.id, type: 'INVITE_ACCEPTED', at: item.acceptedAt });
+    for (const item of links) {
+      events.push({ id: `share-${item.id}`, type: 'SHARE_CREATED', at: item.createdAt });
+      if (item.revokedAt) events.push({ id: `revoke-${item.id}`, type: 'SHARE_REVOKED', at: item.revokedAt });
+    }
+    return { title: record.title, events: events.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 30) };
+  }
+
+  @Get('analytics')
+  async analytics(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    const { id } = await requireUser(request);
+    const celebration = { slug, ...managementMembership(id) };
+    const record = await prisma.celebration.findFirst({ where: celebration, select: { title: true, currency: true } });
+    if (!record) throw unavailable();
+    const [contributions, messages, participants] = await Promise.all([
+      prisma.contribution.groupBy({ by: ['type', 'status'], where: { celebration }, _count: { _all: true }, _sum: { amount: true } }),
+      prisma.contributionMessage.groupBy({ by: ['visibility', 'hiddenByHost'], where: {
+        contribution: { celebration, status: 'CONFIRMED' }, removedByHostAt: null, moderationStatus: 'VISIBLE',
+      }, _count: { _all: true } }),
+      prisma.celebrationMember.count({ where: { celebration, user: { deletedAt: null } } }),
+    ]);
+    return { ...record, participants, contributions: contributions.map(row => ({
+      type: row.type, status: row.status, count: row._count._all, amount: row._sum.amount?.toString() ?? null,
+    })), messages: messages.map(row => ({ visibility: row.visibility, hidden: row.hiddenByHost, count: row._count._all })) };
+  }
+
+  @Get('settings')
+  async settings(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    const { id } = await requireUser(request);
+    const record = await prisma.celebration.findFirst({
+      where: ownedCelebrationScope(slug, id), select: { title: true, status: true, settings: { select: settingFields } },
+    });
+    if (!record) throw unavailable();
+    return record;
+  }
+
+  @Post('settings')
+  async saveSettings(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Body() input: unknown) {
+    const { id } = await requireUser(request);
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BadRequestException('تنظیمات معتبر نیست.');
+    const entries = Object.entries(input);
+    if (entries.length !== Object.keys(settingFields).length ||
+        entries.some(([name, value]) => !Object.hasOwn(settingFields, name) || typeof value !== 'boolean')) {
+      throw new BadRequestException('تنظیمات معتبر نیست.');
+    }
+    const settings = input as Record<keyof typeof settingFields, boolean>;
+    const scope = { ...ownedCelebrationScope(slug, id), status: { not: 'CLOSED' as const } };
+    const record = await prisma.celebration.findFirst({ where: scope, select: { id: true } });
+    if (!record) throw unavailable();
+    try {
+      await prisma.celebration.update({ where: { id: record.id, AND: [scope] }, data: {
+        settings: { upsert: { update: settings, create: { ...settings, financialEnabled: false } } },
+      } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') throw unavailable();
+      throw error;
+    }
+    return { ok: true };
+  }
+
+  @Get('media')
+  async media(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Query('cursor') cursor?: string) {
+    const { id } = await requireUser(request);
+    const celebration = { slug, ...managementMembership(id) };
+    const record = await prisma.celebration.findFirst({ where: celebration, select: { title: true, status: true } });
+    if (!record) throw unavailable();
+    const where: Prisma.MediaAssetWhereInput = { status: 'READY', deletedAt: null, OR: [
+      { celebrationCovers: { some: celebration } },
+      { messages: { some: { removedByHostAt: null, moderationStatus: 'VISIBLE', contribution: { status: 'CONFIRMED', celebration } } } },
+    ] };
+    if (cursor && (!uuid.test(cursor) || !await prisma.mediaAsset.findFirst({ where: { ...where, id: cursor }, select: { id: true } }))) {
+      throw new BadRequestException('صفحهٔ رسانه‌ها معتبر نیست.');
+    }
+    const rows = await prisma.mediaAsset.findMany({
+      where, take: 25, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: { id: true, createdAt: true },
+    });
+    return { ...record, items: rows.slice(0, 24), nextCursor: rows.length > 24 ? rows[23].id : null };
+  }
+
+  @Post('media/:id/detach')
+  async detachMedia(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
+    @Param('id') mediaId: string, @Body() input: { confirmed?: unknown }) {
+    const { id } = await requireUser(request);
+    if (!uuid.test(mediaId)) throw unavailable();
+    if (input?.confirmed !== true) throw new BadRequestException('برداشتن تصویر را تأیید کنید.');
+    const scope = managedCelebrationScope(slug, id);
+    await prisma.$transaction(async tx => {
+      const celebration = await tx.celebration.findFirst({ where: scope, select: { id: true } });
+      if (!celebration) throw unavailable();
+      await tx.celebration.updateMany({ where: { ...scope, coverId: mediaId }, data: { coverId: null } });
+      await tx.contributionMessage.updateMany({ where: { mediaId, contribution: { celebration: scope } }, data: { mediaId: null } });
+    });
+    return { ok: true };
+  }
+
   @Get('participants')
   async participants(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const { id } = await requireUser(request);

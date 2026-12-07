@@ -19,6 +19,11 @@ const organizerMessage = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پ
   author: 'ناشناس', visibility: 'PUBLIC', moderationStatus: 'VISIBLE', hiddenByHost: false, pinnedAt: null,
   removedByHostAt: null, createdAt: '2026-12-01T10:00:00.000Z' };
 const organizerPath = '/api/owner/celebrations/organize-fixture';
+const fixtureAsset = '7d1bb3f4-865d-4046-831e-0094f9fa8286';
+let attached = true;
+let shareLink = null;
+let settings = { messageOnlyEnabled: true, guestMessagesEnabled: true, requireName: false, requireEmail: false,
+  requireAccount: false, anonymousEnabled: true, privateMessagesEnabled: true, showAmounts: true, showTotal: true };
 
 createServer(async (request, response) => {
   response.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3382');
@@ -31,6 +36,12 @@ createServer(async (request, response) => {
   };
   const url = new URL(request.url, 'http://127.0.0.1');
   const assetId = url.pathname.split('/')[3];
+  if (request.method === 'POST' && url.pathname === '/api/share-links/validate') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    return shareLink && !shareLink.revokedAt && JSON.parse(raw).token === inviteToken
+      ? send(201, { slug: 'card-fixture' }) : send(404, {});
+  }
   if (request.method === 'OPTIONS' || url.pathname === '/api/health') {
     return send(200, {});
   }
@@ -85,6 +96,44 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === organizerPath + '/media') {
+    return send(200, { title: 'جشن آزمایشی', status: 'ACTIVE', items: attached ? [{ id: fixtureAsset }] : [], nextCursor: null });
+  }
+  if (request.method === 'POST' && url.pathname === organizerPath + '/media/' + fixtureAsset + '/detach') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    if (!JSON.parse(raw).confirmed) return send(400, {});
+    attached = false;
+    return send(201, { ok: true });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/share-links') {
+    return send(200, { canCreate: true, links: shareLink ? [shareLink] : [] });
+  }
+  if (request.method === 'POST' && url.pathname === organizerPath + '/share-links') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    shareLink = { id: JSON.parse(raw).requestId, createdAt: new Date().toISOString(), expiresAt: '2035-01-01T00:00:00.000Z', revokedAt: null };
+    return send(201, { link: shareLink, token: inviteToken });
+  }
+  if (request.method === 'POST' && shareLink && url.pathname === organizerPath + '/share-links/' + shareLink.id + '/revoke') {
+    shareLink.revokedAt = new Date().toISOString();
+    return send(201, { ok: true });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/activity') {
+    return send(200, { title: 'جشن آزمایشی', events: [{ id: 'creation', type: 'CREATED', at: organizerMessage.createdAt }] });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/analytics') {
+    return send(200, { title: 'جشن آزمایشی', participants: 1, currency: 'IRR', contributions: [], messages: [] });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/settings') {
+    return send(200, { title: 'جشن آزمایشی', status: 'ACTIVE', settings });
+  }
+  if (request.method === 'POST' && url.pathname === organizerPath + '/settings') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    settings = JSON.parse(raw);
+    return send(201, { ok: true });
+  }
   if (request.method === 'GET' && url.pathname === organizerPath + '/moderation') {
     return send(200, { title: 'جشن آزمایشی', status: 'ACTIVE', items: [{ ...organizerMessage, body: organizerMessage.removedByHostAt ? null : organizerMessage.body }], nextCursor: null });
   }

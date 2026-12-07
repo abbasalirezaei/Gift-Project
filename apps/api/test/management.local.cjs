@@ -64,4 +64,41 @@ test('message moderation preserves financial records and organizer scopes', asyn
   assert.equal(entries.items[0].amount, '12000');
   assert.equal(entries.items[0].author, 'ناشناس');
   assert.equal(await prisma.paymentTransaction.count({ where: { payment: { contributionId: contribution.id } } }), 1);
+  const asset = await prisma.mediaAsset.create({ data: {
+    ownerId: owner.id, storageProvider: 'S3', storageKey: `stage-d-fixture/${randomUUID()}`, status: 'READY', contentType: 'image/png',
+  } });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { coverId: asset.id } });
+  assert.equal((await call(`${manage}/media`, 200, coAdmin)).items[0].id, asset.id);
+  await call(`${manage}/media/${asset.id}/detach`, 201, coAdmin, { confirmed: true });
+  assert.deepEqual((await call(`${manage}/media`, 200, owner)).items, []);
+  assert.equal((await prisma.mediaAsset.findUniqueOrThrow({ where: { id: asset.id } })).status, 'READY');
+
+  const requestId = randomUUID();
+  await call(`${manage}/share-links`, 404, coAdmin, { requestId });
+  const share = await call(`${manage}/share-links`, 201, owner, { requestId });
+  assert.ok(share.token);
+  assert.equal((await call(`${manage}/share-links`, 201, owner, { requestId })).token, undefined);
+  assert.deepEqual(await call('share-links/validate', 201, undefined, { token: share.token }), { slug });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'PRIVATE' } });
+  await call('share-links/validate', 404, undefined, { token: share.token });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'UNLISTED' } });
+  await call(`${manage}/share-links/${requestId}/revoke`, 201, owner, {});
+  await call('share-links/validate', 404, undefined, { token: share.token });
+
+  const analytics = await call(`${manage}/analytics`, 200, coAdmin);
+  assert.equal(analytics.participants, 2);
+  assert.deepEqual(analytics.contributions, [{ type: 'FINANCIAL', status: 'CONFIRMED', count: 1, amount: '12000' }]);
+  assert.deepEqual(analytics.messages, []);
+  const activity = await call(`${manage}/activity`, 200, owner);
+  assert.ok(activity.events.some(event => event.type === 'MESSAGE_REMOVED'));
+  assert.ok(activity.events.some(event => event.type === 'SHARE_REVOKED'));
+  assert.ok(!JSON.stringify(activity).includes(share.token));
+
+  const settings = { messageOnlyEnabled: false, guestMessagesEnabled: false, requireName: true, requireEmail: false,
+    requireAccount: true, anonymousEnabled: false, privateMessagesEnabled: true, showAmounts: false, showTotal: false };
+  await call(`${manage}/settings`, 404, coAdmin, settings);
+  await call(`${manage}/settings`, 400, owner, { ...settings, arbitrary: true });
+  await call(`${manage}/settings`, 201, owner, settings);
+  assert.deepEqual((await call(`${manage}/settings`, 200, owner)).settings, settings);
+  assert.equal((await call(`celebrations/${slug}`, 200)).memberMessages, false);
 });

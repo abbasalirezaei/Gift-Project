@@ -15,6 +15,8 @@ Stage C has the upload API and UI, media attachments, profile avatars, and perso
 Stage D tasks 27–28 cover the celebration lifecycle and management overview. The migration and expiry job flow were verified on isolated PostgreSQL. MinIO acceptance verification is deferred until the end of the project.
 
 Stage D tasks 29–31 add message moderation, member and invitation management, and the filtered contribution view. The moderation migration was applied to the project's local PostgreSQL database.
+
+Stage D tasks 32–36 add organizer media, revocable share links, recent activity, aggregate analytics, and participation settings. The audit records scope and verification.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules
