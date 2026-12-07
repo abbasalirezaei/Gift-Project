@@ -114,7 +114,9 @@ export default async function ManageCard({ params, searchParams }: {
             <nav className="manage-links" aria-label="دسترسی سریع">
               {!closed && <Link href={designHref}>ویرایش طرح</Link>}
               {publicHref && <Link href={publicHref}>مشاهدهٔ صفحهٔ عمومی</Link>}
-              <a href="#messages">پیام‌ها</a>
+              <Link href={`/dashboard/manage/${encoded}/messages`}>مدیریت پیام‌ها</Link>
+              <Link href={`/dashboard/manage/${encoded}/participants`}>اعضای جشن</Link>
+              <Link href={`/dashboard/manage/${encoded}/contributions`}>مشارکت‌ها</Link>
             </nav>
           </section>
           <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />

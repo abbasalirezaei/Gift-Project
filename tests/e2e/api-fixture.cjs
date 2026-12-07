@@ -15,6 +15,10 @@ const management = {
   messageCount: 2, contributionCount: 3, expiresAt: null, archivedAt: null,
   createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-02T10:00:00.000Z',
 };
+const organizerMessage = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام مدیریتی آزمایشی',
+  author: 'ناشناس', visibility: 'PUBLIC', moderationStatus: 'VISIBLE', hiddenByHost: false, pinnedAt: null,
+  removedByHostAt: null, createdAt: '2026-12-01T10:00:00.000Z' };
+const organizerPath = '/api/owner/celebrations/organize-fixture';
 
 createServer(async (request, response) => {
   response.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3382');
@@ -81,6 +85,37 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === organizerPath + '/moderation') {
+    return send(200, { title: 'جشن آزمایشی', status: 'ACTIVE', items: [{ ...organizerMessage, body: organizerMessage.removedByHostAt ? null : organizerMessage.body }], nextCursor: null });
+  }
+  if (request.method === 'POST' && url.pathname === organizerPath + '/moderation/' + organizerMessage.id) {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    if (body.action === 'hide') organizerMessage.hiddenByHost = true;
+    else if (body.action === 'restore') organizerMessage.hiddenByHost = false;
+    else if (body.action === 'pin') organizerMessage.pinnedAt = new Date().toISOString();
+    else if (body.action === 'remove' && body.confirmed) organizerMessage.removedByHostAt = new Date().toISOString();
+    else return send(400, {});
+    return send(201, { ok: true });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/contributions') {
+    return send(200, { title: 'جشن آزمایشی', currency: 'IRR', nextCursor: null, items: [{
+      id: organizerMessage.id, author: 'ناشناس', type: 'FINANCIAL', status: 'CONFIRMED', amount: '12000', createdAt: organizerMessage.createdAt,
+    }] });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/participants') {
+    return send(200, { title: 'جشن آزمایشی', status: 'ACTIVE', owner: true, participants: [{ id: user.id, displayName: user.displayName, role: 'OWNER' }] });
+  }
+  if (request.method === 'GET' && url.pathname === organizerPath + '/team') return send(200, { coAdmins: [] });
+  if (request.method === 'GET' && url.pathname === organizerPath + '/invitations') return send(200, { invitations: [], status: 'ACTIVE' });
+  if (request.method === 'POST' && url.pathname === organizerPath + '/invitations') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    return body.email === 'invitee@example.test' && body.requestId
+      ? send(201, { token: inviteToken, delivered: true }) : send(400, {});
+  }
   const managedPath = '/api/owner/celebrations/managed-fixture';
   if (request.method === 'GET' && url.pathname === managedPath) return send(200, management);
   if (request.method === 'GET' && url.pathname === managedPath + '/checkout') return send(200, { purchase: null });
