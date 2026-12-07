@@ -61,3 +61,4 @@ export function messageStyle(color: unknown, font: unknown) {
   return { color: color as keyof typeof messageColors, font: font as keyof typeof messageFonts };
 }
 export * from './card-document';
+export * from './board-document';

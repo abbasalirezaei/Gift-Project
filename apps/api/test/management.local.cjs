@@ -163,4 +163,20 @@ test('message moderation preserves financial records and organizer scopes', asyn
   });
   assert.equal(restored.document.pages[0].layers[0].assetId, asset.id);
   assert.equal((await prisma.cardDocumentAsset.findFirstOrThrow({ where: { celebrationId: celebration.id, mediaId: asset.id } })).active, true);
+
+  await call(manage + '/display-mode', 201, owner, { displayMode: 'BOARD' });
+  const boardPath = manage + '/board';
+  const board = await call(boardPath, 200, owner);
+  assert.equal(board.legacy.appearance.title, 'ظاهر پیشین');
+  await call(boardPath, 404, outsider);
+  const post = { id: randomUUID(), title: 'برد جشن', text: 'خوش آمدید', pinned: false, hidden: false };
+  const added = await call(boardPath + '/edit', 201, coAdmin, { version: 0, command: { action: 'add', post } });
+  await call(boardPath + '/edit', 409, owner, { version: 0, command: { action: 'add', post } });
+  const newPostId = randomUUID();
+  const pinned = await call(boardPath + '/edit', 201, owner, { version: added.version, command: { action: 'pin', postId: post.id, value: true } });
+  const duplicate = await call(boardPath + '/edit', 201, owner, { version: pinned.version, command: { action: 'duplicate', postId: post.id, newPostId } });
+  const latest = await call(boardPath + '/edit', 201, owner, { version: duplicate.version, command: { action: 'reorder', order: [newPostId, post.id] } });
+  assert.deepEqual(latest.document.posts, [{ ...post, id: newPostId }, { ...post, pinned: true }]);
+  assert.deepEqual((await call(boardPath, 200, owner)).document, latest.document);
+  assert.equal(await prisma.contribution.count({ where: { celebrationId: celebration.id } }), 1);
 });

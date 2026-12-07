@@ -1,0 +1,6 @@
+CREATE TABLE "BoardDocument" (
+  "celebrationId" UUID NOT NULL PRIMARY KEY REFERENCES "Celebration"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  "version" INTEGER NOT NULL DEFAULT 1,
+  "document" JSONB NOT NULL,
+  "updatedAt" TIMESTAMP(3) NOT NULL
+);
