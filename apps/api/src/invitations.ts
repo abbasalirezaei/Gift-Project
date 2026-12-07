@@ -4,6 +4,7 @@ import { normalizeEmail, requireUser } from './auth';
 import { ownedCelebrationScope } from './celebration-presentation';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
+import { sendInvitationEmail } from './invitation-mail';
 
 const lifetime = 7 * 24 * 60 * 60 * 1000;
 const fields = { id: true, invitedEmail: true, expiresAt: true, acceptedAt: true, revokedAt: true } as const;
@@ -44,7 +45,7 @@ export class OwnerInvitationsController {
     const id = body?.requestId;
     if (typeof id !== 'string' || !uuid.test(id)) throw new BadRequestException('شناسهٔ درخواست معتبر نیست.');
     const { token, data } = tokenData();
-    return prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const celebration = await tx.celebration.findFirst({
         where: { ...ownedCelebrationScope(slug, user.id), status: { not: 'CLOSED' } }, select: { id: true },
       });
@@ -57,8 +58,11 @@ export class OwnerInvitationsController {
         where: { id, celebrationId: celebration.id, invitedById: user.id, invitedEmail: email }, select: fields,
       });
       if (!invitation) throw new ConflictException('شناسهٔ درخواست قبلاً استفاده شده است.');
-      return { invitation, ...(created.count ? { token } : {}) };
+      return { invitation, created: created.count > 0 };
     });
+    if (!result.created) return { invitation: result.invitation };
+    const delivered = await sendInvitationEmail(email, token);
+    return { invitation: result.invitation, token, delivered };
   }
 
   @Post(':id/revoke')
@@ -78,13 +82,14 @@ export class OwnerInvitationsController {
     const user = await requireUser(request);
     if (!uuid.test(id)) throw unavailable();
     const { token, data } = tokenData();
-    const result = await prisma.invitation.updateMany({
+    const [invitation] = await prisma.invitation.updateManyAndReturn({
       where: { id, celebration: { ...ownedCelebrationScope(slug, user.id), status: { not: 'CLOSED' } },
-        acceptedAt: null, revokedAt: null },
-      data,
+        acceptedAt: null, revokedAt: null, invitedEmail: { not: null } },
+      data, select: { invitedEmail: true },
     });
-    if (!result.count) throw unavailable();
-    return { token, expiresAt: data.expiresAt };
+    if (!invitation?.invitedEmail) throw unavailable();
+    const delivered = await sendInvitationEmail(invitation.invitedEmail, token);
+    return { token, expiresAt: data.expiresAt, delivered };
   }
 }
 
