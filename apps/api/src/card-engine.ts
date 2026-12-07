@@ -23,7 +23,7 @@ export class CardEngineController {
     if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(assetId)) throw unavailable();
     const asset = await prisma.mediaAsset.findFirst({
       where: { id: assetId, status: 'READY', storageProvider: 'S3', deletedAt: null, cardLayers: {
-        some: { cardDocument: { celebration: { slug, ...managementMembership(id) } } },
+        some: { active: true, cardDocument: { celebration: { slug, ...managementMembership(id) } } },
       } },
       select: { storageKey: true, contentType: true, sizeBytes: true },
     });
@@ -66,7 +66,7 @@ export class CardEngineController {
         const mediaIds = cardMediaIds(document);
         const priorMedia = new Set(cardMediaIds(base));
         const additions = mediaIds.filter(mediaId => !priorMedia.has(mediaId));
-        for (const mediaId of additions) await lockOwnedMedia(tx, mediaId, id);
+        for (const mediaId of additions) await lockOwnedMedia(tx, mediaId, id, record.id);
         if (version === 0) {
           const created = await tx.cardDocument.createMany({
             data: [{ celebrationId: record.id, document }], skipDuplicates: true,
@@ -78,10 +78,17 @@ export class CardEngineController {
           });
           if (!changed.count) throw stale();
         }
-        await tx.cardDocumentAsset.deleteMany({ where: { celebrationId: record.id, mediaId: { notIn: mediaIds } } });
-        if (additions.length) await tx.cardDocumentAsset.createMany({
-          data: additions.map(mediaId => ({ celebrationId: record.id, mediaId })), skipDuplicates: true,
+        await tx.cardDocumentAsset.updateMany({
+          where: { celebrationId: record.id, active: true, mediaId: { notIn: mediaIds } }, data: { active: false },
         });
+        if (additions.length) {
+          await tx.cardDocumentAsset.createMany({
+            data: additions.map(mediaId => ({ celebrationId: record.id, mediaId })), skipDuplicates: true,
+          });
+          await tx.cardDocumentAsset.updateMany({
+            where: { celebrationId: record.id, active: false, mediaId: { in: additions } }, data: { active: true },
+          });
+        }
         return { version: version + 1, document };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {

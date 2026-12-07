@@ -99,7 +99,7 @@ export class CelebrationTeamController {
         currency: true, goalType: true, goalAmount: true, coverId: true,
         beneficiary: { select: { displayName: true } }, settings: true,
         design: { select: { displayMode: true, design: true } },
-        cardDocument: { select: { document: true, assets: { select: { mediaId: true } } } },
+        cardDocument: { select: { document: true, assets: { where: { active: true }, select: { mediaId: true } } } },
       },
     });
     if (!source) throw new NotFoundException();

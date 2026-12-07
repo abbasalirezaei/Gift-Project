@@ -183,7 +183,7 @@ export class MediaController {
       await tx.mediaAsset.updateMany({ where, data: { updatedAt: new Date() } });
       return tx.mediaAsset.updateMany({
         where: { ...where, celebrationCovers: { none: {} }, templatePreviews: { none: {} },
-          avatars: { none: {} }, messages: { none: {} }, cardLayers: { none: {} } },
+          avatars: { none: {} }, messages: { none: {} }, cardLayers: { none: { active: true } } },
         data: { status: 'DELETED', deletedAt: new Date() },
       });
     });

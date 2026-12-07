@@ -153,4 +153,14 @@ test('message moderation preserves financial records and organizer scopes', asyn
   const cloned = await call(manage + '/clone', 201, owner, {});
   const copy = await call(`owner/celebrations/${cloned.slug}/card`, 200, owner);
   assert.deepEqual(copy.document.pages[0].layers, [mediaLayer, sticker]);
+  await call(cardPath + '/edit', 201, coAdmin, {
+    version: 4, command: { action: 'update', pageId, page: { ...layeredPage, layers: [sticker] } },
+  });
+  assert.equal((await prisma.cardDocumentAsset.findFirstOrThrow({ where: { celebrationId: celebration.id, mediaId: asset.id } })).active, false);
+  await call(cardPath + '/media/' + asset.id, 404, coAdmin);
+  const restored = await call(cardPath + '/edit', 201, coAdmin, {
+    version: 5, command: { action: 'update', pageId, page: { ...layeredPage, layers: [mediaLayer, sticker] } },
+  });
+  assert.equal(restored.document.pages[0].layers[0].assetId, asset.id);
+  assert.equal((await prisma.cardDocumentAsset.findFirstOrThrow({ where: { celebrationId: celebration.id, mediaId: asset.id } })).active, true);
 });

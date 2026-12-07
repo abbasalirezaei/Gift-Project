@@ -17,7 +17,6 @@ test('card text and typography update the canvas, persist, and fit a mobile view
   await expect(preview).toBeVisible();
   await expect(preview).toHaveCSS('color', 'rgb(113, 61, 100)');
   await page.getByLabel('رنگ پس‌زمینه', { exact: true }).fill('#f1e2d3');
-  await page.getByRole('button', { name: 'ذخیرهٔ کارت', exact: true }).click();
   await expect(page.getByText('کارت ذخیره شد.', { exact: true })).toBeVisible();
   const screenshot = { fullPage: true, style: 'nextjs-portal { display: none !important; }' };
   await page.screenshot({ ...screenshot, path: testInfo.outputPath('editor-desktop.png') });
@@ -39,7 +38,6 @@ test('card text and typography update the canvas, persist, and fit a mobile view
   });
   expect(newer.ok()).toBeTruthy();
   await page.getByRole('textbox', { name: 'متن کارت', exact: true }).fill('متن ذخیره‌نشده');
-  await page.getByRole('button', { name: 'ذخیرهٔ کارت', exact: true }).click();
   await expect(page.getByText(/نسخهٔ کارت تغییر کرده است/)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'متن کارت', exact: true })).toHaveValue('متن ذخیره‌نشده');
 });
@@ -63,10 +61,36 @@ test('stickers and uploaded images can be reordered, removed and saved as card l
   await page.getByRole('button', { name: 'بارگذاری تصویر' }).click();
   const image = canvas.getByRole('button', { name: /انتخاب تصویر/ }).locator('img');
   await expect(image).toBeVisible();
-  await page.getByRole('button', { name: 'ذخیرهٔ کارت', exact: true }).click();
   await expect(page.getByText('کارت ذخیره شد.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(image).toHaveAttribute('src', /\/card\/media\//);
   await expect.poll(() => image.evaluate(node => node.naturalWidth)).toBeGreaterThan(0);
   await expect(canvas.getByRole('button', { name: 'انتخاب استیکر قلب' })).toBeVisible();
+});
+
+test('undo and redo autosave without overwriting edits made during a request', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  await page.goto(route);
+  const stage = page.getByRole('region', { name: 'بوم کارت' });
+  const star = stage.getByRole('button', { name: 'انتخاب استیکر ستاره', exact: true });
+  const saved = page.getByText('کارت ذخیره شد.', { exact: true });
+  await page.getByRole('button', { name: 'افزودن استیکر ستاره', exact: true }).click();
+  await expect(star).toBeVisible();
+  await expect(saved).toBeVisible();
+  await page.getByRole('button', { name: 'واگرد', exact: true }).click();
+  await expect(star).toHaveCount(0);
+  await expect(saved).toBeVisible();
+  await page.getByRole('button', { name: 'بازانجام', exact: true }).click();
+  await expect(star).toBeVisible();
+  await expect(saved).toBeVisible();
+
+  await page.getByRole('button', { name: 'افزودن متن', exact: true }).click();
+  const text = page.getByRole('textbox', { name: 'متن کارت', exact: true });
+  await text.fill('نسخهٔ نخست خودکار');
+  await expect(page.getByRole('status').filter({ hasText: 'در حال ذخیره…' })).toBeVisible();
+  await text.fill('نسخهٔ نهایی خودکار');
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await expect(stage.getByText('نسخهٔ نهایی خودکار', { exact: true })).toBeVisible();
+  await expect(star).toBeVisible();
 });

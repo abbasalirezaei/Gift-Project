@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
 import { cardStickers, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer } from '@gift/shared';
 import { CelebrationCard } from '../../../../celebrations/card';
 import { Button } from '../../../../components';
@@ -18,6 +18,23 @@ const number = new Intl.NumberFormat('fa-IR');
 const backgroundColor = '#fffaf1';
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 const stickerNames: Record<keyof typeof cardStickers, string> = { spark: 'درخشش', heart: 'قلب', flower: 'گل', star: 'ستاره' };
+const historyLimit = 40;
+const autosaveDelay = 1000;
+
+type History = { past: CardDocument[]; present: CardDocument; future: CardDocument[] };
+type HistoryAction = { type: 'edit'; update: (value: CardDocument) => CardDocument } | { type: 'undo' | 'redo' };
+
+function historyReducer(state: History, action: HistoryAction): History {
+  if (action.type === 'edit') {
+    return { past: [...state.past, state.present].slice(-historyLimit), present: action.update(state.present), future: [] };
+  }
+  if (action.type === 'undo') {
+    const previous = state.past.at(-1);
+    return previous ? { past: state.past.slice(0, -1), present: previous, future: [state.present, ...state.future] } : state;
+  }
+  const [next, ...future] = state.future;
+  return next ? { past: [...state.past, state.present], present: next, future } : state;
+}
 
 function layerName(layer: CardLayer, index: number) {
   if (layer.type === 'image') return `تصویر ${number.format(index + 1)}`;
@@ -35,37 +52,47 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
   readOnly: boolean;
   saveAction: (document: CardDocument, version: number) => Promise<CardSaveResult>;
 }) {
-  const [document, setDocument] = useState(initial.document);
+  const [history, dispatch] = useReducer(historyReducer, { past: [], present: initial.document, future: [] });
+  const document = history.present;
+  const [savedDocument, setSavedDocument] = useState(initial.document);
   const [version, setVersion] = useState(initial.version);
   const [pageId, setPageId] = useState(initial.document.pages[0].id);
   const [layerId, setLayerId] = useState(initial.document.pages[0].layers[0]?.id ?? '');
-  const [dirty, setDirty] = useState(false);
+  const dirty = savedDocument !== document;
   const [result, setResult] = useState<CardSaveResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [savedAssets, setSavedAssets] = useState(() => assetIds(initial.document));
   const lock = useRef(false);
+  const allowUnload = useRef(false);
   const fieldId = useId();
-  const pageIndex = document.pages.findIndex(page => page.id === pageId);
+  const pageIndex = Math.max(0, document.pages.findIndex(page => page.id === pageId));
   const page = document.pages[pageIndex];
-  const layer = page.layers.find(item => item.id === layerId);
-  const layerIndex = page.layers.findIndex(item => item.id === layerId);
-  const disabled = readOnly || saving || uploading;
+  const layer = page.layers.find(item => item.id === layerId) ?? page.layers.at(-1);
+  const layerIndex = page.layers.findIndex(item => item.id === layer?.id);
+  const disabled = readOnly || uploading;
   const full = page.layers.length >= MAX_CARD_LAYERS;
 
-  function changePage(update: (page: CardPage) => CardPage) {
-    setDocument(current => ({ ...current, pages: current.pages.map(item => item.id === pageId ? update(item) : item) }));
-    setDirty(true);
+  function changeDocument(update: (value: CardDocument) => CardDocument) {
+    dispatch({ type: 'edit', update });
     setResult(current => current?.status === 'conflict' ? current : null);
+  }
+
+  function travel(type: 'undo' | 'redo') {
+    if (disabled) return;
+    dispatch({ type });
+    setResult(current => current?.status === 'conflict' ? current : null);
+  }
+
+  function changePage(update: (page: CardPage) => CardPage) {
+    changeDocument(current => ({ ...current, pages: current.pages.map(item => item.id === page.id ? update(item) : item) }));
   }
 
   function addPage() {
     const next = { id: crypto.randomUUID(), background: null, layers: [] };
-    setDocument(current => ({ ...current, pages: [...current.pages, next] }));
+    changeDocument(current => ({ ...current, pages: [...current.pages, next] }));
     setPageId(next.id);
     setLayerId('');
-    setDirty(true);
-    setResult(current => current?.status === 'conflict' ? current : null);
   }
 
   function addLayer(next: CardLayer) {
@@ -75,7 +102,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
   }
 
   function changeLayer(update: (layer: CardLayer) => CardLayer) {
-    changePage(current => ({ ...current, layers: current.layers.map(item => item.id === layerId ? update(item) : item) }));
+    changePage(current => ({ ...current, layers: current.layers.map(item => item.id === layer?.id ? update(item) : item) }));
   }
 
   function moveLayer(step: -1 | 1) {
@@ -92,7 +119,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
     return savedAssets.has(id) ? new URL(`/api/owner/celebrations/${encodeURIComponent(celebration.slug)}/card/media/${encodeURIComponent(id)}`, apiOrigin).href : mediaImageUrl(id);
   }
 
-  async function save() {
+  const save = useCallback(async () => {
     if (lock.current || !dirty || disabled || result?.status === 'conflict') return;
     lock.current = true;
     setSaving(true);
@@ -101,10 +128,9 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
       const response = await saveAction(document, version);
       setResult(response);
       if (response.status === 'saved') {
-        setDocument(response.document);
+        setSavedDocument(document);
         setSavedAssets(assetIds(response.document));
         setVersion(response.version);
-        setDirty(false);
       }
     } catch {
       setResult({ status: 'error', message: 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.' });
@@ -112,9 +138,34 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
       lock.current = false;
       setSaving(false);
     }
-  }
+  }, [dirty, disabled, result?.status, document, version, saveAction]);
 
-  return <div className="card-studio-workspace">
+  useEffect(() => {
+    if (!dirty || disabled || saving || result?.status === 'conflict' || result?.status === 'error') return;
+    const timer = window.setTimeout(() => { void save(); }, autosaveDelay);
+    return () => window.clearTimeout(timer);
+  }, [dirty, disabled, saving, result?.status, save]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    function guard(event: BeforeUnloadEvent) {
+      if (allowUnload.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [dirty]);
+
+  return <div className="card-studio-workspace" onKeyDown={event => {
+    const target = event.target;
+    if (disabled || !(event.ctrlKey || event.metaKey) || event.altKey || !(target instanceof HTMLElement) ||
+      target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const key = event.key.toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
+    event.preventDefault();
+    travel(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+  }}>
     <section className="card-studio-stage" aria-labelledby="card-studio-stage-title">
       <div className="card-studio-stage-head">
         <h2 id="card-studio-stage-title">بوم کارت</h2>
@@ -126,8 +177,8 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
             description={celebration.description} beneficiary={celebration.beneficiary?.displayName} appearance={celebration.appearance} />
         </div>}
         {page.layers.map((item, index) => <button key={item.id} type="button" className="card-studio-layer"
-          aria-label={`انتخاب ${layerName(item, index)}`} aria-pressed={item.id === layerId}
-          onClick={() => setLayerId(item.id)} disabled={saving || uploading}
+          aria-label={`انتخاب ${layerName(item, index)}`} aria-pressed={item.id === layer?.id}
+          onClick={() => setLayerId(item.id)} disabled={uploading}
           style={{
             left: `${item.x}%`, top: `${item.y}%`, transform: `translate(-${item.x}%, -${item.y}%)`,
             ...(item.type === 'image' ? { inlineSize: `${item.width}%` } : {
@@ -140,7 +191,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
       </div>
       <div className="card-studio-pages" role="group" aria-label="صفحه‌های کارت">
         {document.pages.map((item, index) => <Button key={item.id} type="button" variant="secondary"
-          aria-pressed={item.id === pageId} disabled={saving || uploading} onClick={() => {
+          aria-pressed={item.id === page.id} disabled={uploading} onClick={() => {
             setPageId(item.id);
             setLayerId(item.layers[0]?.id ?? '');
           }}>صفحهٔ {number.format(index + 1)}</Button>)}
@@ -172,7 +223,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
           </Button>)}
         </div>
         {!layer && <p>یک لایه اضافه یا انتخاب کنید.</p>}
-        {page.layers.length > 0 && <Dropdown label="انتخاب لایه" value={layerId} onChange={event => setLayerId(event.target.value)}>
+        {page.layers.length > 0 && <Dropdown label="انتخاب لایه" value={layer?.id ?? ''} onChange={event => setLayerId(event.target.value)}>
           <option value="" disabled>انتخاب کنید</option>
           {page.layers.map((item, index) => <option key={item.id} value={item.id}>{layerName(item, index)}</option>)}
         </Dropdown>}
@@ -222,21 +273,30 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
       </fieldset>
       {!readOnly && (!full || uploading) && <details>
         <summary>افزودن تصویر به کارت</summary>
-        <fieldset disabled={saving}><MediaUpload key={pageId} onBusyChange={setUploading} onUploaded={assetId => addLayer({
+        <fieldset disabled={saving}><MediaUpload key={page.id} onBusyChange={setUploading} onUploaded={assetId => addLayer({
           id: crypto.randomUUID(), type: 'image', assetId, width: 40, x: 50, y: 50,
         })} /></fieldset>
       </details>}
       <div className="card-studio-save">
+        <div className="card-studio-pages" role="group" aria-label="تاریخچهٔ تغییرات">
+          <Button type="button" variant="secondary" disabled={disabled || !history.past.length} onClick={() => travel('undo')}>واگرد</Button>
+          <Button type="button" variant="secondary" disabled={disabled || !history.future.length} onClick={() => travel('redo')}>بازانجام</Button>
+        </div>
         {readOnly && <p role="status">این جشن بسته شده و کارت آن فقط قابل مشاهده است.</p>}
-        {result?.status === 'saved' && <p role="status">کارت ذخیره شد.</p>}
+        {!readOnly && (!result || result.status === 'saved') && <p role="status">
+          {saving ? 'در حال ذخیره…' : dirty ? 'در انتظار ذخیرهٔ خودکار…' : result?.status === 'saved' ? 'کارت ذخیره شد.' : 'تغییر ذخیره‌نشده‌ای وجود ندارد.'}
+        </p>}
         {result?.status === 'error' && <p className="card-studio-alert" role="alert">{result.message}</p>}
         {result?.status === 'conflict' && <div className="card-studio-alert">
           <p role="alert">نسخهٔ کارت تغییر کرده است. تغییرات این تب هنوز باقی است. برای ادامه، متن تغییرکرده را کپی کنید و نسخهٔ ذخیره‌شده را بارگیری کنید.</p>
           <Button type="button" variant="secondary" onClick={() => {
-            if (window.confirm('با بارگیری نسخهٔ ذخیره‌شده، تغییرات این تب کنار گذاشته می‌شوند. ادامه می‌دهید؟')) window.location.reload();
+            if (window.confirm('با بارگیری نسخهٔ ذخیره‌شده، تغییرات این تب کنار گذاشته می‌شوند. ادامه می‌دهید؟')) {
+              allowUnload.current = true;
+              window.location.reload();
+            }
           }}>بارگیری نسخهٔ ذخیره‌شده</Button>
         </div>}
-        <Button type="button" disabled={disabled || !dirty || result?.status === 'conflict'} onClick={save}>
+        <Button type="button" disabled={disabled || saving || !dirty || result?.status === 'conflict'} onClick={save}>
           {saving ? 'در حال ذخیره…' : 'ذخیرهٔ کارت'}
         </Button>
       </div>

@@ -120,6 +120,9 @@ createServer(async (request, response) => {
     const body = JSON.parse(raw);
     if (body.version !== editorDocument.version) return send(409, { message: 'نسخهٔ کارت تغییر کرده است.' });
     if (body.command?.action !== 'save' || !body.command.document?.pages?.length) return send(400, {});
+    if (JSON.stringify(body.command.document).includes('نسخهٔ نخست خودکار')) {
+      await new Promise(resolve => setTimeout(resolve, 600));
+    }
     editorDocument.version++;
     editorDocument.document = body.command.document;
     return send(201, { version: editorDocument.version, document: editorDocument.document });

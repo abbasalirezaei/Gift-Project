@@ -284,6 +284,7 @@ model CardDocument {
 model CardDocumentAsset {
   celebrationId String       @db.Uuid
   mediaId       String       @db.Uuid
+  active        Boolean      @default(true)
   cardDocument  CardDocument @relation(fields: [celebrationId], references: [celebrationId], onDelete: Cascade)
   media         MediaAsset   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 

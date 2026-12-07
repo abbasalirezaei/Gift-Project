@@ -25,6 +25,8 @@ Stage E started with the Card Engine API and a versioned card document. Existing
 The private card editor adds the live canvas and text, typography, and background controls from task 38.
 
 Task 39 adds sticker and image layers, ordering and placement. Saved images are scoped to the authorized card editor.
+
+Task 40 adds undo/redo and version-aware autosave, with a browser test for concurrent local edits and a PostgreSQL test for restoring image layers.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules
