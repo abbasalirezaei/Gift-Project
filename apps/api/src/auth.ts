@@ -3,6 +3,12 @@ import { createHash, createHmac, randomInt, randomBytes, randomUUID, scrypt, tim
 import nodemailer from 'nodemailer';
 import { prisma } from './db';
 import { RequestEmailCodeDto } from './features/auth/auth.dto';
+import { AuthService, SESSION_COOKIE as COOKIE, cookieToken, requireUser as lookupSession } from './features/auth/auth.service';
+export { cookieToken };
+
+export async function requireUser(request: RequestLike) {
+  return lookupSession(request);
+}
 
 type RequestLike = { ip?: string; headers: { cookie?: string } };
 type ResponseLike = {
@@ -10,7 +16,6 @@ type ResponseLike = {
   clearCookie(name: string, options: Record<string, unknown>): void;
 };
 
-const COOKIE = 'gift_session';
 export const codeLifetimeMs = 10 * 60 * 1000;
 const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 
@@ -97,23 +102,9 @@ export async function deliverCode(email: string, code: string, purpose: 'login' 
   return 'email' as const;
 }
 
-export function cookieToken(req: RequestLike) {
-  return req.headers.cookie?.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]{43})(?:;|$)`))?.[1] ?? null;
-}
-
-export async function requireUser(request: RequestLike) {
-  const token = cookieToken(request);
-  if (!token) throw new UnauthorizedException();
-  const session = await prisma.authSession.findFirst({
-    where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() }, user: { deletedAt: null } },
-    select: { user: { select: { id: true, email: true, displayName: true } } },
-  });
-  if (!session) throw new UnauthorizedException();
-  return session.user;
-}
-
 @Controller('auth')
 export class AuthController {
+  constructor(private readonly authService: AuthService) {}
   @Post('register/request')
   async register(@Body() body: { email?: unknown; displayName?: unknown; password?: unknown }, @Req() request: RequestLike) {
     const email = normalizeEmail(body?.email);
@@ -294,7 +285,7 @@ export class AuthController {
 
   @Get('me')
   async me(@Req() request: RequestLike) {
-    return { user: await requireUser(request) };
+    return { user: await this.authService.requireUser(request) };
   }
 
   @Post('logout')

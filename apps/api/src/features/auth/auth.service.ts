@@ -4,10 +4,14 @@ import { prisma } from '../../db';
 
 export type SessionRequest = { headers: { cookie?: string } };
 
-@Injectable()
-export class AuthService {
-  async requireUser(request: SessionRequest) {
-    const token = request.headers.cookie?.match(/(?:^|;\s*)gift_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+export const SESSION_COOKIE = 'gift_session';
+
+export function cookieToken(request: SessionRequest) {
+  return request.headers.cookie?.match(/(?:^|;\s*)gift_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1] ?? null;
+}
+
+export async function requireUser(request: SessionRequest) {
+    const token = cookieToken(request);
     if (!token) throw new UnauthorizedException();
     const session = await prisma.authSession.findFirst({
       where: {
@@ -19,5 +23,11 @@ export class AuthService {
     });
     if (!session) throw new UnauthorizedException();
     return session.user;
+}
+
+@Injectable()
+export class AuthService {
+  requireUser(request: SessionRequest) {
+    return requireUser(request);
   }
 }
