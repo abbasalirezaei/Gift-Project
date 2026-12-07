@@ -1,6 +1,8 @@
 import { occasionLabels } from '../components';
 import { selectedCardTheme } from '../template-selection';
-import { defaultOptions, validOptions, type CreationOptions } from '../../../api/src/creation-options';
+import { creationOptionsSchema, defaultOptions, type CreationOptions } from '@gift/shared';
+
+const validOptions = creationOptionsSchema.is;
 
 export const wizardSteps = ['طراحی کارت', 'تنظیمات', 'مرور و ذخیره'] as const;
 export const wizardVisibilityLabels = {

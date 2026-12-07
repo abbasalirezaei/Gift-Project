@@ -1,4 +1,4 @@
-import { defaultOptions, type CreationOptions } from '../../../api/src/creation-options';
+import { defaultOptions, type CreationOptions } from '@gift/shared';
 import { formatCreationAmount, type CreationQuote } from './quote';
 
 export function OptionsForm({ value = defaultOptions, change, quotes = [] }: {
