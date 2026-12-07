@@ -187,3 +187,9 @@ The next increment unified session lookup in the auth service and added startup 
 - Task 20 adds signed-in abuse reporting for public visible messages and a thank-you page after successful message or signature submission. Reports enter the existing moderation model. API tests check the server-side report scope and reporter identity.
 
 Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated PostgreSQL 16 and Mailpit. The smoke test exercises invitation delivery and rotation, account matching, acceptance, decline, revocation, anonymous and private messages, retry handling, and persisted reports over HTTP. The organizer invitation management page is tracked in Stage D.
+
+## 12. Stage C implementation
+
+- Tasks 21–22 started with authenticated media upload requests, completion, owner-only download, and soft deletion. Upload links expire after five minutes. Completion checks length, SHA-256, and the image signature, then stores the verified bytes under a separate read key.
+- JPEG, PNG, and WebP up to 5 MiB are supported. Deletion blocks assets already used as a celebration cover or template preview. Object cleanup, full image decoding, and end-to-end MinIO verification remain pending.
+- The pinned MinIO image could not be pulled from Docker Hub in the development environment. Tasks 23–26 remain open.
