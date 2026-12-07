@@ -9,6 +9,12 @@ const user = {
 const token = 'a'.repeat(43);
 const inviteToken = 'b'.repeat(43);
 const uploads = new Map();
+const management = {
+  slug: 'managed-fixture', title: 'جشن مدیریتی آزمایشی', status: 'ACTIVE', visibility: 'UNLISTED',
+  managementRole: 'OWNER', beneficiary: null, displayMode: 'CARD',
+  messageCount: 2, contributionCount: 3, expiresAt: null, archivedAt: null,
+  createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-02T10:00:00.000Z',
+};
 
 createServer(async (request, response) => {
   response.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3382');
@@ -75,6 +81,18 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  const managedPath = '/api/owner/celebrations/managed-fixture';
+  if (request.method === 'GET' && url.pathname === managedPath) return send(200, management);
+  if (request.method === 'GET' && url.pathname === managedPath + '/checkout') return send(200, { purchase: null });
+  if (request.method === 'POST' && [managedPath + '/close', managedPath + '/archive'].includes(url.pathname)) {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    if (JSON.parse(raw).confirmed !== true) return send(400, {});
+    management.status = 'CLOSED';
+    management.visibility = 'PRIVATE';
+    if (url.pathname.endsWith('/archive')) management.archivedAt = '2026-12-07T10:00:00.000Z';
+    return send(201, { ok: true });
+  }
   if (request.method === 'GET' && url.pathname === '/api/media') {
     return send(200, { items: [...uploads.values()].filter(item => item.ready).map(item => ({
       id: item.requestId, originalName: item.originalName, createdAt: '2026-12-07T00:00:00.000Z',

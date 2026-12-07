@@ -19,11 +19,21 @@ type ManagedCelebration = Celebration & {
   visibility: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
   messageCount: number;
   contributionCount: number;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+  archivedAt: string | null;
   recipientPreview: Pick<Celebration, 'messagePage' | 'gifts'>;
 };
 type Purchase = { plan: { name: string }; amount: string; currency: string; status: string; testCheckout: boolean };
 const visibilityText = { PUBLIC: 'عمومی', UNLISTED: 'فقط با پیوند', PRIVATE: 'خصوصی' };
 const statusText: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'منتشرشده', PAUSED: 'متوقف‌شده', CLOSED: 'بسته‌شده', ARCHIVED: 'بایگانی‌شده' };
+const date = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+const quantity = new Intl.NumberFormat('fa-IR');
+
+function LocalDate({ value }: { value?: string | null }) {
+  return value ? <time dateTime={value}>{date.format(new Date(value))}</time> : 'تنظیم نشده';
+}
 
 export default async function ManageCard({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ result?: string; messagePage?: string }>;
@@ -46,7 +56,9 @@ export default async function ManageCard({ params, searchParams }: {
   const checkoutData: { purchase: Purchase | null } | null = checkout?.ok ? await checkout.json() : null;
   const purchase = checkoutData?.purchase;
   const designHref = `/dashboard/design/${encoded}`;
-  const publicHref = status === 'ACTIVE' && visibility !== 'PRIVATE' ? `/celebrations/${encoded}` : null;
+  const publicHref = status === 'ACTIVE' && visibility !== 'PRIVATE' && (!record.expiresAt || new Date(record.expiresAt) > new Date())
+    ? `/celebrations/${encoded}` : null;
+  const displayStatus = record.archivedAt ? 'ARCHIVED' : status;
   const recipientName = host.appearance?.recipient || host.beneficiary?.displayName;
   const recipient: Celebration = { ...host, messagePage: recipientPreview?.messagePage, gifts: recipientPreview?.gifts };
 
@@ -72,22 +84,39 @@ export default async function ManageCard({ params, searchParams }: {
       <header className="manage-header manage-screen">
         <Link className="text-link" href="/dashboard">همهٔ جشن‌های من</Link>
         <div><h1 dir="auto">{host.appearance?.title || host.title}</h1>
-          <p>{statusText[status] ?? status} · {visibilityText[visibility]} · {owner ? 'میزبان' : 'هم‌مدیر'}</p>
+          <p>{statusText[displayStatus] ?? displayStatus} · {visibilityText[visibility]} · {owner ? 'میزبان' : 'هم‌مدیر'}</p>
         </div>
       </header>
       <div className="manage-layout">
         <aside className="manage-sidebar manage-screen">
           <nav aria-label="بخش‌های مدیریت جشن">
+            <a href="#overview">نمای کلی</a>
             <a href="#preview">پیش‌نمایش</a>
             <a href="#design">طرح و جلد</a>
             <a href="#recipient">گیرنده</a>
             <a href="#messages">پیام‌ها و دریافت نسخه</a>
-            {!closed && <a href="#controls">تنظیمات جشن</a>}
+            {(!closed || (owner && !record.archivedAt)) && <a href="#controls">تنظیمات جشن</a>}
             {owner && <a href="#team">تیم مدیریت</a>}
             {owner && <a href="#plan">وضعیت پلن</a>}
           </nav>
         </aside>
         <div className="manage-content">
+          <section className="manage-section manage-screen" id="overview" aria-labelledby="manage-overview-title">
+            <h2 id="manage-overview-title">نمای کلی</h2>
+            <dl className="manage-stats">
+              <div><dt>پیام قابل مشاهده برای میزبان</dt><dd>{quantity.format(messageCount)}</dd></div>
+              <div><dt>مشارکت تأییدشده</dt><dd>{quantity.format(contributionCount)}</dd></div>
+              <div><dt>ایجاد جشن</dt><dd><LocalDate value={record.createdAt} /></dd></div>
+              <div><dt>آخرین تغییر جشن</dt><dd><LocalDate value={record.updatedAt} /></dd></div>
+              <div><dt>پایان خودکار</dt><dd><LocalDate value={record.expiresAt} /></dd></div>
+              {record.archivedAt && <div><dt>زمان بایگانی</dt><dd><LocalDate value={record.archivedAt} /></dd></div>}
+            </dl>
+            <nav className="manage-links" aria-label="دسترسی سریع">
+              {!closed && <Link href={designHref}>ویرایش طرح</Link>}
+              {publicHref && <Link href={publicHref}>مشاهدهٔ صفحهٔ عمومی</Link>}
+              <a href="#messages">پیام‌ها</a>
+            </nav>
+          </section>
           <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />
           <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">
             <h2 id="manage-design-title">طرح و جلد</h2>
@@ -106,9 +135,9 @@ export default async function ManageCard({ params, searchParams }: {
               {publicHref && <Link href={publicHref}>باز کردن صفحهٔ منتشرشده</Link>}
             </div>
           </section>
-          {!closed && <div className="manage-screen" id="controls">
+          {(!closed || (owner && !record.archivedAt)) && <div className="manage-screen" id="controls">
             {query.result === 'lifecycle-error' && <p role="alert">تغییر وضعیت جشن انجام نشد.</p>}
-            <ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} status={status} owner={owner} />
+            <ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} status={status} owner={owner} archived={!!record.archivedAt} />
           </div>}
           {owner && <div className="manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
           {owner && <section className="manage-section manage-screen" id="plan" aria-labelledby="manage-plan-title">

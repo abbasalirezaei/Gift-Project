@@ -126,7 +126,8 @@ export class OwnerCelebrationsController {
     const celebration = await prisma.celebration.findFirst({
       where: scope,
       select: {
-        ...fields, ...appearanceField, coverId: true, goalAmount: true, currency: true, settings: { select: giftSettings },
+        ...fields, ...appearanceField, coverId: true, expiresAt: true, archivedAt: true, createdAt: true, updatedAt: true,
+        goalAmount: true, currency: true, settings: { select: giftSettings },
         members: { where: { userId: user.id }, select: { role: true } },
         _count: { select: { contributions: { where: { status: 'CONFIRMED' } } } },
       },

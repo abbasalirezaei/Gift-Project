@@ -199,4 +199,6 @@ Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated
 
 ## 13. Stage D implementation
 
-- Task 27 started with owner-only pause and resume. Paused celebrations keep their visibility setting, while public reads and submissions still require an active celebration. The existing archive behavior remains available. A distinct close operation and automatic expiration remain open.
+- Task 27 includes owner-only pause, resume, close, archive, and a configurable 1–365 day expiry. Closing and archiving make the celebration private and cancel pending deliveries and reminders. Archiving also records its own timestamp. The expiry job checks up to 100 due celebrations every minute. Public reads and message submissions stop at the expiry deadline, even before the job persists the closed status.
+- Task 28 adds an overview to the existing owner/co-admin management detail page. It shows message and contribution counts, creation and update timestamps, expiration, archive time, and quick links. Dates render in the Persian calendar for Tehran.
+- The new migration and expiry/close/archive flow passed against isolated PostgreSQL. The Chrome management test passed against the HTTP fixture. Tests invoke the expiry job function directly. The real-time timer cadence was not timed in the test.

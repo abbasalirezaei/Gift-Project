@@ -12,7 +12,7 @@ The Stage A exit review tracks remaining controller and DTO migration work. Stag
 
 Stage C has the upload API and UI, media attachments, profile avatars, and personal and celebration libraries. PostgreSQL verified attachment persistence and visibility. Real MinIO upload and download remain open.
 
-Stage D started with pause and resume for celebration owners. MinIO acceptance verification is deferred until the end of the project.
+Stage D tasks 27–28 cover the celebration lifecycle and management overview. The migration and expiry job flow were verified on isolated PostgreSQL. MinIO acceptance verification is deferred until the end of the project.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules
