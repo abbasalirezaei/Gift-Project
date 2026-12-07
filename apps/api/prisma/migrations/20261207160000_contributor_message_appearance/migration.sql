@@ -1,0 +1,4 @@
+ALTER TABLE "ContributionMessage"
+ADD COLUMN "isSignature" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "color" TEXT NOT NULL DEFAULT 'ink',
+ADD COLUMN "font" TEXT NOT NULL DEFAULT 'standard';

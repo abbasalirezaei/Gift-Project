@@ -51,3 +51,12 @@ export function optionSettings(options: CreationOptions) {
     anonymousEnabled, guestMessagesEnabled, privateMessagesEnabled,
   };
 }
+export const messageColors = { ink: '#29243b', plum: '#713d64', teal: '#176358' } as const;
+export const messageFonts = { standard: 'inherit', serif: 'Georgia, serif' } as const;
+
+export function messageStyle(color: unknown, font: unknown) {
+  const validColor = typeof color === 'string' && Object.hasOwn(messageColors, color);
+  const validFont = typeof font === 'string' && Object.hasOwn(messageFonts, font);
+  if (!validColor || !validFont) return null;
+  return { color: color as keyof typeof messageColors, font: font as keyof typeof messageFonts };
+}

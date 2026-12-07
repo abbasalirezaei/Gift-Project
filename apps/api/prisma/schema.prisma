@@ -296,6 +296,9 @@ model ContributionMessage {
   id                String              @id @default(uuid()) @db.Uuid
   contributionId    String              @unique @db.Uuid
   body              String
+  isSignature       Boolean             @default(false)
+  color             String              @default("ink")
+  font              String              @default("standard")
   visibility        MessageVisibility   @default(PUBLIC)
   moderationStatus  MessageStatus       @default(VISIBLE)
   hiddenByHost      Boolean             @default(false)
