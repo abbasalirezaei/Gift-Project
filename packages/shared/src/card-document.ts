@@ -1,3 +1,10 @@
+export const cardFonts = {
+  sans: 'Tahoma, Arial, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+} as const;
+
+export const defaultCardBackground = '#fffaf1';
+
 type LayerPosition = {
   id: string;
   x: number;
@@ -8,7 +15,7 @@ export type CardTextLayer = LayerPosition & {
   type: 'text';
   text: string;
   color: string;
-  font: 'sans' | 'serif';
+  font: keyof typeof cardFonts;
   size: number;
 };
 

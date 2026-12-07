@@ -62,3 +62,4 @@ export function messageStyle(color: unknown, font: unknown) {
 }
 export * from './card-document';
 export * from './board-document';
+export * from './design-assets';

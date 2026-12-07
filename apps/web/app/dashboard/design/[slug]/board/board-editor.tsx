@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { MAX_BOARD_POSTS, type BoardDocument, type BoardPost } from '@gift/shared';
+import { designAssets, MAX_BOARD_POSTS, type BoardDocument, type BoardPost } from '@gift/shared';
 import { BoardPresentation } from '../../../../celebrations/board-presentation';
 import styles from './board-editor.module.css';
 
@@ -91,9 +91,7 @@ export function BoardEditor({ initial, title, description, readOnly, saveAction 
           </label>
           <label>تم
             <select aria-label="تم" value={document.theme} onChange={event => change({ ...document, theme: event.target.value as BoardDocument['theme'] })}>
-              <option value="paper">کاغذی</option>
-              <option value="lavender">یاسی</option>
-              <option value="mint">نعنایی</option>
+              {designAssets.theme.map(theme => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
             </select>
           </label>
         </div>

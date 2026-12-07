@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
-import { cardStickers, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer } from '@gift/shared';
+import { cardFonts, cardStickers, defaultCardBackground, designAssets, stickerNames, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer } from '@gift/shared';
 import { CelebrationCard } from '../../../../celebrations/card';
 import { Button } from '../../../../components';
 import type { Celebration } from '../../../../data';
@@ -15,9 +15,7 @@ export type CardSaveResult =
   | { status: 'error'; message: string };
 
 const number = new Intl.NumberFormat('fa-IR');
-const backgroundColor = '#fffaf1';
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
-const stickerNames: Record<keyof typeof cardStickers, string> = { spark: 'درخشش', heart: 'قلب', flower: 'گل', star: 'ستاره' };
 const historyLimit = 40;
 const autosaveDelay = 1000;
 
@@ -171,7 +169,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
         <h2 id="card-studio-stage-title">بوم کارت</h2>
         <p>صفحهٔ {number.format(pageIndex + 1)} از {number.format(document.pages.length)}</p>
       </div>
-      <div className="card-studio-canvas" style={{ backgroundColor: page.background ?? backgroundColor }}>
+      <div className="card-studio-canvas" style={{ backgroundColor: page.background ?? defaultCardBackground }}>
         {pageIndex === 0 && page.background === null && <div className="card-studio-legacy">
           <CelebrationCard theme={celebration.cardTheme} title={celebration.title}
             description={celebration.description} beneficiary={celebration.beneficiary?.displayName} appearance={celebration.appearance} />
@@ -183,7 +181,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
             left: `${item.x}%`, top: `${item.y}%`, transform: `translate(-${item.x}%, -${item.y}%)`,
             ...(item.type === 'image' ? { inlineSize: `${item.width}%` } : {
               color: item.type === 'text' ? item.color : 'var(--coral)',
-              fontFamily: item.type === 'text' && item.font === 'serif' ? 'Georgia, "Times New Roman", serif' : 'Tahoma, Arial, sans-serif',
+              fontFamily: item.type === 'text' ? cardFonts[item.font] : cardFonts.sans,
               fontSize: `clamp(0.625rem, ${item.size / 4.8}cqi, ${item.size}px)`,
             }),
           }}>{item.type === 'image' ? <img className="card-studio-image" src={imageUrl(item.assetId)} alt="" referrerPolicy="no-referrer" />
@@ -204,8 +202,10 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
       <fieldset disabled={disabled}>
         <legend>پس‌زمینه</legend>
         <div className="card-studio-background">
-          <TextInput label="رنگ پس‌زمینه" type="color" value={page.background ?? backgroundColor}
+          <TextInput label="رنگ پس‌زمینه" type="color" value={page.background ?? defaultCardBackground}
             onChange={event => changePage(current => ({ ...current, background: event.target.value }))} />
+          {designAssets.background.map(preset => <Button key={preset.id} type="button" variant="secondary"
+            onClick={() => changePage(current => ({ ...current, background: preset.color }))}>{preset.label}</Button>)}
           {page.background !== null && <Button type="button" variant="secondary"
             onClick={() => changePage(current => ({ ...current, background: null }))}>بازنشانی رنگ</Button>}
         </div>
@@ -244,8 +244,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
           <div className="card-studio-fields">
             <Dropdown label="قلم متن" value={layer.font}
               onChange={event => { const font = event.target.value === 'serif' ? 'serif' : 'sans'; changeLayer(item => item.type === 'text' ? { ...item, font } : item); }}>
-              <option value="sans">ساده</option>
-              <option value="serif">سریف</option>
+              {designAssets.font.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
             </Dropdown>
             <TextInput label="رنگ متن" type="color" value={layer.color} onChange={event => {
               const color = event.target.value; changeLayer(item => item.type === 'text' ? { ...item, color } : item);

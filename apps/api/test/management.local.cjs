@@ -44,6 +44,16 @@ test('message moderation preserves financial records and organizer scopes', asyn
     return status === 204 ? undefined : response.json();
   }
   const manage = `owner/celebrations/${slug}`;
+  await call('design-assets', 401);
+  const catalog = await call('design-assets', 200, owner);
+  assert.equal(catalog.schemaVersion, 1);
+  assert.deepEqual(Object.keys(catalog.categories), ['sticker', 'background', 'font', 'theme']);
+  for (const [category, items] of Object.entries(catalog.categories)) {
+    assert.ok(items.length);
+    assert.deepEqual((await call(`design-assets?category=${category}`, 200, coAdmin)).items, items);
+  }
+  await call('design-assets?category=constructor', 400, owner);
+  await call('design-assets?category=theme&category=font', 400, owner);
   const endpoint = `${manage}/moderation/${contribution.id}`;
   const wall = `celebrations/${slug}/wall`;
   await call(endpoint, 404, outsider, { action: 'hide' });

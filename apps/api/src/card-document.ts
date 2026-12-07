@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { cardStickers, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer, type CardStickerLayer } from '@gift/shared';
+import { cardFonts, cardStickers, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer, type CardStickerLayer, type CardTextLayer } from '@gift/shared';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const color = /^#[\da-f]{6}$/i;
@@ -33,8 +33,8 @@ function readPage(value: unknown): CardPage {
       return { ...position, type: 'sticker', sticker: data.sticker as CardStickerLayer['sticker'], size: integer(data.size, 10, 96) };
     }
     if (data.type !== 'text' || typeof data.text !== 'string' || data.text.length > 500 ||
-        typeof data.color !== 'string' || !color.test(data.color) || (data.font !== 'sans' && data.font !== 'serif')) throw bad();
-    return { ...position, type: 'text', text: data.text, color: data.color, font: data.font,
+        typeof data.color !== 'string' || !color.test(data.color) || typeof data.font !== 'string' || !Object.hasOwn(cardFonts, data.font)) throw bad();
+    return { ...position, type: 'text', text: data.text, color: data.color, font: data.font as CardTextLayer['font'],
       size: integer(data.size, 10, 96) };
   });
   if (new Set(parsed.map(layer => layer.id)).size !== parsed.length) throw bad();

@@ -9,13 +9,14 @@ import { OwnerShareLinksController, ShareLinksController } from '../../share-lin
 import { CelebrationViewsController } from '../../celebration-views';
 import { CardEngineController } from '../../card-engine';
 import { BoardEngineController } from '../../board-engine';
+import { DesignAssetsController } from '../../design-assets';
 import { OwnerCelebrationsController } from '../../owner-celebrations';
 import { AuthModule } from '../auth/auth.module';
 import { CelebrationsService } from './celebrations.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController],
+  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController],
   providers: [CelebrationsService],
 })
 export class CelebrationsModule {}
