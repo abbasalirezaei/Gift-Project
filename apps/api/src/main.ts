@@ -80,7 +80,7 @@ class GiftController {
     };
   }
 
-  @Get('celebrations/:slug/messages')
+  @Get(['celebrations/:slug/messages', 'celebrations/:slug/wall'])
   async messages(@Param('slug') slug: string, @Query('cursor') cursor?: string) {
     const scope = publicCelebrationScope(slug);
     if (!await prisma.celebration.findFirst({ where: scope, select: { id: true } })) throw new NotFoundException();

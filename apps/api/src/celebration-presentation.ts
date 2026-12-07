@@ -37,6 +37,7 @@ export function managementMembership(userId: string): Prisma.CelebrationWhereInp
 }
 
 const pageSize = 24;
+export const publicMessageScope = { moderationStatus: 'VISIBLE', visibility: 'PUBLIC', hiddenByHost: false } as const;
 
 export async function listPresentationMessages(
   celebration: Prisma.CelebrationWhereInput,
@@ -46,10 +47,7 @@ export async function listPresentationMessages(
   const where: Prisma.ContributionWhereInput = {
     celebration,
     status: 'CONFIRMED',
-    message: { is: {
-      moderationStatus: 'VISIBLE',
-      ...(audience === 'public' ? { visibility: 'PUBLIC', hiddenByHost: false } : {}),
-    } },
+    message: { is: audience === 'public' ? publicMessageScope : { moderationStatus: 'VISIBLE' } },
   };
   if (cursor !== undefined && (typeof cursor !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(cursor))) {
     throw new BadRequestException('صفحهٔ پیام‌ها معتبر نیست.');
