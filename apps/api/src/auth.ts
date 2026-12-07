@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpException, HttpStatus, 
 import { createHash, createHmac, randomInt, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { prisma } from './db';
-import { RequestEmailCodeDto } from './features/auth/auth.dto';
+import { RegistrationRequestDto, RequestEmailCodeDto } from './features/auth/auth.dto';
 import { AuthService, SESSION_COOKIE as COOKIE, cookieToken, requireUser as lookupSession } from './features/auth/auth.service';
 export { cookieToken };
 
@@ -106,7 +106,7 @@ export async function deliverCode(email: string, code: string, purpose: 'login' 
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
   @Post('register/request')
-  async register(@Body() body: { email?: unknown; displayName?: unknown; password?: unknown }, @Req() request: RequestLike) {
+  async register(@Body() body: RegistrationRequestDto, @Req() request: RequestLike) {
     const email = normalizeEmail(body?.email);
     const name = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
     if (!name || name.length > 100) throw new BadRequestException('نام نمایشی باید بین ۱ تا ۱۰۰ کاراکتر باشد.');
@@ -161,7 +161,7 @@ export class AuthController {
   }
 
   @Post('password/reset/request')
-  async requestPasswordReset(@Body() body: { email?: unknown }, @Req() request: RequestLike) {
+  async requestPasswordReset(@Body() body: RequestEmailCodeDto, @Req() request: RequestLike) {
     const email = normalizeEmail(body?.email);
     await throttle('issue-ip', request.ip ?? '', 60);
     await throttle('reset-email', email, 3);

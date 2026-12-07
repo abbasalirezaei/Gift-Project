@@ -156,7 +156,7 @@ This supplemental source review changes the relevant “Per docs only” labels 
 ## 8. Stage A implementation update
 
 - Task 2 remains partial. Five feature modules register the existing controllers. Most domain logic still needs to move into services.
-- Task 3 remains partial. The global validation pipe is wired up and the email-code request uses the first DTO.
+- Task 3 remains partial. The global validation pipe checks the email field for email-code requests, password-reset requests, and registration requests. Registration retains its existing checks for the display name and password.
 - Task 4 remains partial. Startup validates key API settings and enforces production authentication and SMTP requirements. Full configuration coverage remains pending.
 - Task 5 introduced `@gift/shared`, used by the API and web for the creation options type and runtime validation.
 
