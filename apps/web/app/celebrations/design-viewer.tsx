@@ -1,21 +1,25 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { messageColors, messageFonts, messageStyle } from '@gift/shared';
-import type { Celebration, CelebrationMessagePage } from '../data';
+import { messageColors, messageFonts, messageStyle, type CardPage } from '@gift/shared';
+import type { Celebration, CelebrationDesignDocument, CelebrationMessagePage } from '../data';
 import { Modal } from '../ui';
 import { mediaImageUrl } from '../media/urls';
 import { CelebrationCard } from './card';
 import { appearanceBackground } from './appearance';
+import { BoardPresentation } from './board-presentation';
+import { CardPagePresentation } from './card-page-presentation';
 import './design-viewer.css';
 
 type Note = CelebrationMessagePage['items'][number];
-type ReaderPage = { kind: 'cover' | 'back' } | { kind: 'messages'; notes: Note[] };
+type ReaderPage = { kind: 'cover' | 'back' } | { kind: 'messages'; notes: Note[] } | { kind: 'design'; page: CardPage; lead: boolean };
 const number = new Intl.NumberFormat('fa-IR');
 const notesPerPage = 2;
 
-function buildPages(notes: Note[]): ReaderPage[] {
-  const pages: ReaderPage[] = [{ kind: 'cover' }];
+function buildPages(notes: Note[], design?: CelebrationDesignDocument | null): ReaderPage[] {
+  const pages: ReaderPage[] = design?.kind === 'CARD'
+    ? design.document.pages.map((page, index) => ({ kind: 'design', page, lead: index === 0 }))
+    : [{ kind: 'cover' }];
   for (let index = 0; index < notes.length; index += notesPerPage) {
     pages.push({ kind: 'messages', notes: notes.slice(index, index + notesPerPage) });
   }
@@ -43,15 +47,21 @@ function Cover({ celebration }: { celebration: Celebration }) {
     beneficiary={celebration.beneficiary?.displayName}
     appearance={celebration.appearance}
   />
-    {celebration.coverId && <img src={mediaImageUrl(celebration.coverId, celebration.slug)} alt="تصویر جلد جشن" style={{ maxWidth: '100%', maxHeight: '20rem', objectFit: 'contain' }} />}
+    <CoverImage celebration={celebration} />
   </>;
 }
 
-function CardReader({ celebration, pages, page, onPageChange }: {
+function CoverImage({ celebration }: { celebration: Celebration }) {
+  return celebration.coverId && <img src={mediaImageUrl(celebration.coverId, celebration.slug)} alt="تصویر جلد جشن"
+    style={{ maxWidth: '100%', maxHeight: '20rem', objectFit: 'contain' }} />;
+}
+
+function CardReader({ celebration, pages, page, onPageChange, preview }: {
   celebration: Celebration;
   pages: ReaderPage[];
   page: number;
   onPageChange: (page: number) => void;
+  preview: boolean;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -103,9 +113,14 @@ function CardReader({ celebration, pages, page, onPageChange }: {
     <div className="viewer-reader">
       <div className="viewer-pages" aria-label="صفحه‌های کارت" ref={viewportRef} onScroll={updatePageAfterScroll}>
         {pages.map((item, index) => (
-          <div className="viewer-page" key={item.kind === 'messages' ? item.notes[0]?.id ?? 'empty' : item.kind}
+          <div className="viewer-page" key={item.kind === 'design' ? `design-${item.page.id}` : item.kind === 'messages' ? item.notes[0]?.id ?? 'empty' : item.kind}
             aria-hidden={page !== index}>
             {item.kind === 'cover' && <Cover celebration={celebration} />}
+            {item.kind === 'design' && <>
+              <CardPagePresentation page={item.page} celebration={celebration} preview={preview}
+                cover={item.lead ? <Cover celebration={{ ...celebration, coverId: null }} /> : undefined} />
+              {item.lead && <CoverImage celebration={celebration} />}
+            </>}
             {item.kind === 'messages' && (
               <section className="viewer-page-paper" aria-label="پیام‌های کارت">
                 <h2>پیام‌های کارت</h2>
@@ -135,11 +150,15 @@ function CardReader({ celebration, pages, page, onPageChange }: {
   );
 }
 
-function Board({ celebration, notes, compact }: { celebration: Celebration; notes: Note[]; compact: boolean }) {
+function Board({ celebration, design, notes, compact, preview }: {
+  celebration: Celebration; design?: CelebrationDesignDocument | null; notes: Note[]; compact: boolean; preview: boolean;
+}) {
   const beneficiary = celebration.beneficiary?.displayName;
   return (
     <div className="viewer-board" dir="rtl" style={appearanceBackground(celebration.cardTheme, 'board', celebration.appearance)}>
-      {celebration.appearance ? <CelebrationCard mode="board" onBoard theme={celebration.cardTheme} title={celebration.title}
+      {design?.kind === 'BOARD' ? <BoardPresentation document={design.document} title={celebration.title}
+        description={celebration.description} preview={preview} />
+        : celebration.appearance ? <CelebrationCard mode="board" onBoard theme={celebration.cardTheme} title={celebration.title}
         beneficiary={beneficiary} description={celebration.description} appearance={celebration.appearance} />
         : (compact || beneficiary || celebration.description) && (
         <div className="viewer-board-cover">
@@ -157,8 +176,9 @@ function Board({ celebration, notes, compact }: { celebration: Celebration; note
   );
 }
 
-export function DesignViewer({ celebration, loadMore, compact = false }: {
+export function DesignViewer({ celebration, draftDesign, loadMore, compact = false }: {
   celebration: Celebration;
+  draftDesign?: CelebrationDesignDocument | null;
   loadMore?: (cursor: string) => Promise<CelebrationMessagePage | null>;
   compact?: boolean;
 }) {
@@ -171,7 +191,9 @@ export function DesignViewer({ celebration, loadMore, compact = false }: {
   const loading = useRef(false);
   const notes = [...new Map([...(celebration.messagePage?.items ?? []), ...(loaded?.items ?? [])].map((note) => [note.id, note])).values()];
   const cursor = loaded ? loaded.nextCursor : initialCursor;
-  const pages = buildPages(notes);
+  const design = draftDesign ?? celebration.publishedDesign;
+  const preview = draftDesign != null;
+  const pages = buildPages(notes, design);
   const activePage = Math.min(page, pages.length - 1);
   const isBoard = celebration.displayMode === 'BOARD';
 
@@ -198,9 +220,9 @@ export function DesignViewer({ celebration, loadMore, compact = false }: {
   function renderContent() {
     return (
       <>
-        {isBoard ? <Board celebration={celebration} notes={notes} compact={compact} /> :
-          compact && !notes.length ? <Cover celebration={celebration} /> :
-          <CardReader celebration={celebration} pages={pages} page={activePage} onPageChange={setPage} />}
+        {isBoard ? <Board celebration={celebration} design={design} notes={notes} compact={compact} preview={preview} /> :
+          compact && !notes.length && !design ? <Cover celebration={celebration} /> :
+          <CardReader celebration={celebration} pages={pages} page={activePage} onPageChange={setPage} preview={preview} />}
         {loadMore && cursor && (
           <div className="viewer-more">
             <button type="button" onClick={appendMessages} disabled={busy}>{busy ? 'در حال بارگذاری…' : 'پیام‌های بیشتر'}</button>

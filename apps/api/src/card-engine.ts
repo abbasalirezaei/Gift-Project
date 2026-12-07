@@ -13,6 +13,15 @@ const fields = { id: true, cardTheme: true, design: { select: { design: true, di
 const unavailable = () => new NotFoundException('کارت در دسترس نیست.');
 const stale = () => new ConflictException('نسخهٔ کارت تغییر کرده است. آخرین نسخه را دوباره بارگیری کنید.');
 
+export async function streamCardImage(asset: { storageKey: string; contentType: string | null; sizeBytes: bigint | null } | null) {
+  if (!asset?.contentType || !asset.sizeBytes || asset.sizeBytes > 5_242_880n) throw unavailable();
+  const bytes = await readUpload(asset.storageKey, Number(asset.sizeBytes)).catch(() => {
+    throw new ServiceUnavailableException('خواندن تصویر موقتاً ممکن نیست.');
+  });
+  if (!bytes) throw unavailable();
+  return new StreamableFile(bytes, { type: asset.contentType, length: bytes.length });
+}
+
 @Controller('owner/celebrations/:slug/card')
 @RequiresSession()
 export class CardEngineController {
@@ -27,12 +36,7 @@ export class CardEngineController {
       } },
       select: { storageKey: true, contentType: true, sizeBytes: true },
     });
-    if (!asset?.contentType || !asset.sizeBytes || asset.sizeBytes > 5_242_880n) throw unavailable();
-    const bytes = await readUpload(asset.storageKey, Number(asset.sizeBytes)).catch(() => {
-      throw new ServiceUnavailableException('خواندن تصویر موقتاً ممکن نیست.');
-    });
-    if (!bytes) throw unavailable();
-    return new StreamableFile(bytes, { type: asset.contentType, length: bytes.length });
+    return streamCardImage(asset);
   }
 
   @Get()

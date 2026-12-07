@@ -27,6 +27,9 @@ The private card editor adds the live canvas and text, typography, and backgroun
 Task 39 adds sticker and image layers, ordering and placement. Saved images are scoped to the authorized card editor.
 
 Task 40 adds undo/redo and version-aware autosave, with a browser test for concurrent local edits and a PostgreSQL test for restoring image layers.
+
+Stage E tasks 41–44 are implemented. They cover the Board Engine and Editor, the built-in design asset catalog, and saved-draft preview and versioned publication for cards and boards. The publication migrations were applied locally. See the [Service 01 audit](SERVICE_01_AUDIT.md#14-stage-e-implementation) for verification details.
+
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

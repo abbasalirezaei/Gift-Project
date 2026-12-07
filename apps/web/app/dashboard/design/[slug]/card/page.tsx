@@ -53,6 +53,7 @@ export default async function CardEditorPage({ params }: { params: Promise<{ slu
   return <main className="card-studio" dir="rtl">
     <nav className="card-studio-nav" aria-label="ناوبری ویرایشگر کارت">
       <Link className="text-link" href={`/dashboard/design/${encoded}`}>بازگشت به ویرایش طرح</Link>
+      <Link className="text-link" href={`/dashboard/preview/${encoded}`}>پیش‌نمایش و انتشار</Link>
       <Link className="text-link" href={`/dashboard/manage/${encoded}`}>مدیریت جشن</Link>
     </nav>
     <header className="card-studio-header">

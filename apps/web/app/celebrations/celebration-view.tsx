@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { DesignViewer } from './design-viewer';
-import type { Celebration, CelebrationMessagePage } from '../data';
+import type { Celebration, CelebrationDesignDocument, CelebrationMessagePage } from '../data';
 
-export function CelebrationView({ celebration, ownerLabel, children, loadMore }: {
+export function CelebrationView({ celebration, draftDesign, ownerLabel, children, loadMore }: {
   celebration: Celebration;
   ownerLabel?: string;
+  draftDesign?: CelebrationDesignDocument | null;
   children?: ReactNode;
   loadMore?: (cursor: string) => Promise<CelebrationMessagePage | null>;
 }) {
@@ -15,7 +16,7 @@ export function CelebrationView({ celebration, ownerLabel, children, loadMore }:
         <Link href={ownerLabel ? '/dashboard' : '/'}>{ownerLabel ? 'بازگشت به داشبورد' : 'جشن‌های عمومی'}</Link>
         {ownerLabel && <span>{ownerLabel}</span>}
       </nav>
-      <DesignViewer celebration={celebration} loadMore={loadMore} />
+      <DesignViewer celebration={celebration} draftDesign={draftDesign} loadMore={loadMore} />
       {children}
       {celebration.gifts && <section aria-label="هدیهٔ گروهی"><h2>هدیهٔ گروهی</h2>
         {celebration.gifts.goal && <p>هدف جمع‌آوری: {giftAmount(celebration.gifts.goal, celebration.gifts.currency)}</p>}

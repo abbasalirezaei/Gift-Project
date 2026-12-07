@@ -131,6 +131,12 @@ test('message moderation preserves financial records and organizer scopes', asyn
     celebrationId: celebration.id, displayMode: 'CARD', design: { appearance: { title: 'ظاهر پیشین' } },
   } });
   const cardPath = `${manage}/card`;
+  const publication = `${manage}/design-publication`;
+  const publicPage = `celebrations/${slug}`;
+  const publishedMedia = `${publicPage}/published-card/media/${asset.id}`;
+  await call(publication, 401);
+  await call(publication, 404, outsider);
+  assert.equal((await call(publication, 200, coAdmin)).design, null);
   await call(cardPath, 404, outsider);
   const initial = await call(cardPath, 200, owner);
   assert.equal(initial.version, 0);
@@ -160,14 +166,28 @@ test('message moderation preserves financial records and organizer scopes', asyn
     version: 3, command: { action: 'update', pageId, page: { ...layeredPage, layers: [mediaLayer, sticker] } },
   });
   assert.equal(detached.document.pages[0].layers[0].type, 'image');
+  assert.equal((await call(publicPage, 200)).publishedDesign, null);
+  assert.deepEqual((await call(publication, 200, coAdmin)).design, { kind: 'CARD', document: detached.document });
+  await call(publishedMedia, 404);
+  await call(publication, 404, coAdmin, { kind: 'CARD', version: 4 });
+  await call(publication, 409, owner, { kind: 'CARD', version: 3 });
+  await call(publication, 201, owner, { kind: 'CARD', version: 4 });
+  assert.deepEqual((await call(publicPage, 200)).publishedDesign, { kind: 'CARD', document: detached.document });
+  assert.equal((await call(publication, 200, owner)).publishedVersion, 4);
   const cloned = await call(manage + '/clone', 201, owner, {});
   const copy = await call(`owner/celebrations/${cloned.slug}/card`, 200, owner);
   assert.deepEqual(copy.document.pages[0].layers, [mediaLayer, sticker]);
+  assert.equal((await call(`owner/celebrations/${cloned.slug}/design-publication`, 200, owner)).publishedVersion, null);
   await call(cardPath + '/edit', 201, coAdmin, {
     version: 4, command: { action: 'update', pageId, page: { ...layeredPage, layers: [sticker] } },
   });
   assert.equal((await prisma.cardDocumentAsset.findFirstOrThrow({ where: { celebrationId: celebration.id, mediaId: asset.id } })).active, false);
+  assert.equal((await prisma.cardDocumentAsset.findFirstOrThrow({ where: { celebrationId: celebration.id, mediaId: asset.id } })).published, true);
+  assert.deepEqual((await call(publicPage, 200)).publishedDesign.document, detached.document);
   await call(cardPath + '/media/' + asset.id, 404, coAdmin);
+  await call(publication, 201, owner, { kind: 'CARD', version: 5 });
+  assert.equal((await prisma.cardDocumentAsset.findFirstOrThrow({ where: { celebrationId: celebration.id, mediaId: asset.id } })).published, false);
+  await call(publishedMedia, 404);
   const restored = await call(cardPath + '/edit', 201, coAdmin, {
     version: 5, command: { action: 'update', pageId, page: { ...layeredPage, layers: [mediaLayer, sticker] } },
   });
@@ -188,5 +208,26 @@ test('message moderation preserves financial records and organizer scopes', asyn
   const latest = await call(boardPath + '/edit', 201, owner, { version: duplicate.version, command: { action: 'reorder', order: [newPostId, post.id] } });
   assert.deepEqual(latest.document.posts, [{ ...post, id: newPostId }, { ...post, pinned: true }]);
   assert.deepEqual((await call(boardPath, 200, owner)).document, latest.document);
+  assert.equal((await call(publicPage, 200)).publishedDesign, null);
+  const moderated = await call(boardPath + '/edit', 201, coAdmin, {
+    version: latest.version, command: { action: 'hide', postId: newPostId, value: true },
+  });
+  assert.equal((await call(publication, 200, coAdmin)).design.document.posts.length, 1);
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { status: 'DRAFT', visibility: 'PRIVATE' } });
+  await call(publicPage, 404);
+  await call(publication, 409, owner, { kind: 'BOARD', version: moderated.version });
+  await call(publication, 201, owner, { kind: 'BOARD', version: moderated.version, visibility: 'UNLISTED' });
+  const publishedBoard = (await call(publicPage, 200)).publishedDesign;
+  assert.equal(publishedBoard.kind, 'BOARD');
+  assert.deepEqual(publishedBoard.document.posts, [{ ...post, pinned: true }]);
+  const newerBoard = await call(boardPath + '/edit', 201, coAdmin, {
+    version: moderated.version, command: { action: 'delete', postId: post.id },
+  });
+  assert.deepEqual((await call(publicPage, 200)).publishedDesign, publishedBoard);
+  await call(publication, 201, owner, { kind: 'BOARD', version: newerBoard.version });
+  assert.deepEqual((await call(publicPage, 200)).publishedDesign.document.posts, []);
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'PRIVATE' } });
+  await call(publicPage, 404);
+  await call(publishedMedia, 404);
   assert.equal(await prisma.contribution.count({ where: { celebrationId: celebration.id } }), 1);
 });

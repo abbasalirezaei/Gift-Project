@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation';
 import { Brand, occasionLabels } from '../components';
 import { giftApi, type Celebration } from '../data';
 import { changeDisplayMode, editDraft, logout } from './actions';
-import { PublishForm } from './publish-form';
 import { CardPicker } from './card-picker';
 import { InviteLink } from './invite-link';
 import { SaveButton } from './save-button';
@@ -109,7 +108,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <InviteLink slug={item.slug} />
                     </>)}
                   {item.status === 'DRAFT' && item.managementRole === 'OWNER' && <details>
-                    <summary>ویرایش و انتشار</summary>
+                    <summary>ویرایش اطلاعات جشن</summary>
                     <form className="dashboard-form" action={editDraft.bind(null, item.slug)}>
                       <label>عنوان جشن<input name="title" required maxLength={120} defaultValue={item.title} /></label>
                       <label>مناسبت<select name="occasion" defaultValue={item.occasion ?? 'OTHER'}>
@@ -119,7 +118,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <CardPicker selected={item.cardTheme} beneficiary={item.beneficiary?.displayName} />
                       <SaveButton />
                     </form>
-                    <PublishForm slug={item.slug} visibility={item.visibility} />
                   </details>}
                 </li>
               ))}</ul>}

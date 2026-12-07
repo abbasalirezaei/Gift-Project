@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
-import { cardFonts, cardStickers, defaultCardBackground, designAssets, stickerNames, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer } from '@gift/shared';
+import { cardStickers, defaultCardBackground, designAssets, stickerNames, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer } from '@gift/shared';
 import { CelebrationCard } from '../../../../celebrations/card';
 import { Button } from '../../../../components';
 import type { Celebration } from '../../../../data';
 import { Dropdown, TextInput } from '../../../../ui';
 import { MediaUpload } from '../../../../media/upload';
-import { mediaImageUrl } from '../../../../media/urls';
+import { cardImageUrl, mediaImageUrl } from '../../../../media/urls';
+import { cardLayerStyle } from '../../../../celebrations/card-page-presentation';
 
 export type CardSaveResult =
   | { status: 'saved'; version: number; document: CardDocument }
@@ -15,7 +16,6 @@ export type CardSaveResult =
   | { status: 'error'; message: string };
 
 const number = new Intl.NumberFormat('fa-IR');
-const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 const historyLimit = 40;
 const autosaveDelay = 1000;
 
@@ -114,7 +114,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
   }
 
   function imageUrl(id: string) {
-    return savedAssets.has(id) ? new URL(`/api/owner/celebrations/${encodeURIComponent(celebration.slug)}/card/media/${encodeURIComponent(id)}`, apiOrigin).href : mediaImageUrl(id);
+    return savedAssets.has(id) ? cardImageUrl(celebration.slug, id, true) : mediaImageUrl(id);
   }
 
   const save = useCallback(async () => {
@@ -177,14 +177,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
         {page.layers.map((item, index) => <button key={item.id} type="button" className="card-studio-layer"
           aria-label={`انتخاب ${layerName(item, index)}`} aria-pressed={item.id === layer?.id}
           onClick={() => setLayerId(item.id)} disabled={uploading}
-          style={{
-            left: `${item.x}%`, top: `${item.y}%`, transform: `translate(-${item.x}%, -${item.y}%)`,
-            ...(item.type === 'image' ? { inlineSize: `${item.width}%` } : {
-              color: item.type === 'text' ? item.color : 'var(--coral)',
-              fontFamily: item.type === 'text' ? cardFonts[item.font] : cardFonts.sans,
-              fontSize: `clamp(0.625rem, ${item.size / 4.8}cqi, ${item.size}px)`,
-            }),
-          }}>{item.type === 'image' ? <img className="card-studio-image" src={imageUrl(item.assetId)} alt="" referrerPolicy="no-referrer" />
+          style={cardLayerStyle(item)}>{item.type === 'image' ? <img className="card-studio-image" src={imageUrl(item.assetId)} alt="" referrerPolicy="no-referrer" />
             : <span dir="auto">{item.type === 'text' ? item.text || 'متن خالی' : cardStickers[item.sticker]}</span>}</button>)}
       </div>
       <div className="card-studio-pages" role="group" aria-label="صفحه‌های کارت">

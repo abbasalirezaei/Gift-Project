@@ -277,6 +277,8 @@ model CardDocument {
   celebrationId String      @id @db.Uuid
   version       Int         @default(1)
   document      Json
+  publishedDocument Json?
+  publishedVersion  Int?
   updatedAt     DateTime    @updatedAt
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
   assets        CardDocumentAsset[]
@@ -286,6 +288,7 @@ model CardDocumentAsset {
   celebrationId String       @db.Uuid
   mediaId       String       @db.Uuid
   active        Boolean      @default(true)
+  published     Boolean      @default(false)
   cardDocument  CardDocument @relation(fields: [celebrationId], references: [celebrationId], onDelete: Cascade)
   media         MediaAsset   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 
@@ -297,6 +300,8 @@ model BoardDocument {
   celebrationId String      @id @db.Uuid
   version       Int         @default(1)
   document      Json
+  publishedDocument Json?
+  publishedVersion  Int?
   updatedAt     DateTime    @updatedAt
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
 }

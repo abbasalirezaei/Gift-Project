@@ -1,4 +1,7 @@
 import type { Appearance } from './celebrations/appearance';
+import type { BoardDocument, CardDocument } from '@gift/shared';
+
+export type CelebrationDesignDocument = { kind: 'CARD'; document: CardDocument } | { kind: 'BOARD'; document: BoardDocument };
 
 export interface Celebration {
   slug: string;
@@ -8,6 +11,7 @@ export interface Celebration {
   coverId?: string | null;
   displayMode?: 'CARD' | 'BOARD';
   appearance?: Appearance;
+  publishedDesign?: CelebrationDesignDocument | null;
   messagePage?: CelebrationMessagePage;
   gifts?: { currency: string; goal: string | null; total: string | null; recent: { id: string; amount: string }[] } | null;
   occasion?: 'BIRTHDAY' | 'WEDDING' | 'ANNIVERSARY' | 'GRADUATION' | 'OTHER';

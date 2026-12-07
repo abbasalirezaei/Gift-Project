@@ -44,6 +44,7 @@ export default async function BoardEditorPage({ params }: { params: Promise<{ sl
   return <main className={styles.page} dir="rtl">
     <nav className={styles.links} aria-label="ناوبری ویرایشگر برد">
       <Link className="text-link" href={`/dashboard/design/${encoded}`}>بازگشت به ویرایش طرح</Link>
+      <Link className="text-link" href={`/dashboard/preview/${encoded}`}>پیش‌نمایش و انتشار</Link>
       <Link className="text-link" href={`/dashboard/manage/${encoded}/messages`}>مدیریت پیام‌های مشارکت‌کنندگان</Link>
     </nav>
     <header className={styles.header}>

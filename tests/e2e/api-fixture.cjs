@@ -29,6 +29,20 @@ const boardEditorDocument = {
   },
   legacy: {},
 };
+const publicationFixtures = new Map([
+  ['publication-card', {
+    celebration: { slug: 'publication-card', title: 'جشن کارت', status: 'DRAFT', visibility: 'PRIVATE', displayMode: 'CARD' },
+    document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: '#eee8f9',
+      layers: [{ id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', type: 'text', text: 'تبریک روی کارت', color: '#173c32', font: 'sans', size: 32, x: 50, y: 30 }],
+    }] },
+  }],
+  ['publication-board', {
+    celebration: { slug: 'publication-board', title: 'جشن برد', status: 'DRAFT', visibility: 'PRIVATE', displayMode: 'BOARD' },
+    document: { schemaVersion: 1, layout: 'masonry', theme: 'mint', header: { title: 'برد خاطره‌ها', description: '' },
+      posts: [{ id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', title: 'اولین خاطره', text: 'روزهای خوب', pinned: true, hidden: false }],
+    },
+  }],
+]);
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -93,6 +107,12 @@ createServer(async (request, response) => {
   }
   const note = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام عمومی آزمون', author: 'ناشناس' };
   const messagePage = { items: [note], nextCursor: null };
+  const publicFixture = url.pathname.match(/^\/api\/celebrations\/(publication-(?:board|card))$/);
+  if (request.method === 'GET' && publicFixture) {
+    const fixture = publicationFixtures.get(publicFixture[1]);
+    if (!fixture.publishedDesign || fixture.celebration.visibility === 'PRIVATE') return send(404, {});
+    return send(200, { ...fixture.celebration, publishedDesign: fixture.publishedDesign, messagePage });
+  }
   if (request.method === 'GET' && ['/api/celebrations/by-slug/card-fixture', '/api/celebrations/card-fixture', '/api/celebrations/board-fixture'].includes(url.pathname)) {
     return send(200, {
       slug: url.pathname.split('/').at(-1), title: 'جشن آزمون', displayMode: url.pathname.endsWith('board-fixture') ? 'BOARD' : 'CARD',
@@ -111,6 +131,25 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  const publicationFixture = url.pathname.match(/^\/api\/owner\/celebrations\/(publication-(?:card|board))(\/design-publication)?$/);
+  if (publicationFixture) {
+    const fixture = publicationFixtures.get(publicationFixture[1]);
+    if (request.method === 'GET' && !publicationFixture[2]) {
+      return send(200, { ...fixture.celebration, beneficiary: null, managementRole: 'OWNER', recipientPreview: { messagePage } });
+    }
+    const design = { kind: fixture.celebration.displayMode, document: fixture.document };
+    if (request.method === 'GET') return send(200, { version: 1, publishedVersion: fixture.publishedDesign ? 1 : null, design });
+    if (request.method === 'POST' && publicationFixture[2]) {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { kind, version, visibility } = JSON.parse(raw);
+      if (kind !== design.kind || version !== 1 || visibility !== 'UNLISTED') return send(409, {});
+      fixture.celebration.status = 'ACTIVE';
+      fixture.celebration.visibility = visibility;
+      fixture.publishedDesign = design;
+      return send(201, { version });
+    }
+  }
   if (request.method === 'GET' && url.pathname === boardEditorPath) return send(200, {
     slug: 'board-editor-fixture', title: 'جشن بازنشستگی', description: 'خاطره‌های همکاران',
     beneficiary: null, status: 'DRAFT', displayMode: 'BOARD', managementRole: 'OWNER',
