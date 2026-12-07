@@ -21,6 +21,8 @@ Stage D tasks 32–36 add organizer media, revocable share links, recent activit
 Celebration analytics now reports total public page views and unique browsers. Tracking starts after migration and deployment.
 
 Stage E started with the Card Engine API and a versioned card document. Existing appearance data is preserved.
+
+The private card editor adds the live canvas and text, typography, and background controls from task 38.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

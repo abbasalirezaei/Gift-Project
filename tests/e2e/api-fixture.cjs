@@ -19,6 +19,12 @@ const organizerMessage = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پ
   author: 'ناشناس', visibility: 'PUBLIC', moderationStatus: 'VISIBLE', hiddenByHost: false, pinnedAt: null,
   removedByHostAt: null, createdAt: '2026-12-01T10:00:00.000Z' };
 const organizerPath = '/api/owner/celebrations/organize-fixture';
+const editorPath = '/api/owner/celebrations/editor-fixture';
+const editorDocument = {
+  version: 0,
+  document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
+  legacy: { cardTheme: 'TAZHIB' },
+};
 const fixtureAsset = '7d1bb3f4-865d-4046-831e-0094f9fa8286';
 let attached = true;
 let shareLink = null;
@@ -96,6 +102,21 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === editorPath) return send(200, {
+    slug: 'editor-fixture', title: 'جشنِ امروز', description: 'یک کارت برای تبریک و قدردانی',
+    beneficiary: { displayName: 'بهار' }, status: 'DRAFT', displayMode: 'CARD', cardTheme: 'TAZHIB',
+  });
+  if (request.method === 'GET' && url.pathname === editorPath + '/card') return send(200, editorDocument);
+  if (request.method === 'POST' && url.pathname === editorPath + '/card/edit') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    if (body.version !== editorDocument.version) return send(409, { message: 'نسخهٔ کارت تغییر کرده است.' });
+    if (body.command?.action !== 'save' || !body.command.document?.pages?.length) return send(400, {});
+    editorDocument.version++;
+    editorDocument.document = body.command.document;
+    return send(201, { version: editorDocument.version, document: editorDocument.document });
+  }
   if (request.method === 'GET' && url.pathname === organizerPath + '/media') {
     return send(200, { title: 'جشن آزمایشی', status: 'ACTIVE', items: attached ? [{ id: fixtureAsset }] : [], nextCursor: null });
   }

@@ -1,0 +1,45 @@
+const { expect, test } = require('@playwright/test');
+
+const route = '/dashboard/design/editor-fixture/card';
+
+test('card text and typography update the canvas, persist, and fit a mobile viewport', async ({ context, page, baseURL }, testInfo) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(route);
+  await expect(page.getByRole('heading', { name: 'ویرایشگر کارت' })).toBeVisible();
+  await page.getByRole('button', { name: 'افزودن متن', exact: true }).click();
+  await page.getByRole('textbox', { name: 'متن کارت', exact: true }).fill('جشنت مبارک، بهار!');
+  await page.getByLabel('قلم متن', { exact: true }).selectOption('serif');
+  await page.getByRole('slider', { name: /اندازهٔ متن/ }).press('ArrowRight');
+  await page.getByLabel('رنگ متن', { exact: true }).fill('#713d64');
+  const stage = page.getByRole('region', { name: 'بوم کارت' });
+  const preview = stage.getByText('جشنت مبارک، بهار!', { exact: true });
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveCSS('color', 'rgb(113, 61, 100)');
+  await page.getByLabel('رنگ پس‌زمینه', { exact: true }).fill('#f1e2d3');
+  await page.getByRole('button', { name: 'ذخیرهٔ کارت', exact: true }).click();
+  await expect(page.getByText('کارت ذخیره شد.', { exact: true })).toBeVisible();
+  const screenshot = { fullPage: true, style: 'nextjs-portal { display: none !important; }' };
+  await page.screenshot({ ...screenshot, path: testInfo.outputPath('editor-desktop.png') });
+  await page.reload();
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveCSS('color', 'rgb(113, 61, 100)');
+  await expect(page.getByLabel('رنگ پس‌زمینه', { exact: true })).toHaveValue('#f1e2d3');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(preview).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ ...screenshot, path: testInfo.outputPath('editor-mobile.png') });
+
+  const endpoint = 'http://127.0.0.1:4382/api/owner/celebrations/editor-fixture/card';
+  const fresh = await context.request.get(endpoint);
+  expect(fresh.ok()).toBeTruthy();
+  const { version, document } = await fresh.json();
+  const newer = await context.request.post(endpoint + '/edit', {
+    data: { version, command: { action: 'save', document } },
+  });
+  expect(newer.ok()).toBeTruthy();
+  await page.getByRole('textbox', { name: 'متن کارت', exact: true }).fill('متن ذخیره‌نشده');
+  await page.getByRole('button', { name: 'ذخیرهٔ کارت', exact: true }).click();
+  await expect(page.getByText(/نسخهٔ کارت تغییر کرده است/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'متن کارت', exact: true })).toHaveValue('متن ذخیره‌نشده');
+});

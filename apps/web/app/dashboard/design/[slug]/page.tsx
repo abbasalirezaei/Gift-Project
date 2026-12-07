@@ -71,6 +71,7 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
         <Link className="text-link" href={`/dashboard/preview/${encodeURIComponent(slug)}`}>نمای جشن</Link>
       </nav>
       <h1>ویرایش طرح جشن</h1>
+      {(displayMode ?? 'CARD') === 'CARD' && <p><Link className="text-link" href={`/dashboard/design/${encodeURIComponent(slug)}/card`}>باز کردن ویرایشگر کارت</Link></p>}
       {premium.length > 0 && <form action={choose}><label>قالب پریمیوم <select name="template">{premium.map(item =>
         <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label><button>اعمال قالب ذخیره‌شده روی جشن</button></form>}
       {result && <p role="status">{result === 'saved' ? 'قالب اعمال شد.' : result === 'locked' ? 'پلن پریمیوم فعال برای این جشن لازم است.' : 'اعمال قالب ممکن نشد.'}</p>}

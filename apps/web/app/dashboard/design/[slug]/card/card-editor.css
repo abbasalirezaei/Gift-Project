@@ -1,0 +1,143 @@
+.card-studio {
+  inline-size: min(74rem, calc(100% - 1.5rem));
+  margin: clamp(1.25rem, 4vw, 3.25rem) auto;
+  color: var(--ink);
+}
+
+.card-studio-nav, .card-studio-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.card-studio-header { margin-block: 1.5rem; }
+.card-studio-header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.45rem); }
+.card-studio-header p { margin: .45rem 0 0; color: var(--light); text-align: start; overflow-wrap: anywhere; }
+.card-studio-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr);
+  gap: clamp(.85rem, 2.5vw, 1.75rem);
+  align-items: start;
+}
+
+.card-studio-stage {
+  display: grid;
+  min-inline-size: 0;
+  padding: clamp(.7rem, 2vw, 1.5rem);
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--paper);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.card-studio-stage-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.card-studio-stage-head h2, .card-studio-stage-head p { margin: 0; }
+.card-studio-stage-head h2 { font-size: 1.05rem; }
+.card-studio-stage-head p { color: var(--soft); font-size: .85rem; }
+.card-studio-canvas {
+  position: relative;
+  inline-size: min(100%, 31rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #173c3229, 0 14px 36px #173c3224;
+}
+
+.card-studio-legacy { position: absolute; inset: 0; pointer-events: none; }
+.card-studio-legacy .celebration-card[data-mode="cover"] {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.card-studio-legacy .celebration-card[data-printed][data-mode="cover"] { padding-block-start: 55%; }
+.card-studio-layer {
+  position: absolute;
+  inline-size: max-content;
+  max-inline-size: min(100%, 90cqi);
+  max-block-size: 100%;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  padding: .12em .22em;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: inherit;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.card-studio-layer:hover { border-color: var(--ink); }
+.card-studio-layer[aria-pressed="true"], .card-studio-layer:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.card-studio-pages .button { min-block-size: 42px; }
+.card-studio-pages .button[aria-pressed="true"] { background: var(--ink); color: var(--light); }
+.card-studio-inspector { display: grid; min-inline-size: 0; gap: .85rem; }
+.card-studio-inspector fieldset, .card-studio-save {
+  display: grid;
+  gap: .75rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--light);
+}
+
+.card-studio-inspector legend { padding-inline: .4rem; font-weight: 700; }
+.card-studio-inspector p { margin: 0; line-height: 1.7; }
+.card-studio-inspector .button { justify-self: start; }
+.card-studio-background, .card-studio-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: .55rem .85rem;
+}
+
+.card-studio-field { display: grid; gap: .35rem; min-inline-size: 0; font-size: .82rem; }
+.card-studio-field span { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem; }
+.card-studio-field output { color: var(--soft); }
+.card-studio-field textarea {
+  inline-size: 100%;
+  resize: vertical;
+  padding: .55rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fffdf7;
+  color: inherit;
+  font: inherit;
+}
+
+.card-studio-field input[type="range"] { inline-size: 100%; margin: 0; accent-color: var(--ink); }
+.card-studio-inspector input[type="color"] { min-block-size: 42px; padding: 3px; cursor: pointer; }
+.card-studio-alert { color: #8d2920; }
+.card-studio-alert .button { margin-block-start: .45rem; }
+
+@media (max-width: 720px) {
+  .card-studio-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 365px) {
+  .card-studio-background, .card-studio-fields { grid-template-columns: minmax(0, 1fr); }
+}
