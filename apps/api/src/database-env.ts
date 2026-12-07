@@ -74,20 +74,23 @@ export function validateEnvironment(env: Environment = process.env) {
   const s3ForcePathStyle = boolean(env, 'S3_FORCE_PATH_STYLE', true);
   const logLevel = env.LOG_LEVEL ?? 'info';
   if (!['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'].includes(logLevel)) throw new Error('LOG_LEVEL is invalid');
-  if (env.AUTH_SECRET && env.AUTH_SECRET.length < 32) throw new Error('AUTH_SECRET must contain at least 32 characters');
+  if (env.AUTH_SECRET !== undefined && env.AUTH_SECRET.trim().length < 32) throw new Error('AUTH_SECRET must contain at least 32 characters');
   if (nodeEnv === 'production' && !env.AUTH_SECRET) throw new Error('AUTH_SECRET is required in production');
-  if (nodeEnv === 'production') {
-    for (const name of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM']) {
-      if (!env[name]) throw new Error(`${name} is required in production`);
+  const smtpFields = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM'];
+  if (nodeEnv === 'production' || smtpFields.some((name) => env[name] !== undefined)) {
+    for (const name of smtpFields) {
+      if (!env[name]?.trim()) throw new Error(`${name} is required when SMTP is configured or in production`);
     }
   }
   const s3Values = ['S3_ENDPOINT', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET'].map((name) => env[name]);
   if (s3Values.some(Boolean) && !s3Values.every(Boolean)) throw new Error('S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, and S3_BUCKET must be configured together');
-  if (env.S3_ENDPOINT) url(env, 'S3_ENDPOINT');
+  if (env.S3_ENDPOINT && !['http:', 'https:'].includes(new URL(url(env, 'S3_ENDPOINT')).protocol)) {
+    throw new Error('S3_ENDPOINT must use HTTP or HTTPS');
+  }
   if (env.GIFT_ENABLE_TEST_CHECKOUT !== undefined && !['0', '1'].includes(env.GIFT_ENABLE_TEST_CHECKOUT)) {
     throw new Error('GIFT_ENABLE_TEST_CHECKOUT must be 0 or 1');
   }
-  for (const name of ['REDIS_HOST', 'S3_REGION']) {
+  for (const name of ['REDIS_HOST', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'GIFT_DB_PASSWORD']) {
     if (env[name] !== undefined && !env[name]?.trim()) throw new Error(`${name} must not be empty`);
   }
   return {

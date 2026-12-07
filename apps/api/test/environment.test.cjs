@@ -23,6 +23,8 @@ test('environment validation rejects malformed values', () => {
 
 test('production requires authentication and email configuration', () => {
   assert.throws(() => validateEnvironment({ ...base, NODE_ENV: 'production' }), /AUTH_SECRET/);
+  assert.throws(() => validateEnvironment({ ...base, NODE_ENV: 'production', AUTH_SECRET: 'a'.repeat(32) }), /SMTP_HOST/);
+  assert.throws(() => validateEnvironment({ ...base, SMTP_HOST: 'localhost' }), /SMTP_USER/);
 });
 
 test('S3 settings must be supplied as one group', () => {
