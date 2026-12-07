@@ -4,6 +4,7 @@ import { giftApi, type Celebration } from '../../data';
 import { CelebrationView } from '../celebration-view';
 import { MessageForm } from '../message-form';
 import { hasActiveSession } from '../../session';
+import { CelebrationPageView } from '../page-view';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
     return response?.ok ? response.json() : null;
   }
   return <CelebrationView celebration={celebration} loadMore={loadMore}>
+    <CelebrationPageView key={slug} slug={slug} />
     <Link href={`/c/${encodeURIComponent(slug)}/wall`}>دیوار پیام‌ها</Link>
     {' · '}<Link href={`/c/${encodeURIComponent(slug)}/media`}>رسانه‌های جشن</Link>
     {canSend && <nav aria-label="مشارکت در جشن" className="celebration-nav">

@@ -17,6 +17,8 @@ Stage D tasks 27–28 cover the celebration lifecycle and management overview. T
 Stage D tasks 29–31 add message moderation, member and invitation management, and the filtered contribution view. The moderation migration was applied to the project's local PostgreSQL database.
 
 Stage D tasks 32–36 add organizer media, revocable share links, recent activity, aggregate analytics, and participation settings. The audit records scope and verification.
+
+Celebration analytics now reports total public page views and unique browsers. Tracking starts after migration and deployment.
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

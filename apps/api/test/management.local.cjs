@@ -41,7 +41,7 @@ test('message moderation preserves financial records and organizer scopes', asyn
       headers: { 'content-type': 'application/json', ...(user ? { cookie: `gift_session=${user.token}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     assert.equal(response.status, status, path);
-    return response.json();
+    return status === 204 ? undefined : response.json();
   }
   const manage = `owner/celebrations/${slug}`;
   const endpoint = `${manage}/moderation/${contribution.id}`;
@@ -89,6 +89,21 @@ test('message moderation preserves financial records and organizer scopes', asyn
   assert.equal(analytics.participants, 2);
   assert.deepEqual(analytics.contributions, [{ type: 'FINANCIAL', status: 'CONFIRMED', count: 1, amount: '12000' }]);
   assert.deepEqual(analytics.messages, []);
+  assert.deepEqual(analytics.views, { total: '0', uniqueBrowsers: '0' });
+  const views = `celebrations/${slug}/views`;
+  const firstView = { viewId: randomUUID(), visitorId: randomUUID() };
+  await call(views, 204, undefined, firstView);
+  await call(views, 204, undefined, firstView);
+  await call(views, 204, undefined, { ...firstView, viewId: randomUUID() });
+  await call(views, 204, undefined, { viewId: randomUUID(), visitorId: randomUUID() });
+  await call(views, 204, undefined, { viewId: randomUUID(), visitorId: null });
+  await call(views, 400, undefined, { viewId: 'invalid' });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { status: 'PAUSED' } });
+  await call(views, 404, undefined, { viewId: randomUUID() });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { status: 'ACTIVE' } });
+  const counted = await call(`${manage}/analytics`, 200, coAdmin);
+  assert.deepEqual(counted.views, { total: '4', uniqueBrowsers: '2' });
+  await call(`${manage}/analytics`, 404, outsider);
   const activity = await call(`${manage}/activity`, 200, owner);
   assert.ok(activity.events.some(event => event.type === 'MESSAGE_REMOVED'));
   assert.ok(activity.events.some(event => event.type === 'SHARE_REVOKED'));

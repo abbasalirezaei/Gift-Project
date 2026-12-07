@@ -247,6 +247,7 @@ model Celebration {
   design         CelebrationDesign?
   invitations    Invitation[]
   shareLinks     CelebrationShareLink[]
+  pageViews      CelebrationPageView[]
   reminders      OccasionReminder[]
   scheduledDelivery ScheduledDelivery?
   contributions  Contribution[]
@@ -268,6 +269,17 @@ model CelebrationShareLink {
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
 
   @@index([celebrationId, createdAt])
+}
+
+model CelebrationPageView {
+  celebrationId String      @db.Uuid
+  id            String      @db.Uuid
+  visitorHash   String?
+  createdAt     DateTime    @default(now())
+  celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+
+  @@id([celebrationId, id])
+  @@index([celebrationId, visitorHash])
 }
 
 model CelebrationMember {

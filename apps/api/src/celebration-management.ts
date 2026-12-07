@@ -4,6 +4,7 @@ import { requireUser } from './auth';
 import { managedCelebrationScope, managementMembership, ownedCelebrationScope, publicMessageScope } from './celebration-presentation';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
+import { countCelebrationViews } from './celebration-views';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const unavailable = () => new NotFoundException('جشن یا پیام در دسترس نیست.');
@@ -49,16 +50,17 @@ export class CelebrationManagementController {
   async analytics(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
     const { id } = await requireUser(request);
     const celebration = { slug, ...managementMembership(id) };
-    const record = await prisma.celebration.findFirst({ where: celebration, select: { title: true, currency: true } });
+    const record = await prisma.celebration.findFirst({ where: celebration, select: { id: true, title: true, currency: true } });
     if (!record) throw unavailable();
-    const [contributions, messages, participants] = await Promise.all([
+    const [contributions, messages, participants, views] = await Promise.all([
       prisma.contribution.groupBy({ by: ['type', 'status'], where: { celebration }, _count: { _all: true }, _sum: { amount: true } }),
       prisma.contributionMessage.groupBy({ by: ['visibility', 'hiddenByHost'], where: {
         contribution: { celebration, status: 'CONFIRMED' }, removedByHostAt: null, moderationStatus: 'VISIBLE',
       }, _count: { _all: true } }),
       prisma.celebrationMember.count({ where: { celebration, user: { deletedAt: null } } }),
+      countCelebrationViews(record.id),
     ]);
-    return { ...record, participants, contributions: contributions.map(row => ({
+    return { title: record.title, currency: record.currency, participants, views, contributions: contributions.map(row => ({
       type: row.type, status: row.status, count: row._count._all, amount: row._sum.amount?.toString() ?? null,
     })), messages: messages.map(row => ({ visibility: row.visibility, hidden: row.hiddenByHost, count: row._count._all })) };
   }
