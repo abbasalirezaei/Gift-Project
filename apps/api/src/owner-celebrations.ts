@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readAppearance } from './appearance';
 import { requireUser } from './auth';
 import { prisma } from './db';
+import { RequiresSession } from './features/auth/session.guard';
 import { giftSettings, giftSummary } from './gift-summary';
 import { defaultOptions, optionFlags, optionSettings, validOptions } from './creation-options';
 import { findCreationQuote, purchaseKey, simulatedCheckoutEnabled, verifyCreationCheckout, type Checkout } from './creation-billing';
@@ -35,6 +36,7 @@ function readCardTheme(value: unknown) {
 }
 
 @Controller('owner/celebrations')
+@RequiresSession()
 export class OwnerCelebrationsController {
   @Get('finalisation/quote')
   @Header('Cache-Control', 'private, no-store')

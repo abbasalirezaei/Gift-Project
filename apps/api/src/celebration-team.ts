@@ -4,8 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { normalizeEmail, requireUser } from './auth';
 import { ownedCelebrationScope } from './celebration-presentation';
 import { prisma } from './db';
+import { RequiresSession } from './features/auth/session.guard';
 
 @Controller('owner/celebrations/:slug')
+@RequiresSession()
 export class CelebrationTeamController {
   @Get('team')
   @Header('Cache-Control', 'private, no-store')

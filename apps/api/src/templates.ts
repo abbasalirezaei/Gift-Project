@@ -8,6 +8,7 @@ import { prisma } from './db';
 import { randomUUID } from 'node:crypto';
 import { requireUser } from './auth';
 import { readAppearance } from './appearance';
+import { RequiresSession } from './features/auth/session.guard';
 
 const privatePrefix = 'personal-template-';
 const editorialScope = { NOT: { slug: { startsWith: privatePrefix } } };
@@ -92,6 +93,7 @@ export class TemplatesController {
 }
 
 @Controller('owner/templates')
+@RequiresSession()
 export class PersonalTemplatesController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
@@ -127,6 +129,7 @@ export class PersonalTemplatesController {
 }
 
 @Controller('admin/templates')
+@RequiresSession()
 export class AdminTemplatesController {
   @Get()
   @Header('Cache-Control', 'private, no-store')

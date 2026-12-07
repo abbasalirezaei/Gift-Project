@@ -4,6 +4,7 @@ import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { codeLifetimeMs, cookieToken, deliverCode, hashCode, normalizeEmail, passwordMatches, requireUser, throttle, validateCode } from './auth';
 import { prisma } from './db';
 import { ProfileService } from './features/profile/profile.service';
+import { RequiresSession } from './features/auth/session.guard';
 
 const emailChangePurpose = 'CHANGE_EMAIL';
 const invalidEmailChange = () => new BadRequestException('کد تغییر ایمیل نامعتبر یا منقضی شده است.');
@@ -11,6 +12,7 @@ const accountVersion = (email: string | null, passwordHash: string) => createHas
   .update(JSON.stringify([email, passwordHash])).digest('hex');
 
 @Controller('account')
+@RequiresSession()
 export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 

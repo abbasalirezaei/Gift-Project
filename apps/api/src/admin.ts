@@ -5,6 +5,7 @@ import {
 import { ReportStatus } from '@prisma/client';
 import { requireUser } from './auth';
 import { prisma } from './db';
+import { RequiresSession } from './features/auth/session.guard';
 
 type SessionRequest = Parameters<typeof requireUser>[0];
 const pageSize = 20;
@@ -32,6 +33,7 @@ export function checkWriteHeader(marker: string | undefined) {
 }
 
 @Controller('admin')
+@RequiresSession()
 export class AdminController {
   @Get('access')
   @Header('Cache-Control', 'private, no-store')

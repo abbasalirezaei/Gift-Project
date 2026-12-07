@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { ArgumentsHost, Catch, Controller, ExceptionFilter, Get, HttpException, Module, NotFoundException, Param, Query } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
 
 import './database-env';
 import { validateEnvironment } from './database-env';
@@ -96,6 +98,7 @@ class AppModule {}
 async function bootstrap() {
   const environment = validateEnvironment();
   const app = await NestFactory.create(AppModule);
+  app.use(helmet({ strictTransportSecurity: environment.nodeEnv === 'production' ? undefined : false }));
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(new ValidationPipe({ validationError: { target: false, value: false } }));
@@ -109,6 +112,13 @@ async function bootstrap() {
     response.on('finish', () => logger.info({ requestId, method: request.method, path, status: response.statusCode, durationMs: Date.now() - startedAt }, 'request completed'));
     next();
   });
+  app.use(rateLimit({
+    windowMs: 60_000,
+    limit: 600,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { statusCode: 429, message: 'درخواست‌های زیادی ثبت شده است. کمی بعد تلاش کنید.' },
+  }));
   await app.listen(environment.apiPort, '127.0.0.1');
 }
 

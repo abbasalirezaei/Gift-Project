@@ -4,6 +4,7 @@ import nodemailer from 'nodemailer';
 import { prisma } from './db';
 import { RegistrationRequestDto, RequestEmailCodeDto } from './features/auth/auth.dto';
 import { AuthService, SESSION_COOKIE as COOKIE, cookieToken, requireUser as lookupSession } from './features/auth/auth.service';
+import { RequiresSession } from './features/auth/session.guard';
 export { cookieToken };
 
 export async function requireUser(request: RequestLike) {
@@ -284,6 +285,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @RequiresSession()
   async me(@Req() request: RequestLike) {
     return { user: await this.authService.requireUser(request) };
   }
