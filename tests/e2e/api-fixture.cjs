@@ -68,7 +68,7 @@ createServer(async (request, response) => {
     return body.slug === 'card-fixture' && body.contributionId === note.id && body.type === 'SPAM' &&
       typeof body.requestId === 'string' ? send(201, { ok: true }) : send(400, {});
   }
-  if (request.method === 'POST' && url.pathname === '/api/invitations/accept') {
+  if (request.method === 'POST' && ['/api/invitations/accept', '/api/invitations/decline'].includes(url.pathname)) {
     let raw = '';
     for await (const chunk of request) raw += chunk;
     return JSON.parse(raw).token === inviteToken ? send(200, { ok: true }) : send(404, {});

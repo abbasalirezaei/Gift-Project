@@ -10,3 +10,10 @@ test('a recipient can sign in and accept an invitation', async ({ page }) => {
   await page.getByRole('button', { name: 'پذیرش دعوت', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'دعوت‌نامه را پذیرفتید.' })).toBeVisible();
 });
+
+test('a signed-in recipient can decline an invitation', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  await page.goto('/invite/' + 'b'.repeat(43));
+  await page.getByRole('button', { name: 'رد دعوت', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'دعوت‌نامه را رد کردید.' })).toBeVisible();
+});
