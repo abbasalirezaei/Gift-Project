@@ -1,5 +1,7 @@
 'use client';
 
+import { translator } from '../account/language';
+
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '../components';
@@ -9,6 +11,7 @@ const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4
 
 export function LoginForm({ destination = '/dashboard', locale = 'fa-IR' }: { destination?: string; locale?: string }) {
   const english = locale === 'en-US';
+  const t = translator(locale);
   const router = useRouter();
   const emailInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
@@ -64,9 +67,9 @@ export function LoginForm({ destination = '/dashboard', locale = 'fa-IR' }: { de
 
   return <form className="auth-form" onSubmit={step === 'email' ? requestCode : verifyCode}>
     <TextInput ref={emailInput} label={english ? 'Email' : 'ایمیل'} id="email" type="email" dir="ltr" autoComplete="email" required disabled={step === 'code' || busy} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-    {step === 'code' && <><div className="code-label"><label htmlFor="code">کد ورود</label><button type="button" disabled={busy} onClick={editEmail}>تغییر ایمیل</button></div><input id="code" className="code-input" dir="ltr" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9۰-۹]{6}" maxLength={6} required autoFocus disabled={busy} value={code} onChange={(event) => setCode(event.target.value.replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g, ''))} placeholder="••••••" /></>}
+    {step === 'code' && <><div className="code-label"><label htmlFor="code">{english ? "Sign-in code" : "کد ورود"}</label><button type="button" disabled={busy} onClick={editEmail}>{english ? "Change email" : "تغییر ایمیل"}</button></div><input id="code" className="code-input" dir="ltr" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9۰-۹]{6}" maxLength={6} required autoFocus disabled={busy} value={code} onChange={(event) => setCode(event.target.value.replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g, ''))} placeholder="••••••" /></>}
     {message && <p className="form-message" role="status">{message}</p>}
-    {error && <div className="form-error" role="alert"><p>{error}</p>{step === 'code' && <button type="button" disabled={busy} onClick={editEmail}>درخواست کد تازه</button>}</div>}
-    <Button className="auth-submit" disabled={busy}>{busy ? english ? 'Please wait…' : 'کمی صبر کن…' : step === 'email' ? english ? 'Send sign-in code' : 'ارسال کد ورود' : english ? 'Verify and sign in' : 'تأیید و ورود'}</Button>
+    {error && <div className="form-error" role="alert"><p>{error}</p>{step === 'code' && <button type="button" disabled={busy} onClick={editEmail}>{english ? "Request a new code" : "درخواست کد تازه"}</button>}</div>}
+    <Button className="auth-submit" disabled={busy}>{busy ? t('کمی صبر کن…', 'Please wait…') : step === 'email' ? t('ارسال کد ورود', 'Send sign-in code') : t('تأیید و ورود', 'Verify and sign in')}</Button>
   </form>;
 }

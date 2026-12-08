@@ -2,6 +2,7 @@
 
 import { ClipboardEvent, FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { translator } from '../account/language';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
@@ -11,7 +12,9 @@ function normalizeDigits(value: string) {
   return value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15));
 }
 
-export function RegisterForm({ successHref = '/login?registered=1' }: { successHref?: string }) {
+export function RegisterForm({ successHref = '/login?registered=1', locale = 'fa-IR' }: { successHref?: string; locale?: string }) {
+  const t = translator(locale);
+  const number = new Intl.NumberFormat(locale);
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [registration, setRegistration] = useState<Registration | null>(null);
@@ -42,7 +45,7 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
     /\d/.test(password) || /[۰-۹]/.test(password),
     /[^A-Za-z0-9]/.test(password),
   ].filter(Boolean).length;
-  const strengthLabel = !password ? 'هنوز انتخاب نشده' : strength <= 1 ? 'ضعیف' : strength === 2 ? 'متوسط' : strength === 3 ? 'خوب' : 'قوی';
+  const strengthLabel = !password ? t("هنوز انتخاب نشده", "Enter a password") : strength <= 1 ? t("ضعیف", "Weak") : strength === 2 ? t("متوسط", "Fair") : strength === 3 ? t("خوب", "Good") : t("قوی", "Strong");
 
   async function requestRegistration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,9 +56,9 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
     const nextPassword = String(data.get('password') ?? '');
     const nextConfirmation = String(data.get('confirmation') ?? '');
 
-    if (!displayName) { setError('نام نمایشی را وارد کنید.'); return; }
-    if (nextPassword.length < 12) { setError('رمز عبور باید حداقل ۱۲ نویسه باشد.'); return; }
-    if (nextPassword !== nextConfirmation) { setError('تأیید رمز عبور با رمز واردشده یکسان نیست.'); return; }
+    if (!displayName) { setError(t("نام نمایشی را وارد کنید.", "Enter a display name.")); return; }
+    if (nextPassword.length < 12) { setError(t("رمز عبور باید حداقل ۱۲ نویسه باشد.", "Use at least 12 characters.")); return; }
+    if (nextPassword !== nextConfirmation) { setError(t("تأیید رمز عبور با رمز واردشده یکسان نیست.", "The passwords do not match.")); return; }
 
     setBusy(true);
     setError('');
@@ -69,20 +72,20 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(typeof result.message === 'string' ? result.message : 'ثبت‌نام کامل نشد. اطلاعات را بررسی کنید.');
+        setError(locale === 'fa-IR' && typeof result.message === 'string' ? result.message : t("ثبت‌نام کامل نشد. اطلاعات را بررسی کنید.", "Could not register. Check your details."));
         return;
       }
       if (typeof result.registrationId !== 'string') {
-        setError('درخواست تأیید ثبت‌نام دریافت نشد. دوباره تلاش کنید.');
+        setError(t("درخواست تأیید ثبت‌نام دریافت نشد. دوباره تلاش کنید.", "Could not request verification. Try again."));
         return;
       }
       setRegistration({ id: result.registrationId, email, displayName, password: nextPassword });
       setCode(Array(6).fill(''));
-      setStatus(`کد تأیید به ${email} ارسال شد.`);
+      setStatus(t(`کد تأیید به ${email} ارسال شد.`, `Verification code sent to ${email}.`));
       setSeconds(60);
       setStep(2);
     } catch {
-      setError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+      setError(t("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", "Could not connect. Try again."));
     } finally {
       setBusy(false);
     }
@@ -106,15 +109,15 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(typeof result.message === 'string' ? result.message : 'ارسال مجدد کد انجام نشد.');
+        setError(locale === 'fa-IR' && typeof result.message === 'string' ? result.message : t("ارسال مجدد کد انجام نشد.", "Could not resend the code."));
         return;
       }
       if (typeof result.registrationId === 'string') setRegistration({ ...registration, id: result.registrationId });
-      setStatus('کد جدید برای ایمیلت ارسال شد.');
+      setStatus(t("کد جدید برای ایمیلت ارسال شد.", "A new code was sent to your email."));
       setSeconds(60);
       setCode(Array(6).fill(''));
     } catch {
-      setError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+      setError(t("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", "Could not connect. Try again."));
     } finally {
       setBusy(false);
     }
@@ -124,7 +127,7 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
     event.preventDefault();
     if (!registration || busy) return;
     const value = normalizeDigits(code.join(''));
-    if (!/^\d{6}$/.test(value)) { setError('هرشش رقم کد تأیید را وارد کنید.'); return; }
+    if (!/^\d{6}$/.test(value)) { setError(t("هرشش رقم کد تأیید را وارد کنید.", "Enter all six digits.")); return; }
     setBusy(true);
     setError('');
     setStatus('');
@@ -137,12 +140,12 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(typeof result.message === 'string' ? result.message : 'کد تأیید نامعتبر است یا منقضی شده.');
+        setError(locale === 'fa-IR' && typeof result.message === 'string' ? result.message : t("کد تأیید نامعتبر است یا منقضی شده.", "The code is invalid or has expired."));
         return;
       }
       router.replace(successHref);
     } catch {
-      setError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+      setError(t("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", "Could not connect. Try again."));
     } finally {
       setBusy(false);
     }
@@ -170,12 +173,12 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
   if (step === 2 && registration) {
     return (
       <form className="auth-form register-form" onSubmit={verify} aria-busy={busy}>
-        <div className="register-steps" aria-label="مرحله ثبت‌نام">
-          <span className="complete"><b>۱</b> اطلاعات</span><i /><span className="active"><b>۲</b> تأیید ایمیل</span>
+        <div className="register-steps" aria-label={t("مرحله ثبت‌نام", "Registration step")}>
+          <span className="complete"><b>{number.format(1)}</b> {t("اطلاعات", "Details")} </span><i /><span className="active"><b>{number.format(2)}</b> {t("تأیید ایمیل", "Verify email")} </span>
         </div>
-        <p className="otp-copy">کد شش‌رقمی ارسال‌شده به <bdi dir="ltr">{registration.email}</bdi> را وارد کن.</p>
+        <p className="otp-copy">{t('کد شش‌رقمی ارسال‌شده به', 'Enter the six-digit code sent to')} <bdi dir="ltr">{registration.email}</bdi>{t(' را وارد کن.', '.')}</p>
         <fieldset className="otp-fieldset">
-          <legend>کد تأیید شش‌رقمی</legend>
+          <legend> {t("کد تأیید شش‌رقمی", "Six-digit verification code")} </legend>
           <div className="otp-grid" dir="ltr" onPaste={handleOtpPaste}>
             {code.map((digit, index) => (
               <input
@@ -186,7 +189,7 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
                 onKeyDown={event => handleOtpKey(index, event)}
                 inputMode="numeric"
                 autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                aria-label={`رقم ${index + 1} از ۶`}
+                aria-label={t(`رقم ${index + 1} از ۶`, `Digit ${index + 1} of 6`)}
                 maxLength={1}
               />
             ))}
@@ -195,12 +198,12 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
         {status && <p className="form-message" role="status">{status}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary auth-submit" type="submit" disabled={busy}>
-          {busy ? 'در حال تأیید…' : 'تأیید و تکمیل ثبت‌نام'}
+          {busy ? t("در حال تأیید…", "Verifying…") : t("تأیید و تکمیل ثبت‌نام", "Verify and create account")}
         </button>
         <div className="otp-actions">
-          <button type="button" className="text-button" onClick={() => { setStep(1); setError(''); setStatus(''); }} disabled={busy}>بازگشت و ویرایش</button>
+          <button type="button" className="text-button" onClick={() => { setStep(1); setError(''); setStatus(''); }} disabled={busy}> {t("بازگشت و ویرایش", "Back and edit")} </button>
           <button type="button" className="text-button" onClick={resendCode} disabled={busy || seconds > 0}>
-            {seconds > 0 ? `ارسال مجدد تا ${seconds} ثانیه` : 'ارسال مجدد کد'}
+            {seconds > 0 ? t(`ارسال مجدد تا ${number.format(seconds)} ثانیه`, `Resend in ${seconds} seconds`) : t("ارسال مجدد کد", "Resend code")}
           </button>
         </div>
       </form>
@@ -209,41 +212,41 @@ export function RegisterForm({ successHref = '/login?registered=1' }: { successH
 
   return (
     <form className="auth-form register-form" onSubmit={requestRegistration} aria-busy={busy}>
-      <div className="register-steps" aria-label="مرحله ثبت‌نام">
-        <span className="active"><b>۱</b> اطلاعات</span><i /><span><b>۲</b> تأیید ایمیل</span>
+      <div className="register-steps" aria-label={t("مرحله ثبت‌نام", "Registration step")}>
+        <span className="active"><b>{number.format(1)}</b> {t("اطلاعات", "Details")} </span><i /><span><b>{number.format(2)}</b> {t("تأیید ایمیل", "Verify email")} </span>
       </div>
-      <label htmlFor="registration-name">نام نمایشی</label>
-      <input id="registration-name" name="displayName" autoComplete="name" required maxLength={100} placeholder="مثلاً سارا احمدی" />
-      <label htmlFor="registration-email">ایمیل</label>
+      <label htmlFor="registration-name"> {t("نام نمایشی", "Display name")} </label>
+      <input id="registration-name" name="displayName" autoComplete="name" required maxLength={100} placeholder={t("مثلاً سارا احمدی", "For example, Sara Ahmadi")} />
+      <label htmlFor="registration-email"> {t("ایمیل", "Email")} </label>
       <input id="registration-email" name="email" type="email" dir="ltr" autoComplete="email" required maxLength={254} placeholder="you@example.com" />
-      <label htmlFor="registration-password">رمز عبور</label>
+      <label htmlFor="registration-password"> {t("رمز عبور", "Password")} </label>
       <div className="password-control">
         <input id="registration-password" name="password" type={showPassword ? 'text' : 'password'} dir="ltr"
           required minLength={12} maxLength={128} value={password} onChange={event => setPassword(event.target.value)}
           autoComplete="new-password" aria-describedby="password-strength" />
-        <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'پنهان کردن رمز' : 'نمایش رمز'}>
-          {showPassword ? 'پنهان' : 'نمایش'}
+        <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? t("پنهان کردن رمز", "Hide password") : t("نمایش رمز", "Show password")}>
+          {showPassword ? t("پنهان", "Hide") : t("نمایش", "Show")}
         </button>
       </div>
       <div className="password-strength" id="password-strength">
         <div className="strength-bars" aria-hidden="true">{[1, 2, 3, 4].map(bar => <span key={bar} className={strength >= bar ? `level-${strength}` : ''} />)}</div>
-        <small>قدرت رمز: <b>{strengthLabel}</b></small>
+        <small> {t("قدرت رمز:", "Password strength:")} <b>{strengthLabel}</b></small>
       </div>
-      <label htmlFor="registration-confirmation">تأیید رمز عبور</label>
+      <label htmlFor="registration-confirmation"> {t("تأیید رمز عبور", "Confirm password")} </label>
       <div className="password-control">
         <input id="registration-confirmation" name="confirmation" type={showConfirmation ? 'text' : 'password'} dir="ltr"
           required minLength={12} maxLength={128} value={confirmation} onChange={event => setConfirmation(event.target.value)}
           autoComplete="new-password" aria-invalid={confirmation.length > 0 && confirmation !== password} />
-        <button type="button" onClick={() => setShowConfirmation(value => !value)} aria-label={showConfirmation ? 'پنهان کردن تأیید رمز' : 'نمایش تأیید رمز'}>
-          {showConfirmation ? 'پنهان' : 'نمایش'}
+        <button type="button" onClick={() => setShowConfirmation(value => !value)} aria-label={showConfirmation ? t("پنهان کردن تأیید رمز", "Hide password confirmation") : t("نمایش تأیید رمز", "Show password confirmation")}>
+          {showConfirmation ? t("پنهان", "Hide") : t("نمایش", "Show")}
         </button>
       </div>
-      {confirmation && confirmation !== password && <small className="field-error">رمزها یکسان نیستند.</small>}
+      {confirmation && confirmation !== password && <small className="field-error"> {t("رمزها یکسان نیستند.", "The passwords do not match.")} </small>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button button-primary auth-submit" type="submit" disabled={busy}>
-        {busy ? 'در حال ارسال…' : 'دریافت کد تأیید'}
+        {busy ? t("در حال ارسال…", "Sending…") : t("دریافت کد تأیید", "Get verification code")}
       </button>
-      <p className="auth-note">با ادامه دادن، ساختن حساب و هدیه‌های هم‌هدیه را به‌عنوان بخشی از تجربهٔ شما آغاز می‌کنیم.</p>
+      <p className="auth-note"> {t("با ادامه دادن، ساختن حساب و هدیه‌های هم‌هدیه را به‌عنوان بخشی از تجربهٔ شما آغاز می‌کنیم.", "Continue to create your Ham-Hediye account.")} </p>
     </form>
   );
 }
