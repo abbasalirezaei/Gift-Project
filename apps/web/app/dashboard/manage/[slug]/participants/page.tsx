@@ -1,24 +1,29 @@
+import { translator } from '../../../../account/language';
 import Link from 'next/link';
 import { TeamControls } from '../team-controls';
-import { ManagementPage, managementRead } from '../management-page';
+import { ManagementPage, managementRead, managementLocale } from '../management-page';
 
-export const metadata = { title: 'اعضای جشن | هم‌هدیه', robots: { index: false } };
+export async function generateMetadata() {
+  return { title: translator(await managementLocale())('اعضای جشن | هم‌هدیه', 'Celebration members | Hamhediyeh'), robots: { index: false } };
+}
 
 export default async function ParticipantsPage({ params }: { params: Promise<{ slug: string }> }) {
+  const locale = await managementLocale();
+  const t = translator(locale);
   const { slug } = await params;
   const page = await managementRead<{ title: string; status: string; owner: boolean; participants: {
     id: string; displayName: string; role: 'OWNER' | 'CO_ADMIN';
   }[] }>(slug, 'participants');
-  return <ManagementPage slug={slug} title="اعضای جشن">
+  return <ManagementPage locale={locale} slug={slug} title={t("اعضای جشن", "Celebration members")}>
     {page ? <>
       <p>{page.title}</p>
       <ul className="dashboard-list">{page.participants.map(member => <li key={member.id}>
-        <bdi>{member.displayName}</bdi> · {member.role === 'OWNER' ? 'میزبان' : 'هم‌مدیر'}
+        <bdi>{member.displayName}</bdi> · {member.role === 'OWNER' ? t("میزبان", "Host") : t("هم‌مدیر", "Co-admin")}
       </li>)}</ul>
       {page.owner && <>
-        <Link href={`/dashboard/manage/${encodeURIComponent(slug)}/invite`}>دعوت‌نامه‌ها</Link>
+        <Link href={`/dashboard/manage/${encodeURIComponent(slug)}/invite`}> {t("دعوت‌نامه‌ها", "Invitations")} </Link>
         <TeamControls slug={slug} status={page.status} />
       </>}
-    </> : <p role="alert">بارگیری اعضا ممکن نشد.</p>}
+    </> : <p role="alert"> {t("بارگیری اعضا ممکن نشد.", "Could not load members.")} </p>}
   </ManagementPage>;
 }

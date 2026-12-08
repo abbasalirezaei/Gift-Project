@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
-import { occasionCatalog } from '../../../occasion-catalog';
+import { localizedOccasion, occasionCatalog } from '../../../occasion-catalog';
+import { translator } from '../../../account/language';
+import { browserLanguage } from '../../../interface-language';
 import { Gallery, type GalleryQuery } from '../gallery';
 
 type Props = {
@@ -14,7 +16,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { occasion } = await params;
   const entry = occasionCatalog.find(({ slug }) => slug === occasion);
-  return entry ? { title: `کارت ${entry.title} | هم‌هدیه`, description: entry.description } : {};
+  if (!entry) return {};
+  const locale = await browserLanguage();
+  const { title, description } = localizedOccasion(entry, locale);
+  return {
+    title: translator(locale)(`کارت ${title} | هم‌هدیه`, `${title} cards | Hamhediyeh`),
+    description,
+  };
 }
 
 export default async function OccasionPage({ params, searchParams }: Props) {

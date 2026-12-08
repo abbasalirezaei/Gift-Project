@@ -1,6 +1,8 @@
+import { translator } from '../../account/language';
+import { browserLanguage } from '../../interface-language';
 import Link from 'next/link';
 import { templateArtwork } from '../../celebrations/template-artwork';
-import { occasionCatalog } from '../../occasion-catalog';
+import { localizedOccasion, occasionCatalog } from '../../occasion-catalog';
 import { Brand } from '../../components';
 import { cardThemes, CelebrationCard } from '../../celebrations/card';
 import { giftApi } from '../../data';
@@ -10,7 +12,6 @@ import './gallery.css';
 
 type Occasion = (typeof occasionCatalog)[number];
 export type GalleryQuery = Record<string, string | string[] | undefined>;
-const number = new Intl.NumberFormat('fa-IR');
 const first = (value: GalleryQuery[string]) => typeof value === 'string' ? value : '';
 const pageSize = 6;
 
@@ -41,20 +42,25 @@ async function publishedTemplates(entries: readonly Occasion[], kind: 'CARD' | '
 }
 
 export async function Gallery({ query, occasion }: { query: GalleryQuery; occasion?: Occasion }) {
+  const locale = await browserLanguage();
+  const t = translator(locale);
+  const number = new Intl.NumberFormat(locale);
+  const catalog = occasionCatalog.map(entry => localizedOccasion(entry, locale));
+  if (occasion) occasion = localizedOccasion(occasion, locale);
   const q = first(query.q).trim().slice(0, 100);
   const sort = first(query.sort);
   const access = first(query.access);
   const mode = selectedDisplayMode(first(query.mode)) ?? 'CARD';
   const isBoard = mode === 'BOARD';
-  const roots = occasionCatalog.filter(({ parentSlug }) => !parentSlug);
-  const children = occasion ? occasionCatalog.filter(({ parentSlug }) => parentSlug === occasion.slug) : [];
-  const categories = occasion ? [occasion, ...children] : occasionCatalog;
+  const roots = catalog.filter(({ parentSlug }) => !parentSlug);
+  const children = occasion ? catalog.filter(({ parentSlug }) => parentSlug === occasion.slug) : [];
+  const categories = occasion ? [occasion, ...children] : catalog;
   const published = await publishedTemplates(categories, mode, access);
   const entries: GalleryEntry[] = published ?? (access === 'premium' ? [] : categories).map((category) => ({ ...category, occasionSlug: category.slug }));
-  const themeName = (entry: GalleryEntry) => cardThemes.find(([key]) => key === entry.theme)?.[1] ?? '';
+  const themeName = (entry: GalleryEntry) => t(cardThemes.find(([key]) => key === entry.theme)?.[1] ?? '', { HELLO_BABY: 'Hello Baby', TAZHIB: 'Coral Orbit', HAFT_RANG: 'Paper Fold', GOL_MORGH: 'Lilac Blossom' }[entry.theme]);
   const results = entries.filter((entry) =>
-    `${entry.title} ${entry.description} ${themeName(entry)}`.includes(q));
-  if (sort === 'title') results.sort((a, b) => a.title.localeCompare(b.title, 'fa'));
+    `${entry.title} ${entry.description} ${themeName(entry)}`.toLocaleLowerCase(locale).includes(q.toLocaleLowerCase(locale)));
+  if (sort === 'title') results.sort((a, b) => a.title.localeCompare(b.title, locale));
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   const page = Math.min(totalPages, Math.max(1, Number.parseInt(first(query.page), 10) || 1));
   const path = occasion ? `/cards/${occasion.slug}` : '/cards';
@@ -73,42 +79,42 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
     return suffix ? `${path}?${suffix}#gallery-results` : `${path}#gallery-results`;
   }
 
-  return <div className="public-guide illustrated-gallery" dir="rtl">
+  return <div className="public-guide illustrated-gallery" dir={locale === 'en-US' ? 'ltr' : 'rtl'} lang={locale}>
     <header className="public-guide-header">
-      <nav className="public-guide-width" aria-label="ناوبری گالری">
-        <Link href="/" aria-label="هم‌هدیه، صفحهٔ اصلی"><Brand /></Link>
-        <Link href={categoryLink()}>همهٔ طرح‌ها</Link>
+      <nav className="public-guide-width" aria-label={t("ناوبری گالری", "Gallery navigation")}>
+        <Link href="/" aria-label={t("هم‌هدیه، صفحهٔ اصلی", "Hamhediyeh home")}><Brand /></Link>
+        <Link href={categoryLink()}>{t("همهٔ طرح‌ها", "All designs")}</Link>
       </nav>
     </header>
     <main className="public-guide-width public-guide-main">
       <div className="illustrated-gallery-intro">
-        <h1>{occasion ? `کارت ${occasion.title}` : 'گالری کارت‌های گروهی'}</h1>
-        <p className="public-guide-intro">{occasion?.description ?? 'طرحی برای مناسبت خود انتخاب کنید و با متن دلخواه‌تان آن را شخصی کنید.'}</p>
+        <h1>{occasion ? t(`کارت ${occasion.title}`, `${occasion.title} cards`) : t("گالری کارت‌های گروهی", "Group card gallery")}</h1>
+        <p className="public-guide-intro">{occasion?.description ?? t("طرحی برای مناسبت خود انتخاب کنید و با متن دلخواه‌تان آن را شخصی کنید.", "Choose a design for your occasion and personalize it with your own text.")}</p>
       </div>
       <div className="occasion-gallery-layout">
-        <aside className="occasion-gallery-side" aria-label="دسته‌بندی مناسبت‌ها">
-          <Link href={categoryLink()} aria-current={!occasion ? 'page' : undefined}>همهٔ مناسبت‌ها</Link>
+        <aside className="occasion-gallery-side" aria-label={t("دسته‌بندی مناسبت‌ها", "Occasion categories")}>
+          <Link href={categoryLink()} aria-current={!occasion ? 'page' : undefined}>{t("همهٔ مناسبت‌ها", "All occasions")}</Link>
           {roots.map(({ slug, title }) => <Link key={slug} href={categoryLink(slug)} aria-current={occasion?.slug === slug ? 'page' : undefined}>{title}</Link>)}
         </aside>
-        <section id="gallery-results" aria-label="طرح‌های کارت">
-          {occasion?.parentSlug && <p><Link className="text-link" href={categoryLink(occasion.parentSlug)}>دستهٔ اصلی</Link></p>}
+        <section id="gallery-results" aria-label={t("طرح‌های کارت", "Card designs")}>
+          {occasion?.parentSlug && <p><Link className="text-link" href={categoryLink(occasion.parentSlug)}>{t("دستهٔ اصلی", "Parent category")}</Link></p>}
           {children.length > 0 && <ul className="occasion-gallery-subcategories">{children.map(({ slug, title }) =>
             <li key={slug}><Link href={categoryLink(slug)}>{title}</Link></li>)}</ul>}
           <form className="occasion-gallery-filters" action={path}>
-            <label>جستجو<input maxLength={100} name="q" defaultValue={q} /></label>
-            <label>مرتب‌سازی<select name="sort" defaultValue={sort === 'title' ? 'title' : ''}>
-              <option value="">ترتیب پیشنهادی</option><option value="title">نام مناسبت</option>
+            <label>{t("جستجو", "Search")}<input maxLength={100} name="q" defaultValue={q} /></label>
+            <label>{t("مرتب‌سازی", "Sort by")}<select name="sort" defaultValue={sort === 'title' ? 'title' : ''}>
+              <option value="">{t("ترتیب پیشنهادی", "Recommended")}</option><option value="title">{t("نام مناسبت", "Occasion name")}</option>
             </select></label>
-            <label>دسترسی<select name="access" defaultValue={access === 'premium' || access === 'free' ? access : ''}>
-              <option value="">همه</option><option value="free">رایگان</option><option value="premium">پریمیوم</option>
+            <label>{t("دسترسی", "Access")}<select name="access" defaultValue={access === 'premium' || access === 'free' ? access : ''}>
+              <option value="">{t("همه", "All")}</option><option value="free">{t("رایگان", "Free")}</option><option value="premium">{t("پریمیوم", "Premium")}</option>
             </select></label>
-            <label>نوع طرح<select name="mode" defaultValue={mode}>
-              <option value="CARD">جلد کارت</option><option value="BOARD">پس‌زمینهٔ برد</option>
+            <label>{t("نوع طرح", "Design type")}<select name="mode" defaultValue={mode}>
+              <option value="CARD">{t("جلد کارت", "Card cover")}</option><option value="BOARD">{t("پس‌زمینهٔ برد", "Board background")}</option>
             </select></label>
-            <button type="submit">اعمال فیلتر</button>
+            <button type="submit">{t("اعمال فیلتر", "Apply filters")}</button>
           </form>
-          <p>{number.format(results.length)} نتیجه</p>
-          {results.length === 0 && <p>{access === 'premium' ? 'هنوز طرح پریمیومی منتشر نشده است.' : 'طرحی با این جستجو پیدا نشد.'} <Link className="text-link" href={path}>پاک کردن فیلترها</Link></p>}
+          <p>{number.format(results.length)} {t("نتیجه", results.length === 1 ? "result" : "results")}</p>
+          {results.length === 0 && <p>{access === 'premium' ? t("هنوز طرح پریمیومی منتشر نشده است.", "No premium designs have been published yet.") : t("طرحی با این جستجو پیدا نشد.", "No designs match your search.")} <Link className="text-link" href={path}>{t("پاک کردن فیلترها", "Clear filters")}</Link></p>}
           <div className="occasion-gallery-grid">
             {results.slice((page - 1) * pageSize, page * pageSize).map((entry) => <article className="occasion-gallery-card" key={`${entry.occasionSlug}:${entry.slug}`}>
               <div className="gallery-thumbnail" aria-hidden="true" data-mode={mode} data-theme={entry.theme}>
@@ -117,32 +123,32 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
               </div>
               <div className="occasion-gallery-card-body">
                 <h2><Link href={categoryLink(entry.occasionSlug)}>{entry.title}</Link></h2>
-                <p>{themeName(entry)} · {entry.premium ? 'پریمیوم' : 'رایگان'}</p>
+                <p>{themeName(entry)} · {entry.premium ? t("پریمیوم", "Premium") : t("رایگان", "Free")}</p>
                 <details>
-                  <summary>{isBoard ? 'پیش‌نمایش جلد کارت' : 'پیش‌نمایش پس‌زمینهٔ برد'}</summary>
+                  <summary>{isBoard ? t("پیش‌نمایش جلد کارت", "Preview card cover") : t("پیش‌نمایش پس‌زمینهٔ برد", "Preview board background")}</summary>
                   <CelebrationCard mode={isBoard ? 'cover' : 'board'} theme={entry.theme} title={entry.title} />
                 </details>
-                {entry.premium ? <Link className="public-guide-action" href="/dashboard">انتخاب در ویرایشگر جشن</Link> : <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? 'ساخت برد با این طرح' : 'ساخت کارت با این طرح'}</Link>}
+                {entry.premium ? <Link className="public-guide-action" href="/dashboard">{t("انتخاب در ویرایشگر جشن", "Choose in celebration editor")}</Link> : <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? t("ساخت برد با این طرح", "Create a board with this design") : t("ساخت کارت با این طرح", "Create a card with this design")}</Link>}
               </div>
             </article>)}
           </div>
-          {totalPages > 1 && <nav className="occasion-gallery-pagination" aria-label="صفحه‌های نتایج">
-            {page > 1 && <Link href={pageLink(page - 1)}>قبلی</Link>}
-            <span>صفحهٔ {number.format(page)} از {number.format(totalPages)}</span>
-            {page < totalPages && <Link href={pageLink(page + 1)}>بعدی</Link>}
+          {totalPages > 1 && <nav className="occasion-gallery-pagination" aria-label={t("صفحه‌های نتایج", "Result pages")}>
+            {page > 1 && <Link href={pageLink(page - 1)}>{t("قبلی", "Previous")}</Link>}
+            <span>{t(`صفحهٔ ${number.format(page)} از ${number.format(totalPages)}`, `Page ${number.format(page)} of ${number.format(totalPages)}`)}</span>
+            {page < totalPages && <Link href={pageLink(page + 1)}>{t("بعدی", "Next")}</Link>}
           </nav>}
           {occasion && <details className="occasion-gallery-faq">
-            <summary>چطور کارت {occasion.title} را بسازم؟</summary>
-            <p>طرح را انتخاب کنید، نام دریافت‌کننده و عنوان کارت را بنویسید و پیوند کارت را برای همراهان بفرستید.</p>
+            <summary>{t(`چطور کارت ${occasion.title} را بسازم؟`, `How do I make a ${occasion.title} card?`)}</summary>
+            <p>{t("طرح را انتخاب کنید، نام دریافت‌کننده و عنوان کارت را بنویسید و پیوند کارت را برای همراهان بفرستید.", "Choose a design, enter the recipient's name and card title, and share the card link with participants.")}</p>
           </details>}
         </section>
       </div>
     </main>
     <footer className="public-guide-footer">
-      <nav className="public-guide-width public-guide-links" aria-label="پیوندهای پایین صفحه">
-        <Link href="/help">راهنما</Link>
-        <Link href="/privacy">حریم خصوصی</Link>
-        <Link href="/terms">شرایط استفاده</Link>
+      <nav className="public-guide-width public-guide-links" aria-label={t("پیوندهای پایین صفحه", "Footer links")}>
+        <Link href="/help">{t("راهنما", "Help")}</Link>
+        <Link href="/privacy">{t("حریم خصوصی", "Privacy")}</Link>
+        <Link href="/terms">{t("شرایط استفاده", "Terms of use")}</Link>
       </nav>
     </footer>
   </div>;

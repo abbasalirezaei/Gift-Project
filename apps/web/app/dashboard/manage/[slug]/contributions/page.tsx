@@ -1,16 +1,22 @@
+import { translator } from '../../../../account/language';
 import Link from 'next/link';
 import { formatCreationAmount } from '../../../../create/quote';
-import { localDate, ManagementPage, managementRead } from '../management-page';
+import { ManagementPage, managementRead, managementLocale, managementDate } from '../management-page';
 
-const types = { FINANCIAL: 'مالی', MESSAGE_ONLY: 'فقط پیام' };
-const statuses = { PENDING: 'در انتظار', CONFIRMED: 'تأییدشده', FAILED: 'ناموفق',
-  CANCELLED: 'لغوشده', REFUNDED: 'مستردشده', PARTIALLY_REFUNDED: 'استرداد جزئی' };
-type Item = { id: string; author: string; amount: string | null; createdAt: string; status: keyof typeof statuses; type: keyof typeof types };
-export const metadata = { title: 'مشارکت‌های جشن | هم‌هدیه', robots: { index: false } };
+export async function generateMetadata() {
+  return { title: translator(await managementLocale())('مشارکت‌های جشن | هم‌هدیه', 'Celebration contributions | Hamhediyeh'), robots: { index: false } };
+}
 
 export default async function ContributionsPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ cursor?: string; type?: string; status?: string }>;
 }) {
+  const locale = await managementLocale();
+  const t = translator(locale);
+  const types = { FINANCIAL: t("مالی", "Financial"), MESSAGE_ONLY: t("فقط پیام", "Message only") };
+  const statuses = { PENDING: t("در انتظار", "Pending"), CONFIRMED: t("تأییدشده", "Confirmed"), FAILED: t("ناموفق", "Failed"),
+    CANCELLED: t("لغوشده", "Cancelled"), REFUNDED: t("مستردشده", "Refunded"), PARTIALLY_REFUNDED: t("استرداد جزئی", "Partially refunded") };
+  type Item = { id: string; author: string; amount: string | null; createdAt: string; status: keyof typeof statuses; type: keyof typeof types };
+  const localDate = managementDate(locale);
   const { slug } = await params;
   const { cursor, type, status } = await searchParams;
   const filters = new URLSearchParams();
@@ -21,24 +27,24 @@ export default async function ContributionsPage({ params, searchParams }: {
   const path = `/dashboard/manage/${encodeURIComponent(slug)}/contributions`;
   const page = await managementRead<{ title: string; currency: string; items: Item[]; nextCursor: string | null }>(slug, `contributions?${query}`);
   if (page?.nextCursor) filters.set('cursor', page.nextCursor);
-  return <ManagementPage slug={slug} title="مشارکت‌های جشن">
+  return <ManagementPage locale={locale} slug={slug} title={t("مشارکت‌های جشن", "Celebration contributions")}>
     <form className="dashboard-form" action={path}>
-      <label>نوع مشارکت<select name="type" defaultValue={type}><option value="">همه</option>
+      <label> {t("نوع مشارکت", "Contribution type")} <select name="type" defaultValue={type}><option value=""> {t("همه", "All")} </option>
         {Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
-      <label>وضعیت<select name="status" defaultValue={status}><option value="">همه</option>
+      <label> {t("وضعیت", "Status")} <select name="status" defaultValue={status}><option value=""> {t("همه", "All")} </option>
         {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
-      <button className="button">نمایش مشارکت‌ها</button>
+      <button className="button"> {t("نمایش مشارکت‌ها", "Show contributions")} </button>
     </form>
-    {!page ? <p role="alert">بارگیری مشارکت‌ها انجام نشد. <Link href={path}>ابتدای فهرست</Link></p> : <>
-      {!page.items.length && <p>مشارکتی با این فیلتر یافت نشد.</p>}
+    {!page ? <p role="alert"> {t("بارگیری مشارکت‌ها انجام نشد.", "Could not load contributions.")} <Link href={path}> {t("ابتدای فهرست", "First page")} </Link></p> : <>
+      {!page.items.length && <p> {t("مشارکتی با این فیلتر یافت نشد.", "No contributions match these filters.")} </p>}
       <ul className="dashboard-list">{page.items.map(item => <li key={item.id}>
         <bdi>{item.author}</bdi> · {types[item.type]} · {statuses[item.status]}
-        {item.amount !== null && <> · {formatCreationAmount(item.amount, page.currency)}</>}
+        {item.amount !== null && <> · {formatCreationAmount(item.amount, page.currency, locale)}</>}
         {' · '}<time dateTime={item.createdAt}>{localDate.format(new Date(item.createdAt))}</time>
       </li>)}</ul>
-      {page.nextCursor && <Link href={`${path}?${filters}`}>صفحهٔ بعد</Link>}
+      {page.nextCursor && <Link href={`${path}?${filters}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
     </>}
   </ManagementPage>;
 }

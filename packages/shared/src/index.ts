@@ -1,3 +1,5 @@
+import { messageFonts } from './design-assets';
+
 export const currencies = ['IRR', 'USD', 'EUR'] as const;
 export const optionFlags = [
   'financialEnabled', 'guestContributionsEnabled', 'showTotal', 'showAmounts',
@@ -52,7 +54,6 @@ export function optionSettings(options: CreationOptions) {
   };
 }
 export const messageColors = { ink: '#29243b', plum: '#713d64', teal: '#176358' } as const;
-export const messageFonts = { standard: 'inherit', serif: 'Georgia, serif' } as const;
 
 export function messageStyle(color: unknown, font: unknown) {
   const validColor = typeof color === 'string' && Object.hasOwn(messageColors, color);

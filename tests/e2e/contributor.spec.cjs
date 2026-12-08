@@ -7,6 +7,10 @@ test('a guest previews and submits an anonymous private message', async ({ page 
   await page.getByLabel('متن پیام').fill('تبریک');
   await page.getByRole('button', { name: '🎉', exact: true }).click();
   await page.getByRole('combobox', { name: /رنگ پیام/ }).selectOption('teal');
+  await page.getByRole('combobox', { name: 'قلم پیام' }).selectOption('nazanin');
+  await expect(page.getByLabel('متن پیام')).toHaveCSS('font-family', /B Nazanin/);
+  await expect(page.getByRole('figure').getByText('تبریک🎉', { exact: true })).toHaveCSS('font-family', /B Nazanin/);
+  expect(await page.evaluate(async () => (await document.fonts.load('16px "B Nazanin"', 'تبریک')).length)).toBe(1);
   await expect(page.getByRole('figure').getByText('تبریک🎉', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ثبت پیام تبریک' }).click();
   await expect(page).toHaveURL(/\/thank-you\?kind=message$/);

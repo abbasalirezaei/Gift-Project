@@ -8,6 +8,7 @@ test('message writes enforce the style allowlist and discard the anonymous displ
   const controller = new GuestMessagesController();
   const request = { headers: {} };
   await assert.rejects(controller.send('gift', { name: 'نام', text: 'تبریک', color: '__proto__' }, request), { status: 400 });
+  await assert.rejects(controller.send('gift', { name: 'نام', text: 'تبریک', font: '__proto__' }, request), { status: 400 });
   let mode = 'CARD';
   let contribution;
   const transaction = prisma.$transaction;
@@ -18,10 +19,11 @@ test('message writes enforce the style allowlist and discard the anonymous displ
     } }) },
     contribution: { create: async ({ data }) => { contribution = data; } },
   });
-  await controller.send('gift', { name: 'نام پنهان', anonymous: true, text: 'تبریک', color: 'teal' }, request);
+  await controller.send('gift', { name: 'نام پنهان', anonymous: true, text: 'تبریک', color: 'teal', font: 'nazanin' }, request);
   assert.equal(contribution.guestName, null);
   assert.equal(contribution.message.create.visibility, 'PRIVATE_TO_HOST');
   assert.equal(contribution.message.create.color, 'teal');
+  assert.equal(contribution.message.create.font, 'nazanin');
   await controller.send('gift', { name: 'امضا', kind: 'SIGNATURE', visibility: 'PUBLIC' }, request);
   assert.equal(contribution.message.create.isSignature, true);
   mode = 'BOARD';

@@ -160,7 +160,7 @@ The admin templates tab supports listing, draft creation, editing, publishing, a
 | GP-097 | Pending | Profile image upload and retrieval are not wired. |
 | GP-098 | Pending | Verified phone changes require SMS integration. |
 | GP-099 | Implemented | Password confirmation and OTP to the new email, with session revocation on success. |
-| GP-100 | Partial | The saved locale controls account settings, the main dashboard, notifications, and the calendar. Browser language also drives authentication, contribution checkout, participant gift suggestions and voting, and the recipient envelope, viewer controls, memory gallery and thank-you form. Celebration creation and management, editors, template galleries and administration still need translation. |
+| GP-100 | Partial | The saved locale controls account settings, the dashboard, notifications, the calendar, the creation wizard, the card and board editors, site administration, and the celebration management overview, messages, members, contributions, media, activity and analytics pages. The browser locale also drives authentication, the public card gallery, participant contributions and voting, and the recipient experience. Remaining work includes the organizer gift and voting pages, finance, invitations, sharing, participation settings, embedded controls, the appearance editor, and public message and signature pages. |
 | GP-101 | Verified complete | Queued email and registered-user invitations respect the saved account preference. In-app inbox entries remain available. |
 | GP-102, GP-103 | Implemented | Session controls and password-confirmed soft closure. |
 | GP-104 | Implemented | Authenticated user can view recent payments and plan purchases. |

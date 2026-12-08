@@ -1,5 +1,6 @@
 'use client';
 
+import { translator } from '../../../../account/language';
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
 import { cardStickers, defaultCardBackground, designAssets, stickerNames, MAX_CARD_LAYERS, MAX_CARD_PAGES, type CardDocument, type CardPage, type CardLayer } from '@gift/shared';
 import { CelebrationCard } from '../../../../celebrations/card';
@@ -15,7 +16,6 @@ export type CardSaveResult =
   | { status: 'conflict' }
   | { status: 'error'; message: string };
 
-const number = new Intl.NumberFormat('fa-IR');
 const historyLimit = 40;
 const autosaveDelay = 1000;
 
@@ -34,22 +34,32 @@ function historyReducer(state: History, action: HistoryAction): History {
   return next ? { past: [...state.past, state.present], present: next, future } : state;
 }
 
-function layerName(layer: CardLayer, index: number) {
-  if (layer.type === 'image') return `تصویر ${number.format(index + 1)}`;
-  if (layer.type === 'sticker') return `استیکر ${stickerNames[layer.sticker]}`;
-  return layer.text.trim().slice(0, 40) || `متن ${number.format(index + 1)}`;
+function layerName(layer: CardLayer, index: number, locale: string) {
+  const t = translator(locale);
+  const number = new Intl.NumberFormat(locale);
+  if (layer.type === 'image') return `${t("تصویر", "Image")} ${number.format(index + 1)}`;
+  if (layer.type === 'sticker') return `${t("استیکر", "Sticker")} ${stickerLabel(layer.sticker, locale)}`;
+  return layer.text.trim().slice(0, 40) || `${t("متن", "Text")} ${number.format(index + 1)}`;
+}
+
+function stickerLabel(sticker: keyof typeof stickerNames, locale: string) {
+  const id = sticker[0].toUpperCase() + sticker.slice(1);
+  return translator(locale)(stickerNames[sticker], id);
 }
 
 function assetIds(document: CardDocument) {
   return new Set(document.pages.flatMap(page => page.layers.flatMap(layer => layer.type === 'image' ? [layer.assetId] : [])));
 }
 
-export function CardEditor({ initial, celebration, readOnly, saveAction }: {
+export function CardEditor({ initial, celebration, readOnly, saveAction, locale }: {
   initial: { document: CardDocument; version: number };
   celebration: Celebration;
   readOnly: boolean;
+  locale: string;
   saveAction: (document: CardDocument, version: number) => Promise<CardSaveResult>;
 }) {
+  const t = translator(locale);
+  const number = new Intl.NumberFormat(locale);
   const [history, dispatch] = useReducer(historyReducer, { past: [], present: initial.document, future: [] });
   const document = history.present;
   const [savedDocument, setSavedDocument] = useState(initial.document);
@@ -131,7 +141,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
         setVersion(response.version);
       }
     } catch {
-      setResult({ status: 'error', message: 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.' });
+      setResult({ status: 'error', message: t("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.", "Could not connect to the server. Try again.") });
     } finally {
       lock.current = false;
       setSaving(false);
@@ -166,8 +176,8 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
   }}>
     <section className="card-studio-stage" aria-labelledby="card-studio-stage-title">
       <div className="card-studio-stage-head">
-        <h2 id="card-studio-stage-title">بوم کارت</h2>
-        <p>صفحهٔ {number.format(pageIndex + 1)} از {number.format(document.pages.length)}</p>
+        <h2 id="card-studio-stage-title"> {t("بوم کارت", "Card canvas")} </h2>
+        <p>{t("صفحهٔ", "Page")} {number.format(pageIndex + 1)} {t("از", "of")} {number.format(document.pages.length)}</p>
       </div>
       <div className="card-studio-canvas" style={{ backgroundColor: page.background ?? defaultCardBackground }}>
         {pageIndex === 0 && page.background === null && <div className="card-studio-legacy">
@@ -175,87 +185,87 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
             description={celebration.description} beneficiary={celebration.beneficiary?.displayName} appearance={celebration.appearance} />
         </div>}
         {page.layers.map((item, index) => <button key={item.id} type="button" className="card-studio-layer"
-          aria-label={`انتخاب ${layerName(item, index)}`} aria-pressed={item.id === layer?.id}
+          aria-label={`${t("انتخاب", "Select")} ${layerName(item, index, locale)}`} aria-pressed={item.id === layer?.id}
           onClick={() => setLayerId(item.id)} disabled={uploading}
           style={cardLayerStyle(item)}>{item.type === 'image' ? <img className="card-studio-image" src={imageUrl(item.assetId)} alt="" referrerPolicy="no-referrer" />
-            : <span dir="auto">{item.type === 'text' ? item.text || 'متن خالی' : cardStickers[item.sticker]}</span>}</button>)}
+            : <span dir="auto">{item.type === 'text' ? item.text || t("متن خالی", "Empty text") : cardStickers[item.sticker]}</span>}</button>)}
       </div>
-      <div className="card-studio-pages" role="group" aria-label="صفحه‌های کارت">
+      <div className="card-studio-pages" role="group" aria-label={t("صفحه‌های کارت", "Card pages")}>
         {document.pages.map((item, index) => <Button key={item.id} type="button" variant="secondary"
           aria-pressed={item.id === page.id} disabled={uploading} onClick={() => {
             setPageId(item.id);
             setLayerId(item.layers[0]?.id ?? '');
-          }}>صفحهٔ {number.format(index + 1)}</Button>)}
+          }}>{t("صفحهٔ", "Page")} {number.format(index + 1)}</Button>)}
         <Button type="button" variant="secondary" disabled={disabled || document.pages.length >= MAX_CARD_PAGES}
-          onClick={addPage}>افزودن صفحه</Button>
+          onClick={addPage}> {t("افزودن صفحه", "Add page")} </Button>
       </div>
     </section>
 
-    <section className="card-studio-inspector" aria-label="تنظیمات کارت" aria-busy={saving}>
+    <section className="card-studio-inspector" aria-label={t("تنظیمات کارت", "Card settings")} aria-busy={saving}>
       <fieldset disabled={disabled}>
-        <legend>پس‌زمینه</legend>
+        <legend> {t("پس‌زمینه", "Background")} </legend>
         <div className="card-studio-background">
-          <TextInput label="رنگ پس‌زمینه" type="color" value={page.background ?? defaultCardBackground}
+          <TextInput label={t("رنگ پس‌زمینه", "Background color")} type="color" value={page.background ?? defaultCardBackground}
             onChange={event => changePage(current => ({ ...current, background: event.target.value }))} />
           {designAssets.background.map(preset => <Button key={preset.id} type="button" variant="secondary"
             onClick={() => changePage(current => ({ ...current, background: preset.color }))}>{preset.label}</Button>)}
           {page.background !== null && <Button type="button" variant="secondary"
-            onClick={() => changePage(current => ({ ...current, background: null }))}>بازنشانی رنگ</Button>}
+            onClick={() => changePage(current => ({ ...current, background: null }))}> {t("بازنشانی رنگ", "Reset color")} </Button>}
         </div>
       </fieldset>
       <fieldset disabled={disabled}>
-        <legend>لایه‌های کارت</legend>
+        <legend> {t("لایه‌های کارت", "Card layers")} </legend>
         <Button type="button" variant="secondary" disabled={full} onClick={() => addLayer({
-          id: crypto.randomUUID(), type: 'text', text: 'متن تازه', x: 50, y: 30, color: '#173c32', font: 'sans', size: 32,
-        })}>افزودن متن</Button>
-        <div className="card-studio-pages" role="group" aria-label="استیکرهای کارت">
+          id: crypto.randomUUID(), type: 'text', text: t("متن تازه", "New text"), x: 50, y: 30, color: '#173c32', font: 'sans', size: 32,
+        })}> {t("افزودن متن", "Add text")} </Button>
+        <div className="card-studio-pages" role="group" aria-label={t("استیکرهای کارت", "Card stickers")}>
           {(Object.keys(cardStickers) as (keyof typeof cardStickers)[]).map(sticker => <Button key={sticker}
-            type="button" variant="secondary" disabled={full} aria-label={`افزودن استیکر ${stickerNames[sticker]}`}
+            type="button" variant="secondary" disabled={full} aria-label={`${t("افزودن استیکر", "Add sticker")} ${stickerLabel(sticker, locale)}`}
             onClick={() => addLayer({ id: crypto.randomUUID(), type: 'sticker', sticker, size: 44, x: 50, y: 50 })}>
-            {cardStickers[sticker]} {stickerNames[sticker]}
+            {cardStickers[sticker]} {stickerLabel(sticker, locale)}
           </Button>)}
         </div>
-        {!layer && <p>یک لایه اضافه یا انتخاب کنید.</p>}
-        {page.layers.length > 0 && <Dropdown label="انتخاب لایه" value={layer?.id ?? ''} onChange={event => setLayerId(event.target.value)}>
-          <option value="" disabled>انتخاب کنید</option>
-          {page.layers.map((item, index) => <option key={item.id} value={item.id}>{layerName(item, index)}</option>)}
+        {!layer && <p> {t("یک لایه اضافه یا انتخاب کنید.", "Add or select a layer.")} </p>}
+        {page.layers.length > 0 && <Dropdown label={t("انتخاب لایه", "Select a layer")} value={layer?.id ?? ''} onChange={event => setLayerId(event.target.value)}>
+          <option value="" disabled> {t("انتخاب کنید", "Choose a layer")} </option>
+          {page.layers.map((item, index) => <option key={item.id} value={item.id}>{layerName(item, index, locale)}</option>)}
         </Dropdown>}
         {layer && <>
           <div className="card-studio-pages">
-            <Button type="button" variant="secondary" disabled={layerIndex === page.layers.length - 1} onClick={() => moveLayer(1)}>یک لایه جلو</Button>
-            <Button type="button" variant="secondary" disabled={layerIndex === 0} onClick={() => moveLayer(-1)}>یک لایه عقب</Button>
+            <Button type="button" variant="secondary" disabled={layerIndex === page.layers.length - 1} onClick={() => moveLayer(1)}> {t("یک لایه جلو", "Bring forward")} </Button>
+            <Button type="button" variant="secondary" disabled={layerIndex === 0} onClick={() => moveLayer(-1)}> {t("یک لایه عقب", "Send backward")} </Button>
             <Button type="button" variant="secondary" onClick={() => {
               changePage(current => ({ ...current, layers: current.layers.filter(item => item.id !== layer.id) }));
               setLayerId(page.layers.filter(item => item.id !== layer.id).at(-1)?.id ?? '');
-            }}>برداشتن لایه</Button>
+            }}> {t("برداشتن لایه", "Remove layer")} </Button>
           </div>
           {layer.type === 'text' && <>
-          <div className="card-studio-field"><label htmlFor={`${fieldId}-text`}>متن کارت</label>
+          <div className="card-studio-field"><label htmlFor={`${fieldId}-text`}> {t("متن کارت", "Card text")} </label>
             <textarea id={`${fieldId}-text`} dir="auto" rows={3} maxLength={500} value={layer.text}
               onChange={event => { const text = event.target.value; changeLayer(item => item.type === 'text' ? { ...item, text } : item); }} />
           </div>
           <div className="card-studio-fields">
-            <Dropdown label="قلم متن" value={layer.font}
-              onChange={event => { const font = event.target.value === 'serif' ? 'serif' : 'sans'; changeLayer(item => item.type === 'text' ? { ...item, font } : item); }}>
-              {designAssets.font.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
+            <Dropdown label={t("قلم متن", "Font")} value={layer.font}
+              onChange={event => { const font = designAssets.font.find(option => option.id === event.target.value)?.id ?? "sans"; changeLayer(item => item.type === 'text' ? { ...item, font } : item); }}>
+              {designAssets.font.map(font => <option key={font.id} value={font.id}>{t(font.label, font.englishLabel)}</option>)}
             </Dropdown>
-            <TextInput label="رنگ متن" type="color" value={layer.color} onChange={event => {
+            <TextInput label={t("رنگ متن", "Text color")} type="color" value={layer.color} onChange={event => {
               const color = event.target.value; changeLayer(item => item.type === 'text' ? { ...item, color } : item);
             }} />
           </div>
           </>}
           <div className="card-studio-fields">
-            <div className="card-studio-field"><span><label htmlFor={`${fieldId}-size`}>{layer.type === 'text' ? 'اندازهٔ متن' : layer.type === 'sticker' ? 'اندازهٔ استیکر' : 'عرض تصویر'}</label> <output aria-hidden="true">{number.format(layer.type === 'image' ? layer.width : layer.size)}</output></span>
+            <div className="card-studio-field"><span><label htmlFor={`${fieldId}-size`}>{layer.type === 'text' ? t("اندازهٔ متن", "Text size") : layer.type === 'sticker' ? t("اندازهٔ استیکر", "Sticker size") : t("عرض تصویر", "Image width")}</label> <output aria-hidden="true">{number.format(layer.type === 'image' ? layer.width : layer.size)}</output></span>
               <input id={`${fieldId}-size`} type="range" min={10} max={layer.type === 'image' ? 100 : 96} value={layer.type === 'image' ? layer.width : layer.size} onChange={event => {
                 const value = event.target.valueAsNumber; changeLayer(item => item.type === 'image' ? { ...item, width: value } : { ...item, size: value });
               }} />
             </div>
-            <div className="card-studio-field"><span><label htmlFor={`${fieldId}-x`}>موقعیت افقی</label> <output aria-hidden="true">{number.format(layer.x)}٪</output></span>
+            <div className="card-studio-field"><span><label htmlFor={`${fieldId}-x`}> {t("موقعیت افقی", "Horizontal position")} </label> <output aria-hidden="true">{number.format(layer.x)}{t("٪", "%")}</output></span>
               <input id={`${fieldId}-x`} dir="ltr" type="range" min={0} max={100} value={layer.x} onChange={event => {
                 const x = event.target.valueAsNumber; changeLayer(item => ({ ...item, x }));
               }} />
             </div>
-            <div className="card-studio-field"><span><label htmlFor={`${fieldId}-y`}>موقعیت عمودی</label> <output aria-hidden="true">{number.format(layer.y)}٪</output></span>
+            <div className="card-studio-field"><span><label htmlFor={`${fieldId}-y`}> {t("موقعیت عمودی", "Vertical position")} </label> <output aria-hidden="true">{number.format(layer.y)}{t("٪", "%")}</output></span>
               <input id={`${fieldId}-y`} dir="ltr" type="range" min={0} max={100} value={layer.y} onChange={event => {
                 const y = event.target.valueAsNumber; changeLayer(item => ({ ...item, y }));
               }} />
@@ -264,32 +274,32 @@ export function CardEditor({ initial, celebration, readOnly, saveAction }: {
         </>}
       </fieldset>
       {!readOnly && (!full || uploading) && <details>
-        <summary>افزودن تصویر به کارت</summary>
+        <summary> {t("افزودن تصویر به کارت", "Add an image to the card")} </summary>
         <fieldset disabled={saving}><MediaUpload key={page.id} onBusyChange={setUploading} onUploaded={assetId => addLayer({
           id: crypto.randomUUID(), type: 'image', assetId, width: 40, x: 50, y: 50,
         })} /></fieldset>
       </details>}
       <div className="card-studio-save">
-        <div className="card-studio-pages" role="group" aria-label="تاریخچهٔ تغییرات">
-          <Button type="button" variant="secondary" disabled={disabled || !history.past.length} onClick={() => travel('undo')}>واگرد</Button>
-          <Button type="button" variant="secondary" disabled={disabled || !history.future.length} onClick={() => travel('redo')}>بازانجام</Button>
+        <div className="card-studio-pages" role="group" aria-label={t("تاریخچهٔ تغییرات", "Edit history")}>
+          <Button type="button" variant="secondary" disabled={disabled || !history.past.length} onClick={() => travel('undo')}> {t("واگرد", "Undo")} </Button>
+          <Button type="button" variant="secondary" disabled={disabled || !history.future.length} onClick={() => travel('redo')}> {t("بازانجام", "Redo")} </Button>
         </div>
-        {readOnly && <p role="status">این جشن بسته شده و کارت آن فقط قابل مشاهده است.</p>}
+        {readOnly && <p role="status"> {t("این جشن بسته شده و کارت آن فقط قابل مشاهده است.", "This celebration is closed and the card is read-only.")} </p>}
         {!readOnly && (!result || result.status === 'saved') && <p role="status">
-          {saving ? 'در حال ذخیره…' : dirty ? 'در انتظار ذخیرهٔ خودکار…' : result?.status === 'saved' ? 'کارت ذخیره شد.' : 'تغییر ذخیره‌نشده‌ای وجود ندارد.'}
+          {saving ? t("در حال ذخیره…", "Saving…") : dirty ? t("در انتظار ذخیرهٔ خودکار…", "Waiting to autosave…") : result?.status === 'saved' ? t("کارت ذخیره شد.", "Card saved.") : t("تغییر ذخیره‌نشده‌ای وجود ندارد.", "No unsaved changes.")}
         </p>}
         {result?.status === 'error' && <p className="card-studio-alert" role="alert">{result.message}</p>}
         {result?.status === 'conflict' && <div className="card-studio-alert">
-          <p role="alert">نسخهٔ کارت تغییر کرده است. تغییرات این تب هنوز باقی است. برای ادامه، متن تغییرکرده را کپی کنید و نسخهٔ ذخیره‌شده را بارگیری کنید.</p>
+          <p role="alert"> {t("نسخهٔ کارت تغییر کرده است. تغییرات این تب هنوز باقی است. برای ادامه، متن تغییرکرده را کپی کنید و نسخهٔ ذخیره‌شده را بارگیری کنید.", "A newer version of the card is available. Copy your edited text before loading the saved version.")} </p>
           <Button type="button" variant="secondary" onClick={() => {
-            if (window.confirm('با بارگیری نسخهٔ ذخیره‌شده، تغییرات این تب کنار گذاشته می‌شوند. ادامه می‌دهید؟')) {
+            if (window.confirm(t("با بارگیری نسخهٔ ذخیره‌شده، تغییرات این تب کنار گذاشته می‌شوند. ادامه می‌دهید؟", "Loading the saved version discards your edits in this tab. Continue?"))) {
               allowUnload.current = true;
               window.location.reload();
             }
-          }}>بارگیری نسخهٔ ذخیره‌شده</Button>
+          }}> {t("بارگیری نسخهٔ ذخیره‌شده", "Load saved version")} </Button>
         </div>}
         <Button type="button" disabled={disabled || saving || !dirty || result?.status === 'conflict'} onClick={save}>
-          {saving ? 'در حال ذخیره…' : 'ذخیرهٔ کارت'}
+          {saving ? t("در حال ذخیره…", "Saving…") : t("ذخیرهٔ کارت", "Save card")}
         </Button>
       </div>
     </section>

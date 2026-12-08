@@ -1,10 +1,10 @@
+import { translator } from '../account/language';
 import { occasionLabels } from '../components';
 import { selectedCardTheme } from '../template-selection';
 import { creationOptionsSchema, defaultOptions, type CreationOptions } from '@gift/shared';
 
 const validOptions = creationOptionsSchema.is;
 
-export const wizardSteps = ['طراحی کارت', 'تنظیمات', 'مرور و ذخیره'] as const;
 export const wizardVisibilityLabels = {
   PRIVATE: 'خصوصی، فقط در داشبورد',
   UNLISTED: 'فقط با پیوند جشن',
@@ -48,13 +48,14 @@ export function isWizardDraft(value: unknown): value is WizardDraft {
   );
 }
 
-export function draftStepError(draft: WizardDraft, step: WizardDraft['step']) {
-  if (step === 1 && draft.options !== undefined && !validOptions(draft.options)) return 'تنظیمات و مبلغ هدف را بررسی کنید.';
+export function draftStepError(draft: WizardDraft, step: WizardDraft['step'], locale = 'fa-IR') {
+  const t = translator(locale);
+  if (step === 1 && draft.options !== undefined && !validOptions(draft.options)) return t("تنظیمات و مبلغ هدف را بررسی کنید.", "Check your settings and contribution goal.");
   if (step === 0) {
-    if (!draft.title.trim()) return 'عنوان کارت را وارد کنید.';
-    if (!Object.hasOwn(occasionLabels, draft.occasion)) return 'یک مناسبت انتخاب کنید.';
+    if (!draft.title.trim()) return t("عنوان کارت را وارد کنید.", "Enter a card title.");
+    if (!Object.hasOwn(occasionLabels, draft.occasion)) return t("یک مناسبت انتخاب کنید.", "Choose an occasion.");
   }
   if (step === 1 && !Object.hasOwn(wizardVisibilityLabels, draft.visibility)) {
-    return 'سطح دسترسی کارت را انتخاب کنید.';
+    return t("سطح دسترسی کارت را انتخاب کنید.", "Choose who can see the card.");
   }
 }

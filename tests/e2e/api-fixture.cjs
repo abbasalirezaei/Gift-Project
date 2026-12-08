@@ -230,7 +230,7 @@ createServer(async (request, response) => {
     for await (const chunk of request) raw += chunk;
     const body = JSON.parse(raw);
     const valid = body.visibility === 'PRIVATE_TO_HOST' && typeof body.requestId === 'string' &&
-      ((body.kind === 'MESSAGE' && body.anonymous && body.name === null && body.color === 'teal' && body.text.includes('🎉')) ||
+      ((body.kind === 'MESSAGE' && body.anonymous && body.name === null && body.color === 'teal' && body.font === 'nazanin' && body.text.includes('🎉')) ||
        (body.kind === 'SIGNATURE' && body.name === 'مریم' && !body.anonymous));
     return valid ? send(201, { ok: true }) : send(400, {});
   }

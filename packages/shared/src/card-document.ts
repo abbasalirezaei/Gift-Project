@@ -1,7 +1,4 @@
-export const cardFonts = {
-  sans: 'Tahoma, Arial, sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
-} as const;
+import type { cardFonts } from './design-assets';
 
 export const defaultCardBackground = '#fffaf1';
 

@@ -1,13 +1,16 @@
+import { translator } from '../../../../account/language';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { giftApi } from '../../../../data';
 import { mediaImageUrl } from '../../../../media/urls';
 import { sessionHeaders } from '../../../../session';
-import { ManagementPage, managementRead } from '../management-page';
+import { ManagementPage, managementRead, managementLocale } from '../management-page';
 
 export default async function ManageMedia({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ cursor?: string; result?: string }>;
 }) {
+  const locale = await managementLocale();
+  const t = translator(locale);
   const { slug } = await params;
   const { cursor, result } = await searchParams;
   const encoded = encodeURIComponent(slug);
@@ -24,22 +27,22 @@ export default async function ManageMedia({ params, searchParams }: {
     }).catch(() => null);
     redirect(`${path}?result=${response?.ok ? 'saved' : 'error'}`);
   }
-  return <ManagementPage slug={slug} title="مدیریت رسانه‌های جشن">
-    {result === 'saved' && <p role="status">تصویر از جشن برداشته شد.</p>}
-    {result === 'error' && <p role="alert">برداشتن تصویر انجام نشد.</p>}
-    {!page && <p role="alert">بارگیری رسانه‌ها انجام نشد.</p>}
-    {page?.items.length === 0 && <p>تصویری به جشن پیوست نشده است.</p>}
+  return <ManagementPage locale={locale} slug={slug} title={t("مدیریت رسانه‌های جشن", "Manage celebration media")}>
+    {result === 'saved' && <p role="status"> {t("تصویر از جشن برداشته شد.", "Image detached from the celebration.")} </p>}
+    {result === 'error' && <p role="alert"> {t("برداشتن تصویر انجام نشد.", "Could not detach the image.")} </p>}
+    {!page && <p role="alert"> {t("بارگیری رسانه‌ها انجام نشد.", "Could not load media.")} </p>}
+    {page?.items.length === 0 && <p> {t("تصویری به جشن پیوست نشده است.", "There are no images attached to this celebration.")} </p>}
     <div className="manage-content">{page?.items.map(asset => <article className="manage-section" key={asset.id}>
-      <img src={mediaImageUrl(asset.id, slug)} alt="تصویر پیوست‌شده به جشن" loading="lazy"
+      <img src={mediaImageUrl(asset.id, slug)} alt={t("تصویر پیوست‌شده به جشن", "Image attached to the celebration")} loading="lazy"
         style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />
-      {page.status !== 'CLOSED' && <details><summary>برداشتن تصویر از جشن</summary>
+      {page.status !== 'CLOSED' && <details><summary> {t("برداشتن تصویر از جشن", "Detach image from the celebration")} </summary>
         <form action={detach.bind(null, asset.id)}>
-          <label><input type="checkbox" name="confirmed" required /> برداشتن از جلد و پیام‌های این جشن را تأیید می‌کنم</label>
-          <button className="button">برداشتن تصویر</button>
+          <label><input type="checkbox" name="confirmed" required /> {t("برداشتن از جلد و پیام‌های این جشن را تأیید می‌کنم", "I confirm removal from the cover and messages for this celebration")} </label>
+          <button className="button"> {t("برداشتن تصویر", "Detach image")} </button>
         </form>
       </details>}
     </article>)}</div>
-    {cursor && <Link href={path}>ابتدای فهرست</Link>}
-    {page?.nextCursor && <Link href={`${path}?cursor=${encodeURIComponent(page.nextCursor)}`}>صفحهٔ بعد</Link>}
+    {cursor && <Link href={path}> {t("ابتدای فهرست", "First page")} </Link>}
+    {page?.nextCursor && <Link href={`${path}?cursor=${encodeURIComponent(page.nextCursor)}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
   </ManagementPage>;
 }

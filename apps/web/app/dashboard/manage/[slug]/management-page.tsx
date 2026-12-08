@@ -1,3 +1,5 @@
+import { translator } from '../../../account/language';
+import { browserLanguage, interfaceLanguage } from '../../../interface-language';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -15,14 +17,26 @@ export async function managementRead<T>(slug: string, suffix: string): Promise<T
   return response?.ok ? response.json() as Promise<T> : null;
 }
 
-export function ManagementPage({ slug, title, children }: { slug: string; title: string; children: ReactNode }) {
-  return <main className="manage-panel" dir="rtl">
-    <nav className="manage-links" aria-label="ناوبری مدیریت">
-      <Link href={`/dashboard/manage/${encodeURIComponent(slug)}`}>بازگشت به مدیریت جشن</Link>
+export async function managementLocale() {
+  const headers = await sessionHeaders();
+  return headers ? interfaceLanguage(headers) : browserLanguage();
+}
+
+export function managementDate(locale: string) {
+  return new Intl.DateTimeFormat(locale === 'fa-IR' ? 'fa-IR-u-ca-persian' : locale, {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran',
+  });
+}
+
+export function ManagementPage({ slug, title, children, locale = 'fa-IR' }: { slug: string; title: string; children: ReactNode; locale?: string }) {
+  const t = translator(locale);
+  return <main className="manage-panel" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
+    <nav className="manage-links" aria-label={t("ناوبری مدیریت", "Management navigation")}>
+      <Link href={`/dashboard/manage/${encodeURIComponent(slug)}`}>{t("بازگشت به مدیریت جشن", "Back to celebration management")}</Link>
     </nav>
     <h1>{title}</h1>
     {children}
   </main>;
 }
 
-export const localDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+export const localDate = managementDate('fa-IR');

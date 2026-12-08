@@ -1,3 +1,5 @@
+import { translator } from '../../../account/language';
+import { browserLanguage, interfaceLanguage } from '../../../interface-language';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { giftApi, type Celebration } from '../../../data';
@@ -11,7 +13,11 @@ import { PanelPreview } from './panel-preview';
 import '../../dashboard.css';
 import './management-panel.css';
 
-export const metadata = { title: 'مدیریت جشن | هم‌هدیه', robots: { index: false } };
+export async function generateMetadata() {
+  const headers = await sessionHeaders();
+  const t = translator(headers ? await interfaceLanguage(headers) : await browserLanguage());
+  return { title: t('مدیریت جشن | هم‌هدیه', 'Manage celebration | Hamhediyeh'), robots: { index: false } };
+}
 
 type ManagedCelebration = Celebration & {
   managementRole: 'OWNER' | 'CO_ADMIN';
@@ -26,15 +32,6 @@ type ManagedCelebration = Celebration & {
   recipientPreview: Pick<Celebration, 'messagePage' | 'gifts'>;
 };
 type Purchase = { plan: { name: string }; amount: string; currency: string; status: string; testCheckout: boolean };
-const visibilityText = { PUBLIC: 'عمومی', UNLISTED: 'فقط با پیوند', PRIVATE: 'خصوصی' };
-const statusText: Record<string, string> = { DRAFT: 'پیش‌نویس', ACTIVE: 'منتشرشده', PAUSED: 'متوقف‌شده', CLOSED: 'بسته‌شده', ARCHIVED: 'بایگانی‌شده' };
-const date = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
-const quantity = new Intl.NumberFormat('fa-IR');
-
-function LocalDate({ value }: { value?: string | null }) {
-  return value ? <time dateTime={value}>{date.format(new Date(value))}</time> : 'تنظیم نشده';
-}
-
 export default async function ManageCard({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ result?: string; messagePage?: string }>;
 }) {
@@ -42,12 +39,19 @@ export default async function ManageCard({ params, searchParams }: {
   const encoded = encodeURIComponent(slug);
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
+  const locale = await interfaceLanguage(headers);
+  const t = translator(locale);
+  const visibilityText = { PUBLIC: t("عمومی", "Public"), UNLISTED: t("فقط با پیوند", "Anyone with the link"), PRIVATE: t("خصوصی", "Private") };
+  const statusText: Record<string, string> = { DRAFT: t("پیش‌نویس", "Draft"), ACTIVE: t("منتشرشده", "Published"), PAUSED: t("متوقف‌شده", "Paused"), CLOSED: t("بسته‌شده", "Closed"), ARCHIVED: t("بایگانی‌شده", "Archived") };
+  const quantity = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale === 'fa-IR' ? 'fa-IR-u-ca-persian' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+  const localDate = (value?: string | null) => value ? <time dateTime={value}>{date.format(new Date(value))}</time> : t('تنظیم نشده', 'Not set');
   const detailEndpoint = `owner/celebrations/${encoded}`;
   const endpoint = `${detailEndpoint}/checkout`;
   const response = await giftApi(detailEndpoint, { headers }).catch(() => null);
   if (response?.status === 401) redirect('/login');
   if (response?.status === 404) notFound();
-  if (!response?.ok) return <main><p role="alert">دریافت اطلاعات جشن ممکن نشد.</p><Link href="/dashboard">داشبورد</Link></main>;
+  if (!response?.ok) return <main><p role="alert"> {t("دریافت اطلاعات جشن ممکن نشد.", "Could not load celebration details.")} </p><Link href="/dashboard"> {t("داشبورد", "Dashboard")} </Link></main>;
   const record: ManagedCelebration = await response.json();
   const { managementRole, status, visibility, contributionCount, messageCount, recipientPreview, ...host } = record;
   const owner = managementRole === 'OWNER';
@@ -80,87 +84,87 @@ export default async function ManageCard({ params, searchParams }: {
   const query = await searchParams;
 
   return (
-    <main className="manage-panel" dir="rtl">
+    <main className="manage-panel" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
       <header className="manage-header manage-screen">
-        <Link className="text-link" href="/dashboard">همهٔ جشن‌های من</Link>
+        <Link className="text-link" href="/dashboard"> {t("همهٔ جشن‌های من", "All my celebrations")} </Link>
         <div><h1 dir="auto">{host.appearance?.title || host.title}</h1>
-          <p>{statusText[displayStatus] ?? displayStatus} · {visibilityText[visibility]} · {owner ? 'میزبان' : 'هم‌مدیر'}</p>
+          <p>{statusText[displayStatus] ?? displayStatus} · {visibilityText[visibility]} · {owner ? t("میزبان", "Host") : t("هم‌مدیر", "Co-admin")}</p>
         </div>
       </header>
       <div className="manage-layout">
         <aside className="manage-sidebar manage-screen">
-          <nav aria-label="بخش‌های مدیریت جشن">
-            <a href="#overview">نمای کلی</a>
-            <a href="#preview">پیش‌نمایش</a>
-            <a href="#design">طرح و جلد</a>
-            <a href="#recipient">گیرنده</a>
-            <a href="#messages">پیام‌ها و دریافت نسخه</a>
-            {(!closed || (owner && !record.archivedAt)) && <a href="#controls">تنظیمات جشن</a>}
-            {owner && <a href="#team">تیم مدیریت</a>}
-            {owner && <a href="#plan">وضعیت پلن</a>}
+          <nav aria-label={t("بخش‌های مدیریت جشن", "Celebration management sections")}>
+            <a href="#overview"> {t("نمای کلی", "Overview")} </a>
+            <a href="#preview"> {t("پیش‌نمایش", "Preview")} </a>
+            <a href="#design"> {t("طرح و جلد", "Design and cover")} </a>
+            <a href="#recipient"> {t("گیرنده", "Recipient")} </a>
+            <a href="#messages"> {t("پیام‌ها و دریافت نسخه", "Messages and downloads")} </a>
+            {(!closed || (owner && !record.archivedAt)) && <a href="#controls"> {t("تنظیمات جشن", "Celebration settings")} </a>}
+            {owner && <a href="#team"> {t("تیم مدیریت", "Management team")} </a>}
+            {owner && <a href="#plan"> {t("وضعیت پلن", "Plan status")} </a>}
           </nav>
         </aside>
         <div className="manage-content">
           <section className="manage-section manage-screen" id="overview" aria-labelledby="manage-overview-title">
-            <h2 id="manage-overview-title">نمای کلی</h2>
+            <h2 id="manage-overview-title"> {t("نمای کلی", "Overview")} </h2>
             <dl className="manage-stats">
-              <div><dt>پیام قابل مشاهده برای میزبان</dt><dd>{quantity.format(messageCount)}</dd></div>
-              <div><dt>مشارکت تأییدشده</dt><dd>{quantity.format(contributionCount)}</dd></div>
-              <div><dt>ایجاد جشن</dt><dd><LocalDate value={record.createdAt} /></dd></div>
-              <div><dt>آخرین تغییر جشن</dt><dd><LocalDate value={record.updatedAt} /></dd></div>
-              <div><dt>پایان خودکار</dt><dd><LocalDate value={record.expiresAt} /></dd></div>
-              {record.archivedAt && <div><dt>زمان بایگانی</dt><dd><LocalDate value={record.archivedAt} /></dd></div>}
+              <div><dt> {t("پیام قابل مشاهده برای میزبان", "Messages visible to the host")} </dt><dd>{quantity.format(messageCount)}</dd></div>
+              <div><dt> {t("مشارکت تأییدشده", "Confirmed contributions")} </dt><dd>{quantity.format(contributionCount)}</dd></div>
+              <div><dt> {t("ایجاد جشن", "Created")} </dt><dd>{localDate(record.createdAt)}</dd></div>
+              <div><dt> {t("آخرین تغییر جشن", "Last updated")} </dt><dd>{localDate(record.updatedAt)}</dd></div>
+              <div><dt> {t("پایان خودکار", "Automatic close")} </dt><dd>{localDate(record.expiresAt)}</dd></div>
+              {record.archivedAt && <div><dt> {t("زمان بایگانی", "Archived on")} </dt><dd>{localDate(record.archivedAt)}</dd></div>}
             </dl>
-            <nav className="manage-links" aria-label="دسترسی سریع">
-              {!closed && <Link href={designHref}>ویرایش طرح</Link>}
-              {publicHref && <Link href={publicHref}>مشاهدهٔ صفحهٔ عمومی</Link>}
-              <Link href={`/dashboard/manage/${encoded}/messages`}>مدیریت پیام‌ها</Link>
-              <Link href={`/dashboard/manage/${encoded}/participants`}>اعضای جشن</Link>
-              <Link href={`/dashboard/manage/${encoded}/contributions`}>مشارکت‌ها</Link>
-              <Link href={`/dashboard/manage/${encoded}/finances`}>خلاصهٔ مالی</Link>
+            <nav className="manage-links" aria-label={t("دسترسی سریع", "Quick links")}>
+              {!closed && <Link href={designHref}> {t("ویرایش طرح", "Edit design")} </Link>}
+              {publicHref && <Link href={publicHref}> {t("مشاهدهٔ صفحهٔ عمومی", "View public page")} </Link>}
+              <Link href={`/dashboard/manage/${encoded}/messages`}> {t("مدیریت پیام‌ها", "Manage messages")} </Link>
+              <Link href={`/dashboard/manage/${encoded}/participants`}> {t("اعضای جشن", "Celebration members")} </Link>
+              <Link href={`/dashboard/manage/${encoded}/contributions`}> {t("مشارکت‌ها", "Contributions")} </Link>
+              <Link href={`/dashboard/manage/${encoded}/finances`}> {t("خلاصهٔ مالی", "Financial summary")} </Link>
               {!closed && <>
-                <Link href={`/dashboard/manage/${encoded}/gift`}>پیشنهادهای هدیه</Link>
-                <Link href={`/dashboard/manage/${encoded}/votes`}>رأی‌گیری</Link>
+                <Link href={`/dashboard/manage/${encoded}/gift`}> {t("پیشنهادهای هدیه", "Gift suggestions")} </Link>
+                <Link href={`/dashboard/manage/${encoded}/votes`}> {t("رأی‌گیری", "Voting")} </Link>
               </>}
-              <Link href={`/dashboard/manage/${encoded}/media`}>رسانه‌ها</Link>
-              {owner && <Link href={`/dashboard/manage/${encoded}/share`}>پیوندهای اشتراک</Link>}
-              <Link href={`/dashboard/manage/${encoded}/activity`}>فعالیت اخیر</Link>
-              <Link href={`/dashboard/manage/${encoded}/analytics`}>آمار جشن</Link>
-              {owner && <Link href={`/dashboard/manage/${encoded}/settings`}>تنظیمات مشارکت</Link>}
+              <Link href={`/dashboard/manage/${encoded}/media`}> {t("رسانه‌ها", "Media")} </Link>
+              {owner && <Link href={`/dashboard/manage/${encoded}/share`}> {t("پیوندهای اشتراک", "Share links")} </Link>}
+              <Link href={`/dashboard/manage/${encoded}/activity`}> {t("فعالیت اخیر", "Recent activity")} </Link>
+              <Link href={`/dashboard/manage/${encoded}/analytics`}> {t("آمار جشن", "Celebration analytics")} </Link>
+              {owner && <Link href={`/dashboard/manage/${encoded}/settings`}> {t("تنظیمات مشارکت", "Participation settings")} </Link>}
             </nav>
           </section>
           <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />
           <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">
-            <h2 id="manage-design-title">طرح و جلد</h2>
-            {!closed && <details><summary>بارگذاری تصویر جلد</summary><MediaAttachment slug={slug} /></details>}
+            <h2 id="manage-design-title"> {t("طرح و جلد", "Design and cover")} </h2>
+            {!closed && <details><summary> {t("بارگذاری تصویر جلد", "Upload cover image")} </summary><MediaAttachment slug={slug} /></details>}
             <div className="manage-links">
-              <Link href={`${designHref}#appearance-copy`}>متن روی طرح</Link>
-              <Link href={`${designHref}#appearance-background`}>پس‌زمینه</Link>
-              <Link href={`${designHref}#appearance-icon`}>نماد</Link>
+              <Link href={`${designHref}#appearance-copy`}> {t("متن روی طرح", "Design text")} </Link>
+              <Link href={`${designHref}#appearance-background`}> {t("پس‌زمینه", "Background")} </Link>
+              <Link href={`${designHref}#appearance-icon`}> {t("نماد", "Icon")} </Link>
             </div>
           </section>
           <section className="manage-section manage-screen" id="recipient" aria-labelledby="manage-recipient-title">
-            <h2 id="manage-recipient-title">گیرنده</h2>
-            <p>{recipientName ? <bdi>{recipientName}</bdi> : 'نام گیرنده وارد نشده است.'}</p>
+            <h2 id="manage-recipient-title"> {t("گیرنده", "Recipient")} </h2>
+            <p>{recipientName ? <bdi>{recipientName}</bdi> : t("نام گیرنده وارد نشده است.", "No recipient name has been entered.")}</p>
             <div className="manage-links">
-              <Link href={`${designHref}#appearance-copy`}>ویرایش نام روی طرح</Link>
-              {publicHref && <Link href={publicHref}>باز کردن صفحهٔ منتشرشده</Link>}
+              <Link href={`${designHref}#appearance-copy`}> {t("ویرایش نام روی طرح", "Edit the displayed recipient name")} </Link>
+              {publicHref && <Link href={publicHref}> {t("باز کردن صفحهٔ منتشرشده", "Open published page")} </Link>}
             </div>
           </section>
           {(!closed || (owner && !record.archivedAt)) && <div className="manage-screen" id="controls">
-            {query.result === 'lifecycle-error' && <p role="alert">تغییر وضعیت جشن انجام نشد.</p>}
+            {query.result === 'lifecycle-error' && <p role="alert"> {t("تغییر وضعیت جشن انجام نشد.", "Could not change the celebration status.")} </p>}
             <ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} status={status} owner={owner} archived={!!record.archivedAt} />
           </div>}
           {owner && <div className="manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
           {owner && <section className="manage-section manage-screen" id="plan" aria-labelledby="manage-plan-title">
-            <h2 id="manage-plan-title">وضعیت پلن</h2>
-            {checkoutData ? <p>{purchase ? `${purchase.plan.name} · ${formatCreationAmount(purchase.amount, purchase.currency)}` : 'کلاسیک · رایگان'}</p>
-              : <p role="status">وضعیت پلن در دسترس نیست.</p>}
-            {purchase && <p>{purchase.status === 'ACTIVE' ? 'فعال' : purchase.status === 'PENDING' ? 'در انتظار پرداخت' : 'غیرفعال'}</p>}
-            {query.result === 'error' && <p role="alert">پرداخت تأیید نشد. وضعیت پلن را بررسی کنید.</p>}
+            <h2 id="manage-plan-title"> {t("وضعیت پلن", "Plan status")} </h2>
+            {checkoutData ? <p>{purchase ? `${purchase.plan.name} · ${formatCreationAmount(purchase.amount, purchase.currency, locale)}` : t("کلاسیک · رایگان", "Classic · Free")}</p>
+              : <p role="status"> {t("وضعیت پلن در دسترس نیست.", "Plan status is unavailable.")} </p>}
+            {purchase && <p>{purchase.status === 'ACTIVE' ? t("فعال", "Active") : purchase.status === 'PENDING' ? t("در انتظار پرداخت", "Awaiting payment") : t("غیرفعال", "Inactive")}</p>}
+            {query.result === 'error' && <p role="alert"> {t("پرداخت تأیید نشد. وضعیت پلن را بررسی کنید.", "Could not confirm payment. Check your plan status.")} </p>}
             {purchase?.status === 'PENDING' && (purchase.testCheckout
-              ? <form action={settle}><button type="submit">تکمیل پرداخت آزمایشی</button></form>
-              : <p>پرداخت آنلاین فعلاً در دسترس نیست.</p>)}
+              ? <form action={settle}><button type="submit"> {t("تکمیل پرداخت آزمایشی", "Complete test payment")} </button></form>
+              : <p> {t("پرداخت آنلاین فعلاً در دسترس نیست.", "Online payment is temporarily unavailable.")} </p>)}
             {checkoutData && !purchase && !closed && <UpgradeOffer slug={slug} />}
           </section>}
         </div>

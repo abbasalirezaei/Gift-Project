@@ -1,21 +1,24 @@
 'use client';
 
+import { translator } from '../account/language';
+import { useInterfaceLanguage } from '../interface-language-context';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { cardThemes, CelebrationCard } from '../celebrations/card';
 import { ArrowIcon, occasionLabels } from '../components';
 import { saveWizardDraft } from './actions';
-import { draftStepError, isWizardDraft, newWizardDraft, wizardSteps, type WizardDraft } from './draft';
+import { draftStepError, isWizardDraft, newWizardDraft, type WizardDraft } from './draft';
 import './wizard.css';
 import { OptionsForm } from './options-form';
 import { formatCreationAmount, formatGiftAmount, type CreationQuote } from './quote';
 
-const visibilityOptions = [
-  ['PRIVATE', 'خصوصی', 'فقط از داشبورد خودتان قابل مشاهده است.'],
-  ['UNLISTED', 'فقط با پیوند', 'هرکس پیوند جشن را داشته باشد می‌تواند آن را باز کند.'],
-  ['PUBLIC', 'عمومی', 'پس از انتشار در فهرست جشن‌های عمومی دیده می‌شود.'],
+function visibilityChoices(t: ReturnType<typeof translator>) {
+  return [
+  ['PRIVATE', t("خصوصی", "Private"), t("فقط از داشبورد خودتان قابل مشاهده است.", "Visible only from your dashboard.")],
+  ['UNLISTED', t("فقط با پیوند", "Anyone with the link"), t("هرکس پیوند جشن را داشته باشد می‌تواند آن را باز کند.", "Anyone with the celebration link can open it.")],
+  ['PUBLIC', t("عمومی", "Public"), t("پس از انتشار در فهرست جشن‌های عمومی دیده می‌شود.", "Listed among public celebrations after publication.")],
 ] as const;
-const stepNumbers = ['۱', '۲', '۳'];
+}
 
 type Editor = {
   key: string;
@@ -27,6 +30,15 @@ type Editor = {
 export function CreationWizard({ accountId, initialTheme, initialMode, quotes }: {
   accountId: string; initialTheme?: string; initialMode?: WizardDraft['displayMode']; quotes: CreationQuote[];
 }) {
+  const locale = useInterfaceLanguage();
+  const t = translator(locale);
+  const visibilityOptions = visibilityChoices(t);
+  const wizardSteps = [t("طراحی کارت", "Card design"), t("تنظیمات", "Settings"), t("مرور و ذخیره", "Review and save")];
+  const number = new Intl.NumberFormat(locale);
+  const occasions = locale === "en-US" ? { BIRTHDAY: "Birthday", WEDDING: "Wedding", ANNIVERSARY: "Anniversary", GRADUATION: "Graduation", OTHER: "Other" } : occasionLabels;
+  const themes: Record<string, string> = locale === "en-US"
+    ? { HELLO_BABY: "Hello Baby", TAZHIB: "Coral Orbit", HAFT_RANG: "Paper Fold", GOL_MORGH: "Lilac Blossom" }
+    : Object.fromEntries(cardThemes);
   const router = useRouter();
   const key = `gift:creation-draft:v1:${accountId}`;
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -115,8 +127,8 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
     if (!draft || saving.current) return;
     setError('');
 
-    const designError = draftStepError(draft, 0);
-    const optionsError = draft.step > 0 ? draftStepError(draft, 1) : undefined;
+    const designError = draftStepError(draft, 0, locale);
+    const optionsError = draft.step > 0 ? draftStepError(draft, 1, locale) : undefined;
     if (designError || optionsError) {
       update('step', designError ? 0 : 1);
       setError(designError ?? optionsError ?? '');
@@ -142,21 +154,21 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
       setError(result.message);
       router.refresh();
     } catch {
-      setError('ذخیرهٔ پیش‌نویس تأیید نشد. دوباره تلاش کنید.');
+      setError(t("ذخیرهٔ پیش‌نویس تأیید نشد. دوباره تلاش کنید.", "Could not confirm the draft was saved. Try again."));
     }
     saving.current = false;
     setBusy(false);
   }
 
-  if (!draft) return <p className="wizard-loading" role="status">در حال آماده‌سازی فرم ساخت کارت…</p>;
+  if (!draft) return <p className="wizard-loading" role="status">{t("در حال آماده‌سازی فرم ساخت کارت…", "Preparing the creation form…")}</p>;
   const displayMode = draft.displayMode ?? 'CARD';
 
   return (
     <div className="creation-wizard">
-      <ol className="wizard-progress" aria-label="مراحل ساخت کارت">
+      <ol className="wizard-progress" aria-label={t("مراحل ساخت کارت", "Card creation steps")}>
         {wizardSteps.map((label, index) => (
           <li key={label} aria-current={index === draft.step ? 'step' : undefined}>
-            <span className="wizard-progress-number" aria-hidden="true">{stepNumbers[index]}</span>
+            <span className="wizard-progress-number" aria-hidden="true">{number.format(index + 1)}</span>
             {label}
           </li>
         ))}
@@ -167,34 +179,34 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
           {draft.step === 0 && (
             <div className="wizard-fields">
               <label>
-                عنوان کارت
+                {t("عنوان کارت", "Card title")}
                 <input dir="auto" required value={draft.title} onChange={(event) => update('title', event.target.value)} maxLength={120} />
               </label>
               <label>
-                نام گیرنده <span>(اختیاری)</span>
+                {t("نام گیرنده", "Recipient name")} <span>{t("(اختیاری)", "(optional)")}</span>
                 <input dir="auto" value={draft.beneficiaryName} onChange={(event) => update('beneficiaryName', event.target.value)} maxLength={100} />
               </label>
               <label>
-                مناسبت
+                {t("مناسبت", "Occasion")}
                 <select required value={draft.occasion} onChange={(event) => update('occasion', event.target.value)}>
-                  <option value="" disabled>انتخاب مناسبت</option>
-                  {Object.entries(occasionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  <option value="" disabled>{t("انتخاب مناسبت", "Choose an occasion")}</option>
+                  {Object.entries(occasions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
               <fieldset>
-                <legend>طرح کارت</legend>
+                <legend>{t("طرح کارت", "Card design")}</legend>
                 <div className="wizard-theme-options">
-                  {cardThemes.map(([value, label]) => (
+                  {cardThemes.map(([value]) => (
                     <label className="wizard-choice" key={value}>
                       <input type="radio" name="cardTheme" value={value} checked={draft.cardTheme === value}
                         onChange={() => update('cardTheme', value)} />
-                      {label}
+                      {themes[value]}
                     </label>
                   ))}
                 </div>
               </fieldset>
               <label>
-                توضیحات کارت <span>(اختیاری)</span>
+                {t("توضیحات کارت", "Card description")} <span>{t("(اختیاری)", "(optional)")}</span>
                 <textarea dir="auto" rows={3} value={draft.description} onChange={(event) => update('description', event.target.value)} maxLength={2000} />
               </label>
             </div>
@@ -202,7 +214,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
           {draft.step === 1 && (
             <>
             <fieldset className="wizard-visibility">
-              <legend>سطح دسترسی پس از انتشار</legend>
+              <legend>{t("سطح دسترسی پس از انتشار", "Visibility after publication")}</legend>
               {visibilityOptions.map(([value, label, description]) => (
                 <label className="wizard-choice" key={value}>
                   <input type="radio" name="visibility" value={value} checked={draft.visibility === value}
@@ -217,65 +229,65 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
           {draft.step === 2 && (
             <>
               <dl className="wizard-summary">
-                <div><dt>عنوان</dt><dd>{draft.title.trim()}</dd></div>
-                {draft.description.trim() && <div><dt>توضیحات</dt><dd dir="auto">{draft.description.trim()}</dd></div>}
-                {draft.beneficiaryName.trim() && <div><dt>گیرنده</dt><dd>{draft.beneficiaryName.trim()}</dd></div>}
-                <div><dt>مناسبت</dt><dd>{occasionLabels[draft.occasion]}</dd></div>
-                <div><dt>طرح</dt><dd>{cardThemes.find(([value]) => value === draft.cardTheme)?.[1]}</dd></div>
-                <div><dt>حالت نمایش</dt><dd>{displayMode === 'BOARD' ? 'برد پیام‌ها' : 'کارت'}</dd></div>
-                <div><dt>دسترسی پس از انتشار</dt><dd>{visibilityOptions.find(([value]) => value === draft.visibility)?.[1]}</dd></div>
-                <div><dt>پلن</dt><dd>{draft.options.plan === 'CLASSIC' ? 'کلاسیک' : 'پریمیوم'}</dd></div>
-                <div><dt>دریافت کمک مالی</dt><dd>{draft.options.financialEnabled ? 'فعال' : 'غیرفعال'}</dd></div>
+                <div><dt>{t("عنوان", "Title")}</dt><dd>{draft.title.trim()}</dd></div>
+                {draft.description.trim() && <div><dt>{t("توضیحات", "Description")}</dt><dd dir="auto">{draft.description.trim()}</dd></div>}
+                {draft.beneficiaryName.trim() && <div><dt>{t("گیرنده", "Recipient")}</dt><dd>{draft.beneficiaryName.trim()}</dd></div>}
+                <div><dt>{t("مناسبت", "Occasion")}</dt><dd>{occasions[draft.occasion]}</dd></div>
+                <div><dt>{t("طرح", "Design")}</dt><dd>{themes[draft.cardTheme]}</dd></div>
+                <div><dt>{t("حالت نمایش", "Display mode")}</dt><dd>{displayMode === 'BOARD' ? t("برد پیام‌ها", "Message board") : t("کارت", "Card")}</dd></div>
+                <div><dt>{t("دسترسی پس از انتشار", "Visibility after publication")}</dt><dd>{visibilityOptions.find(([value]) => value === draft.visibility)?.[1]}</dd></div>
+                <div><dt>{t("پلن", "Plan")}</dt><dd>{draft.options.plan === 'CLASSIC' ? t("کلاسیک", "Classic") : t("پریمیوم", "Premium")}</dd></div>
+                <div><dt>{t("دریافت کمک مالی", "Collect contributions")}</dt><dd>{draft.options.financialEnabled ? t("فعال", "Enabled") : t("غیرفعال", "Disabled")}</dd></div>
                 {draft.options.financialEnabled && <>
-                  <div><dt>مشارکت مالی مهمانان</dt><dd>{draft.options.guestContributionsEnabled ? 'فعال' : 'غیرفعال'}</dd></div>
-                  <div><dt>هدف مالی</dt><dd>{draft.options.goalAmount
-                    ? formatGiftAmount(draft.options.goalAmount, draft.options.currency)
-                    : `بدون هدف · ${draft.options.currency}`}</dd></div>
-                  <div><dt>نمایش کمک‌ها</dt><dd>{draft.options.showTotal ? 'مجموع قابل مشاهده' : 'مجموع پنهان'}، {draft.options.showAmounts ? 'مبلغ‌ها قابل مشاهده' : 'مبلغ‌ها پنهان'}</dd></div>
+                  <div><dt>{t("مشارکت مالی مهمانان", "Guest contributions")}</dt><dd>{draft.options.guestContributionsEnabled ? t("فعال", "Enabled") : t("غیرفعال", "Disabled")}</dd></div>
+                  <div><dt>{t("هدف مالی", "Contribution goal")}</dt><dd>{draft.options.goalAmount
+                    ? formatGiftAmount(draft.options.goalAmount, draft.options.currency, locale)
+                    : `${t("بدون هدف", "No goal")} · ${draft.options.currency}`}</dd></div>
+                  <div><dt>{t("نمایش کمک‌ها", "Contribution visibility")}</dt><dd>{draft.options.showTotal ? t("مجموع قابل مشاهده", "Total visible") : t("مجموع پنهان", "Total hidden")}{t("، ", ", ")}{draft.options.showAmounts ? t("مبلغ‌ها قابل مشاهده", "Amounts visible") : t("مبلغ‌ها پنهان", "Amounts hidden")}</dd></div>
                 </>}
-                <div><dt>مشارکت مهمانان</dt><dd>{draft.options.guestMessagesEnabled ? 'پیام مهمان فعال' : 'پیام مهمان غیرفعال'}، {draft.options.anonymousEnabled ? 'ارسال ناشناس مجاز' : 'ارسال ناشناس غیرفعال'}، {draft.options.privateMessagesEnabled ? 'پیام خصوصی مجاز' : 'پیام خصوصی غیرفعال'}</dd></div>
+                <div><dt>{t("مشارکت مهمانان", "Guest participation")}</dt><dd>{draft.options.guestMessagesEnabled ? t("پیام مهمان فعال", "Guest messages enabled") : t("پیام مهمان غیرفعال", "Guest messages disabled")}{t("، ", ", ")}{draft.options.anonymousEnabled ? t("ارسال ناشناس مجاز", "Anonymous posts allowed") : t("ارسال ناشناس غیرفعال", "Anonymous posts disabled")}{t("، ", ", ")}{draft.options.privateMessagesEnabled ? t("پیام خصوصی مجاز", "Private messages allowed") : t("پیام خصوصی غیرفعال", "Private messages disabled")}</dd></div>
               </dl>
-              <section className="wizard-total" aria-label="هزینهٔ نهایی">
-                <span>هزینهٔ نهایی</span>
-                <strong>{quote ? (paid ? formatCreationAmount(quote.amount, quote.currency) : 'رایگان') : 'در دسترس نیست'}</strong>
+              <section className="wizard-total" aria-label={t("هزینهٔ نهایی", "Final price")}>
+                <span>{t("هزینهٔ نهایی", "Final price")}</span>
+                <strong>{quote ? (paid ? formatCreationAmount(quote.amount, quote.currency, locale) : t("رایگان", "Free")) : t("در دسترس نیست", "Unavailable")}</strong>
               </section>
-              {!quote && <p role="status">قیمت این پلن در دسترس نیست. پلن را تغییر دهید یا صفحه را دوباره باز کنید.</p>}
+              {!quote && <p role="status">{t("قیمت این پلن در دسترس نیست. پلن را تغییر دهید یا صفحه را دوباره باز کنید.", "Pricing for this plan is unavailable. Choose a different plan or reload the page.")}</p>}
               {paid && <fieldset className="wizard-visibility" disabled={busy}>
-                <legend>زمان پرداخت</legend>
+                <legend>{t("زمان پرداخت", "Payment timing")}</legend>
                 <label className="wizard-choice">
                   <input type="radio" name="checkout" checked={selectedCheckout === 'NOW'} disabled={!quote.testCheckout} onChange={() => setCheckout('NOW')} />
-                  <div><strong>پرداخت فوری آزمایشی</strong><small>{quote.testCheckout ? 'در محیط آزمایشی هیچ وجهی برداشت نمی‌شود.' : 'پرداخت فوری فعلاً در دسترس نیست.'}</small></div>
+                  <div><strong>{t("پرداخت فوری آزمایشی", "Pay now in test mode")}</strong><small>{quote.testCheckout ? t("در محیط آزمایشی هیچ وجهی برداشت نمی‌شود.", "Test payments do not charge you.") : t("پرداخت فوری فعلاً در دسترس نیست.", "Paying now is temporarily unavailable.")}</small></div>
                 </label>
                 <label className="wizard-choice">
                   <input type="radio" name="checkout" checked={selectedCheckout === 'LATER'} onChange={() => setCheckout('LATER')} />
-                  <div><strong>پرداخت در آینده</strong><small>کارت ذخیره می‌شود و وضعیت پرداخت در صفحهٔ مدیریت دیده می‌شود.</small></div>
+                  <div><strong>{t("پرداخت در آینده", "Pay later")}</strong><small>{t("کارت ذخیره می‌شود و وضعیت پرداخت در صفحهٔ مدیریت دیده می‌شود.", "Your card will be saved. View payment status on its management page.")}</small></div>
                 </label>
               </fieldset>}
-              <p className="wizard-note">کارت در داشبورد به‌صورت پیش‌نویس ذخیره می‌شود. انتشار را از همان‌جا انجام دهید.</p>
+              <p className="wizard-note">{t("کارت در داشبورد به‌صورت پیش‌نویس ذخیره می‌شود. انتشار را از همان‌جا انجام دهید.", "Your card will be saved as a draft. Publish it from the dashboard.")}</p>
             </>
           )}
           {error && <p className="wizard-error" ref={errorMessage} tabIndex={-1} role="alert">{error}</p>}
           <div className="wizard-actions">
             {draft.step !== 0 && <button className="wizard-back" type="button" disabled={busy}
-              onClick={() => moveTo(draft.step === 2 ? 1 : 0)}>مرحلهٔ قبل</button>}
+              onClick={() => moveTo(draft.step === 2 ? 1 : 0)}>{t("مرحلهٔ قبل", "Previous step")}</button>}
             <button className="wizard-primary" type="submit" disabled={busy || (draft.step === 2 && !quote)}>
-              {busy ? 'در حال ذخیره…' : draft.step !== 2 ? 'ادامه' : !paid ? 'ایجاد کارت' : selectedCheckout === 'NOW' ? 'ایجاد و پرداخت آزمایشی' : 'ایجاد و پرداخت در آینده'}
+              {busy ? t("در حال ذخیره…", "Saving…") : draft.step !== 2 ? t("ادامه", "Continue") : !paid ? t("ایجاد کارت", "Create card") : selectedCheckout === 'NOW' ? t("ایجاد و پرداخت آزمایشی", "Create and submit test payment") : t("ایجاد و پرداخت در آینده", "Create and pay later")}
               {draft.step !== 2 && <ArrowIcon />}
             </button>
           </div>
           <p className="wizard-note" role="status">
             {storageUnavailable
-              ? 'ذخیرهٔ خودکار روی این دستگاه در دسترس نیست. برای نگه داشتن کارت، آن را در داشبورد ذخیره کنید.'
-              : 'تا پیش از ذخیره در داشبورد، تغییرات فقط روی همین دستگاه نگه داشته می‌شوند.'}
+              ? t("ذخیرهٔ خودکار روی این دستگاه در دسترس نیست. برای نگه داشتن کارت، آن را در داشبورد ذخیره کنید.", "Autosave is unavailable on this device. Save the card to your dashboard to keep it.")
+              : t("تا پیش از ذخیره در داشبورد، تغییرات فقط روی همین دستگاه نگه داشته می‌شوند.", "Changes stay on this device until you save the card to your dashboard.")}
           </p>
         </form>
         <aside className="wizard-preview" aria-labelledby="wizard-preview-title">
-          <h2 id="wizard-preview-title">پیش‌نمایش طرح</h2>
-          <div className="wizard-preview-formats" role="group" aria-label="حالت نمایش طرح">
-            <button type="button" disabled={busy} aria-pressed={displayMode === 'CARD'} onClick={() => update('displayMode', 'CARD')}>کارت</button>
-            <button type="button" disabled={busy} aria-pressed={displayMode === 'BOARD'} onClick={() => update('displayMode', 'BOARD')}>برد پیام‌ها</button>
+          <h2 id="wizard-preview-title">{t("پیش‌نمایش طرح", "Design preview")}</h2>
+          <div className="wizard-preview-formats" role="group" aria-label={t("حالت نمایش طرح", "Preview display mode")}>
+            <button type="button" disabled={busy} aria-pressed={displayMode === 'CARD'} onClick={() => update('displayMode', 'CARD')}>{t("کارت", "Card")}</button>
+            <button type="button" disabled={busy} aria-pressed={displayMode === 'BOARD'} onClick={() => update('displayMode', 'BOARD')}>{t("برد پیام‌ها", "Message board")}</button>
           </div>
-          <CelebrationCard mode={displayMode === 'BOARD' ? 'board' : 'cover'} theme={draft.cardTheme} title={draft.title.trim() || 'عنوان کارت شما'}
+          <CelebrationCard mode={displayMode === 'BOARD' ? 'board' : 'cover'} theme={draft.cardTheme} title={draft.title.trim() || t("عنوان کارت شما", "Your card title")}
             beneficiary={draft.beneficiaryName.trim()} description={draft.description.trim()} />
         </aside>
       </div>

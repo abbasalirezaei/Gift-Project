@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { messageColors, messageFonts, messageStyle } from '@gift/shared';
 import type { Celebration, CelebrationMessagePage } from '../../../data';
 import { CelebrationCard } from '../../../celebrations/card';
 import { DesignViewer } from '../../../celebrations/design-viewer';
@@ -121,8 +122,13 @@ export function PanelPreview({ host, recipient, messageCount, contributionCount,
     }
   }
 
-  const noteCard = ({ id, author, body }: Message) =>
-    <blockquote key={id}><p dir="auto">{body}</p><footer><bdi>{author}</bdi></footer></blockquote>;
+  const noteCard = ({ id, author, body, color, font }: Message) => {
+    const style = messageStyle(color, font);
+    return <blockquote key={id}>
+      <p dir="auto" style={style ? { color: messageColors[style.color], fontFamily: messageFonts[style.font] } : undefined}>{body}</p>
+      <footer><bdi>{author}</bdi></footer>
+    </blockquote>;
+  };
   return (
     <>
       <section className="manage-section manage-screen" id="preview" aria-labelledby="manage-preview-title">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { messageColors, messageFonts } from '@gift/shared';
+import { messageColors, messageFontOptions, messageFonts } from '@gift/shared';
 import { Dropdown, TextInput } from '../ui';
 import { MediaUpload } from '../media/upload';
 import { sendMessage } from './send-message';
@@ -37,7 +37,7 @@ export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate
         <option value="PUBLIC">قابل مشاهده برای همراهان جشن</option>
       </select></label>
       {requireEmail && <label>ایمیل<input name="email" dir="ltr" type="email" autoComplete="email" required maxLength={254} /></label>}
-      <label>{signature ? 'یادداشت اختیاری' : 'متن پیام'}<textarea name="text" rows={4} required={!signature} maxLength={1000} value={text} onChange={e => setText(e.target.value)} /></label>
+      <label>{signature ? 'یادداشت اختیاری' : 'متن پیام'}<textarea name="text" dir="auto" style={{ fontFamily: messageFonts[font] }} rows={4} required={!signature} maxLength={1000} value={text} onChange={e => setText(e.target.value)} /></label>
       <div role="group" aria-label="افزودن ایموجی">
         {['🎉', '💐', '❤️'].map(emoji => <button key={emoji} type="button" className="button" onClick={() => setText(current => current.length + emoji.length <= 1000 ? current + emoji : current)}>{emoji}</button>)}
       </div>
@@ -45,7 +45,7 @@ export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate
         <option value="ink">تیره</option><option value="plum">ارغوانی</option><option value="teal">سبزآبی</option>
       </Dropdown>
       <Dropdown label="قلم پیام" name="font" value={font} onChange={e => setFont(e.target.value as typeof font)}>
-        <option value="standard">پیش‌فرض</option><option value="serif">سریف</option>
+        {messageFontOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
       </Dropdown>
       <figure className="ds-card">
         <figcaption>پیش‌نمایش · {anonymous ? 'ناشناس' : name || 'نام شما'}</figcaption>

@@ -1,3 +1,6 @@
+import { translator } from '../account/language';
+import { browserLanguage, interfaceLanguage } from '../interface-language';
+import { InterfaceLanguageProvider } from '../interface-language-context';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Brand } from '../components';
@@ -7,7 +10,11 @@ import { creationIntent, selectedCardTheme, selectedDisplayMode } from '../templ
 import { CreationWizard } from './wizard';
 import type { CreationQuote } from './quote';
 
-export const metadata = { title: 'ساخت کارت | هم‌هدیه' };
+export async function generateMetadata() {
+  const headers = await sessionHeaders();
+  const locale = headers ? await interfaceLanguage(headers) : await browserLanguage();
+  return { title: translator(locale)('ساخت کارت | هم‌هدیه', 'Create a card | Hamhediyeh') };
+}
 
 export default async function CreatePage({ searchParams }: { searchParams: Promise<{ theme?: string; mode?: string }> }) {
   const { theme, mode } = await searchParams;
@@ -16,6 +23,8 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
   const loginHref = `/login?${creationIntent('1', selectedTheme, selectedMode)?.authQuery ?? 'create=1'}`;
   const headers = await sessionHeaders();
   if (!headers) redirect(loginHref);
+  const locale = await interfaceLanguage(headers);
+  const t = translator(locale);
   const response = await giftApi('auth/me', { headers }).catch(() => null);
   if (response?.status === 401) redirect(loginHref);
   const account = response?.ok ? await response.json().catch(() => null) : null;
@@ -32,17 +41,17 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
   ) : [];
 
   return (
-    <div className="creation-page">
+    <div className="creation-page" lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
       <header className="creation-header container">
-        <Link href="/" aria-label="هم‌هدیه، صفحهٔ اصلی"><Brand /></Link>
-        <Link href="/dashboard">بازگشت به داشبورد</Link>
+        <Link href="/" aria-label={t("هم‌هدیه، صفحهٔ اصلی", "Hamhediyeh home")}><Brand /></Link>
+        <Link href="/dashboard">{t("بازگشت به داشبورد", "Back to dashboard")}</Link>
       </header>
       <main className="container">
-        <h1>ساخت کارت گروهی</h1>
+        <h1>{t("ساخت کارت گروهی", "Create a group card")}</h1>
         {typeof accountId === 'string' ? (
-          <CreationWizard key={`${accountId}:${selectedTheme ?? ''}:${selectedMode ?? ''}`} accountId={accountId}
-            initialTheme={selectedTheme} initialMode={selectedMode} quotes={quotes.flatMap(quote => quote ? [quote] : [])} />
-        ) : <p role="status">فعلاً نمی‌توانیم حساب شما را بررسی کنیم. صفحه را دوباره باز کنید.</p>}
+          <InterfaceLanguageProvider locale={locale}><CreationWizard key={`${accountId}:${selectedTheme ?? ''}:${selectedMode ?? ''}`} accountId={accountId}
+            initialTheme={selectedTheme} initialMode={selectedMode} quotes={quotes.flatMap(quote => quote ? [quote] : [])} /></InterfaceLanguageProvider>
+        ) : <p role="status">{t("فعلاً نمی‌توانیم حساب شما را بررسی کنیم. صفحه را دوباره باز کنید.", "We could not verify your account. Reload the page to try again.")}</p>}
       </main>
     </div>
   );
