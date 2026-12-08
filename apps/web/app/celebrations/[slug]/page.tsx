@@ -1,3 +1,5 @@
+import { translator } from '../../account/language';
+import { browserLanguage } from '../../interface-language';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { giftApi, type Celebration } from '../../data';
@@ -9,10 +11,12 @@ import { CelebrationPageView } from '../page-view';
 export const dynamic = 'force-dynamic';
 
 export default async function CelebrationPage({ params }: { params: Promise<{ slug: string }> }) {
+  const locale = await browserLanguage();
+  const t = translator(locale);
   const { slug } = await params;
   const response = await giftApi('celebrations/' + encodeURIComponent(slug)).catch(() => null);
   if (response?.status === 404) notFound();
-  if (!response?.ok) return <main><Link href="/">جشن‌های عمومی</Link><p role="status">دسترسی به جشن موقتاً برقرار نیست.</p></main>;
+  if (!response?.ok) return <main><Link href="/"> {t("جشن‌های عمومی", "Public celebrations")} </Link><p role="status"> {t("دسترسی به جشن موقتاً برقرار نیست.", "The celebration is temporarily unavailable.")} </p></main>;
   const celebration: Celebration & { acceptsMessages: boolean; requiresGuestEmail: boolean; memberMessages: boolean;
     allowsAnonymous: boolean; allowsPrivate: boolean } = await response.json();
   const active = await hasActiveSession();
@@ -24,17 +28,17 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
   }
   return <CelebrationView celebration={celebration} loadMore={loadMore}>
     <CelebrationPageView key={slug} slug={slug} />
-    <Link href={`/c/${encodeURIComponent(slug)}/wall`}>دیوار پیام‌ها</Link>
-    {' · '}<Link href={`/c/${encodeURIComponent(slug)}/media`}>رسانه‌های جشن</Link>
-    <nav aria-label="مشارکت در جشن" className="celebration-nav">
-      {canSend && <Link href={`/c/${encodeURIComponent(slug)}/message`}>نوشتن پیام</Link>}
-      {canSend && celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}
-      <Link href={`/c/${encodeURIComponent(slug)}/gift/suggest`}>پیشنهاد هدیه</Link>
-      <Link href={`/c/${encodeURIComponent(slug)}/vote`}>رأی‌گیری هدیه</Link>
-      {celebration.gifts && <Link href={`/c/${encodeURIComponent(slug)}/contribute`}>مشارکت مالی</Link>}
+    <Link href={`/c/${encodeURIComponent(slug)}/wall`}> {t("دیوار پیام‌ها", "Message wall")} </Link>
+    {' · '}<Link href={`/c/${encodeURIComponent(slug)}/media`}> {t("رسانه‌های جشن", "Celebration media")} </Link>
+    <nav aria-label={t("مشارکت در جشن", "Take part in the celebration")} className="celebration-nav">
+      {canSend && <Link href={`/c/${encodeURIComponent(slug)}/message`}> {t("نوشتن پیام", "Write a message")} </Link>}
+      {canSend && celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}> {t("امضای کارت", "Sign the card")} </Link>}
+      <Link href={`/c/${encodeURIComponent(slug)}/gift/suggest`}> {t("پیشنهاد هدیه", "Suggest a gift")} </Link>
+      <Link href={`/c/${encodeURIComponent(slug)}/vote`}> {t("رأی‌گیری هدیه", "Gift voting")} </Link>
+      {celebration.gifts && <Link href={`/c/${encodeURIComponent(slug)}/contribute`}> {t("مشارکت مالی", "Contribute")} </Link>}
     </nav>
-    {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail} canAttach={active}
+    {canSend && <MessageForm locale={locale} slug={slug} requireEmail={celebration.requiresGuestEmail} canAttach={active}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}
-    {!canSend && celebration.memberMessages && <Link href="/login">برای ثبت پیام وارد حساب شوید</Link>}
+    {!canSend && celebration.memberMessages && <Link href="/login"> {t("برای ثبت پیام وارد حساب شوید", "Sign in to post a message")} </Link>}
   </CelebrationView>;
 }
