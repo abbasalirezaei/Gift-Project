@@ -2,6 +2,7 @@ import { notificationsQueue, startNotificationWorker } from './background-queue'
 import { prisma } from './db';
 import { giftTransaction } from './gift-transaction';
 import { logger } from './logger';
+import { reminderJob, runReminder } from './reminder-worker';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const name = 'celebration-delivery';
@@ -18,6 +19,7 @@ export async function enqueueDueDeliveries(now = new Date()) {
 
 export function startDeliveryWorker() {
   const worker = startNotificationWorker(async job => {
+    if (job.name === reminderJob) return runReminder(job.data);
     if (job.name !== name) throw new Error('Unsupported notification job');
     const { id, idempotencyKey } = job.data;
     if (typeof id !== 'string' || !uuid.test(id) || typeof idempotencyKey !== 'string' || !uuid.test(idempotencyKey)) {

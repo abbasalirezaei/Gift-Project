@@ -11,6 +11,7 @@ const { createApiApp } = require('../dist/main');
 const { prisma } = require('../dist/db');
 const { enqueueDueDeliveries, startDeliveryWorker } = require('../dist/scheduled-delivery-worker');
 const { notificationsQueue } = require('../dist/background-queue');
+const { enqueueDueReminders } = require('../dist/reminder-worker');
 
 test('scheduled delivery is scoped to the owner and only the current job can mark it sent', async t => {
   const app = await createApiApp();
@@ -114,4 +115,26 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   assert.equal((await readRecipient(sentToken + '/content')).status, 404);
   assert.equal((await prisma.scheduledDelivery.findUniqueOrThrow({ where: { id: record.id } })).attempts, 1);
   await send(409, owner, { action: 'cancel', previous: immediate.requestId, requestId: randomUUID() });
+  const reminders = `${url.split('/api/')[0]}/api/reminders`;
+  const writeReminder = (member, body, id) => fetch(reminders + (id ? '/' + id : ''), {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie: `gift_session=${member.token}` }, body: JSON.stringify(body),
+  });
+  const requestId = randomUUID();
+  const reminder = { requestId, celebrationSlug: slug, recipientName: 'بهار', occasion: 'BIRTHDAY',
+    remindAt: new Date(Date.now() + 60_000).toISOString() };
+  const created = await (await writeReminder(owner, reminder)).json();
+  assert.equal(created.id, requestId);
+  assert.equal((await (await writeReminder(owner, reminder)).json()).id, created.id);
+  assert.equal((await writeReminder(coAdmin, { action: 'cancel', version: created.updatedAt }, created.id)).status, 404);
+  assert.equal((await writeReminder(owner, { ...reminder, action: 'edit', version: created.updatedAt, recipientName: 'نیلوفر' }, created.id)).status, 201);
+  assert.equal((await writeReminder(owner, { action: 'cancel', version: created.updatedAt }, created.id)).status, 409);
+  const due = new Date(Date.now() - 5000);
+  await prisma.occasionReminder.update({ where: { id: requestId }, data: { remindAt: due } });
+  await enqueueDueReminders();
+  await retryUntil(async () => !!await prisma.notification.findUnique({ where: { id: requestId } }));
+  await enqueueDueReminders();
+  assert.equal((await prisma.occasionReminder.findUniqueOrThrow({ where: { id: requestId } })).status, 'SENT');
+  const reminderNote = await prisma.notification.findUniqueOrThrow({ where: { id: requestId } });
+  assert.equal(reminderNote.userId, owner.userId);
+  assert.equal(reminderNote.payload.recipientName, 'نیلوفر');
 });

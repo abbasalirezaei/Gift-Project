@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { notificationsQueue } from './background-queue';
 import { enqueueDueDeliveries, startDeliveryWorker } from './scheduled-delivery-worker';
 import { logger } from './logger';
+import { enqueueDueReminders } from './reminder-worker';
 
 @Injectable()
 export class QueueLifecycle implements OnModuleDestroy {
@@ -12,7 +13,7 @@ export class QueueLifecycle implements OnModuleDestroy {
   start() {
     this.worker = startDeliveryWorker();
     const run = () => {
-      if (!this.sweep) this.sweep = enqueueDueDeliveries()
+      if (!this.sweep) this.sweep = Promise.all([enqueueDueDeliveries(), enqueueDueReminders()]).then(() => undefined)
         .catch(() => { logger.error('celebration delivery sweep failed'); })
         .finally(() => { this.sweep = undefined; });
     };

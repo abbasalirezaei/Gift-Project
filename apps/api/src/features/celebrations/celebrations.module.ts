@@ -18,13 +18,14 @@ import { FinancialLedgerController } from '../../financial-ledger';
 import { OrganizerRefundsController } from '../../refunds';
 import { ScheduledDeliveryController } from '../../scheduled-delivery';
 import { CelebrationThanksController, RecipientAccessController, RecipientLinkController } from '../../recipient-access';
+import { RemindersController } from '../../reminders';
 import { OwnerCelebrationsController } from '../../owner-celebrations';
 import { AuthModule } from '../auth/auth.module';
 import { CelebrationsService } from './celebrations.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController, DesignPublicationController, PublishedCardMediaController, GiftSuggestionsController, GiftVotesController, GiftPollManagementController, ContributionPaymentsController, PaymentWebhookController, FinancialLedgerController, OrganizerRefundsController, ScheduledDeliveryController, RecipientAccessController, RecipientLinkController, CelebrationThanksController],
+  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController, DesignPublicationController, PublishedCardMediaController, GiftSuggestionsController, GiftVotesController, GiftPollManagementController, ContributionPaymentsController, PaymentWebhookController, FinancialLedgerController, OrganizerRefundsController, ScheduledDeliveryController, RecipientAccessController, RecipientLinkController, CelebrationThanksController, RemindersController],
   providers: [CelebrationsService],
 })
 export class CelebrationsModule {}
