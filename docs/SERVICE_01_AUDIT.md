@@ -231,3 +231,4 @@ Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated
 
 - Tasks 45–47 add signed-in gift suggestions, one vote per account per celebration, vote cancellation, organizer poll controls and aggregate results, and owner-only final selection. PostgreSQL verified authorization, request replay, concurrent vote submissions, and final selection.
 - Task 48 adds the participant routes `/c/[slug]/gift/suggest` and `/c/[slug]/vote` with sign-in return, proposal management, voting and final gift display. Chrome verified the sign-in and proposal/vote round trips and mobile width.
+- Task 49 adds organizer proposal and voting pages under celebration management. Chrome verified proposal removal, opening and closing the poll, and confirming a final gift.

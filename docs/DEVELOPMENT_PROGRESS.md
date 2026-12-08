@@ -32,6 +32,8 @@ Stage E tasks 41–44 are implemented. They cover the Board Engine and Editor, t
 
 Stage F tasks 45–47 add the suggestion and voting APIs and organizer poll management. The migrations were applied locally, and PostgreSQL verified access and concurrent voting.
 
+Tasks 48–49 add participant and organizer gift pages with Chrome coverage for proposals, voting and final selection.
+
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

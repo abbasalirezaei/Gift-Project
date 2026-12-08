@@ -48,6 +48,14 @@ const giftSuggestions = [{
   id: '955856d5-3adb-4b93-97d9-85a03ab73886', title: 'کتاب شعر', description: null, mine: false,
 }];
 let giftVote = null;
+const pollOrganizerPath = '/api/owner/celebrations/poll-fixture';
+const organizerGiftPath = `${pollOrganizerPath}/gift/votes`;
+const pollEntries = [
+  { id: '955856d5-3adb-4b93-97d9-85a03ab73886', title: 'جعبهٔ موسیقی', description: 'برای یادگاری', votes: 3 },
+  { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', title: 'مجموعهٔ شعر', description: null, votes: 0 },
+];
+let pollOpen = false;
+let pollGift = null;
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -139,6 +147,33 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === pollOrganizerPath) return send(200, {
+    ...management, slug: 'poll-fixture', archivedAt: null, status: 'ACTIVE', visibility: 'UNLISTED', managementRole: 'OWNER',
+  });
+  if (request.method === 'GET' && url.pathname === organizerGiftPath) return send(200, {
+    open: pollOpen, selectedGift: pollGift, canChoose: true, voteCount: pollEntries.reduce((count, item) => count + item.votes, 0),
+    items: pollEntries, nextCursor: null,
+  });
+  if (request.method === 'POST' && [organizerGiftPath + '/state', organizerGiftPath + '/select'].includes(url.pathname)) {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    if (url.pathname.endsWith('/state')) {
+      if (typeof body.open !== 'boolean' || (body.open && pollGift)) return send(409, {});
+      pollOpen = body.open;
+      return send(201, { open: pollOpen });
+    }
+    const option = pollEntries.find(item => item.id === body.suggestionId);
+    if (pollOpen || !option || (pollGift && pollGift.id !== option.id)) return send(409, {});
+    pollGift = option;
+    return send(201, { selectedGift: pollGift });
+  }
+  if (request.method === 'DELETE' && url.pathname.startsWith('/api/celebrations/poll-fixture/gift/suggestions/')) {
+    const index = pollEntries.findIndex(item => item.id === url.pathname.split('/').at(-1));
+    if (index < 0 || pollEntries[index].id === pollGift?.id) return send(404, {});
+    pollEntries.splice(index, 1);
+    return send(200, { ok: true });
+  }
   const giftPath = `/api/celebrations/${giftSlug}/gift`;
   if (url.pathname === giftPath + '/vote') {
     if (request.method === 'GET') return send(200, { open: true, suggestionId: giftVote, selectedGift: null });

@@ -1,0 +1,47 @@
+.gift-management-nav { margin-block: 0 1.25rem; }
+.gift-management-nav a {
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: .55rem .85rem;
+}
+.gift-management-nav [aria-current="page"] { color: var(--light); background: var(--ink); text-decoration: none; }
+.gift-management-notice {
+  background: var(--light);
+  border-inline-start: .25rem solid var(--ink);
+  padding: .7rem 1rem;
+}
+.gift-management-final {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--light);
+  margin-block-end: 1rem;
+}
+.gift-management-final p { margin-block: .4rem 0; }
+.gift-management-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.gift-management-row h3, .gift-management-final strong { overflow-wrap: anywhere; }
+.gift-management-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--line);
+}
+.gift-management-row, .gift-management-poll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+}
+.gift-management-row { border-block-end: 1px solid var(--line); padding-block: .85rem; }
+.gift-management-row h3, .gift-management-poll h2 { margin: 0; }
+.gift-management-row p, .gift-management-poll p { margin-block: .4rem 0; }
+.gift-management-poll { background: var(--light); margin-block-end: 1rem; }
+.gift-management-count { color: var(--soft); }
+.gift-management-row details > form { display: grid; gap: .65rem; margin-block-start: .5rem; }
+.gift-management-row details:not([open]) { max-inline-size: max-content; }
+.gift-management-row details { max-inline-size: 15rem; }
+.gift-management-row details label { overflow-wrap: anywhere; }
+.gift-management-pagination { margin-block-start: 1rem; }
+@media (max-width: 42rem) {
+  .gift-management-row, .gift-management-poll { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+}
