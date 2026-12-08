@@ -56,6 +56,8 @@ const pollEntries = [
 ];
 let pollOpen = false;
 let pollGift = null;
+const checkoutPayments = new Map();
+const checkoutSlug = 'checkout-fixture';
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -120,6 +122,48 @@ createServer(async (request, response) => {
   }
   const note = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام عمومی آزمون', author: 'ناشناس' };
   const messagePage = { items: [note], nextCursor: null };
+  if (request.method === 'GET' && url.pathname === '/api/celebrations/' + checkoutSlug) {
+    return send(200, {
+      slug: checkoutSlug, title: 'جشن مشارکت', displayMode: 'CARD', beneficiary: null, messagePage,
+      gifts: { currency: 'IRR', goal: null, total: '0', recent: [] },
+    });
+  }
+  const checkoutPath = `/api/celebrations/${checkoutSlug}/payments`;
+  if (url.pathname === checkoutPath || url.pathname.startsWith(checkoutPath + '/')) {
+    const signedIn = request.headers.cookie === `gift_session=${token}`;
+    const guest = request.headers['x-gift-checkout-token'];
+    const owner = signedIn ? token : typeof guest === 'string' && /^[\w-]{43}$/.test(guest) ? guest : null;
+    if (request.method === 'GET' && url.pathname === checkoutPath + '/options') {
+      return send(200, { title: 'جشن مشارکت', currency: 'IRR', signedIn, guestAllowed: true,
+        requireName: false, requireEmail: false, anonymousAllowed: true });
+    }
+    if (!owner) return send(401, {});
+    if (request.method === 'POST' && url.pathname === checkoutPath) {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { amount, requestId } = JSON.parse(raw);
+      if (!/^[1-9]\d{0,17}$/.test(amount) || !/^[\da-f-]{36}$/i.test(requestId)) return send(400, {});
+      const record = checkoutPayments.get(requestId);
+      if (record && (record.owner !== owner || record.dto.amount !== amount)) return send(409, {});
+      if (record) return send(201, record.dto);
+      const dto = { id: requestId, status: 'PENDING', amount, currency: 'IRR', createdAt: '2026-12-08T00:00:00.000Z' };
+      checkoutPayments.set(requestId, { owner, dto });
+      return send(201, dto);
+    }
+    const [id, action] = url.pathname.slice(checkoutPath.length + 1).split('/');
+    const record = checkoutPayments.get(id);
+    if (!record || record.owner !== owner) return send(404, {});
+    if (request.method === 'GET' && !action) return send(200, record.dto);
+    if (request.method === 'POST' && action === 'simulate') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { outcome } = JSON.parse(raw);
+      if (!['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(outcome)) return send(400, {});
+      if (record.dto.status !== 'PENDING' && record.dto.status !== outcome) return send(409, {});
+      record.dto.status = outcome;
+      return send(201, record.dto);
+    }
+  }
   if (request.method === 'GET' && url.pathname === '/api/celebrations/' + giftSlug) {
     return send(200, { slug: giftSlug, title: 'جشن کتاب', displayMode: 'CARD', beneficiary: null, messagePage });
   }

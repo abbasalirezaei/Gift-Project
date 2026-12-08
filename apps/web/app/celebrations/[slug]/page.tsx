@@ -31,6 +31,7 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
       {canSend && celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}
       <Link href={`/c/${encodeURIComponent(slug)}/gift/suggest`}>پیشنهاد هدیه</Link>
       <Link href={`/c/${encodeURIComponent(slug)}/vote`}>رأی‌گیری هدیه</Link>
+      {celebration.gifts && <Link href={`/c/${encodeURIComponent(slug)}/contribute`}>مشارکت مالی</Link>}
     </nav>
     {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail} canAttach={active}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}

@@ -1,5 +1,5 @@
 export function participationReturn(value: unknown) {
-  return typeof value === 'string' && /^\/c\/[a-z\d_-]{1,120}\/(?:gift\/suggest|vote)$/i.test(value)
+  return typeof value === 'string' && /^\/c\/[a-z\d_-]{1,120}\/(?:gift\/suggest|vote|contribute)$/i.test(value)
     ? value
     : undefined;
 }
