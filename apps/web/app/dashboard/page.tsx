@@ -46,6 +46,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link className="text-link" href="/">صفحهٔ اصلی</Link>
         {adminAccess?.ok && <Link className="text-link" href="/admin">مدیریت سایت</Link>}
         <Link className="text-link" href="/account">حساب کاربری</Link>
+        <Link className="text-link" href="/dashboard/notifications">اعلان‌ها</Link>
         <form action={logout}><button className="button button-small" type="submit">خروج</button></form>
       </header>
       <main>

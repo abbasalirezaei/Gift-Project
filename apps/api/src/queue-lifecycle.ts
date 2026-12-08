@@ -3,6 +3,7 @@ import { notificationsQueue } from './background-queue';
 import { enqueueDueDeliveries, startDeliveryWorker } from './scheduled-delivery-worker';
 import { logger } from './logger';
 import { enqueueDueReminders } from './reminder-worker';
+import { enqueueDueEmail } from './notification-email';
 
 @Injectable()
 export class QueueLifecycle implements OnModuleDestroy {
@@ -13,7 +14,7 @@ export class QueueLifecycle implements OnModuleDestroy {
   start() {
     this.worker = startDeliveryWorker();
     const run = () => {
-      if (!this.sweep) this.sweep = Promise.all([enqueueDueDeliveries(), enqueueDueReminders()]).then(() => undefined)
+      if (!this.sweep) this.sweep = Promise.all([enqueueDueDeliveries(), enqueueDueReminders(), enqueueDueEmail()]).then(() => undefined)
         .catch(() => { logger.error('celebration delivery sweep failed'); })
         .finally(() => { this.sweep = undefined; });
     };

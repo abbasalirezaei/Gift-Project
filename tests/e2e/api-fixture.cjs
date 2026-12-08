@@ -61,6 +61,12 @@ const checkoutSlug = 'checkout-fixture';
 const refundOrganizerPath = '/api/owner/celebrations/refund-fixture';
 const paidFixtureId = '4bf53969-5f1a-471d-a890-671c714308b8';
 const refunds = [];
+const notificationFixture = [
+  { id: '955856d5-3adb-4b93-97d9-85a03ab73886', type: 'REMINDER', title: 'یادآوری مناسبت', body: 'زمان یادآوری رسید.',
+    readAt: null, createdAt: '2026-12-08T10:00:00.000Z' },
+  { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', type: 'DELIVERY', title: 'تحویل جشن', body: 'جشن آماده شد.',
+    readAt: null, createdAt: '2026-12-08T09:00:00.000Z' },
+];
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -224,6 +230,19 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === '/api/notifications') {
+    return send(200, { items: notificationFixture, unread: notificationFixture.filter(item => !item.readAt).length, nextCursor: null });
+  }
+  if (request.method === 'POST' && url.pathname === '/api/notifications/read-all') {
+    for (const item of notificationFixture) item.readAt ??= '2026-12-08T11:00:00.000Z';
+    return send(201, { count: 1 });
+  }
+  if (request.method === 'POST' && url.pathname.startsWith('/api/notifications/') && url.pathname.endsWith('/read')) {
+    const item = notificationFixture.find(row => row.id === url.pathname.split('/').at(-2));
+    if (!item) return send(404, {});
+    item.readAt ??= '2026-12-08T11:00:00.000Z';
+    return send(201, { ok: true });
+  }
   if (request.method === 'GET' && url.pathname === '/api/admin/users') return send(200, { items: [], hasMore: false });
   if (request.method === 'GET' && url.pathname === '/api/admin/refunds') return send(200, { items: refunds, nextCursor: null });
   if (request.method === 'POST' && /^\/api\/admin\/refunds\/[\da-f-]+\/decision$/.test(url.pathname)) {

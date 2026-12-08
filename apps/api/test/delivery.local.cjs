@@ -12,6 +12,7 @@ const { prisma } = require('../dist/db');
 const { enqueueDueDeliveries, startDeliveryWorker } = require('../dist/scheduled-delivery-worker');
 const { notificationsQueue } = require('../dist/background-queue');
 const { enqueueDueReminders } = require('../dist/reminder-worker');
+const { enqueueDueEmail } = require('../dist/notification-email');
 
 test('scheduled delivery is scoped to the owner and only the current job can mark it sent', async t => {
   const app = await createApiApp();
@@ -28,6 +29,16 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
     return { token, userId: user.id, role };
   }));
   const [owner, coAdmin] = credentials;
+  const inbox = `reminder-${randomUUID()}@example.test`;
+  await prisma.user.update({ where: { id: owner.userId }, data: { email: inbox } });
+  if (process.env.GIFT_TEST_MAILPIT_ORIGIN) {
+    process.env.SMTP_HOST = '127.0.0.1';
+    process.env.SMTP_PORT = process.env.GIFT_TEST_SMTP_PORT;
+    process.env.SMTP_SECURE = 'false';
+    process.env.SMTP_FROM = 'test@example.test';
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASSWORD;
+  }
   const celebration = await prisma.celebration.create({
     data: { slug, title: 'جشن تحویل آزمایشی', occasion: 'OTHER', currency: 'IRR', status: 'ACTIVE',
       members: { create: credentials.map(({ userId, role }) => ({ userId, role })) } },
@@ -137,4 +148,18 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   const reminderNote = await prisma.notification.findUniqueOrThrow({ where: { id: requestId } });
   assert.equal(reminderNote.userId, owner.userId);
   assert.equal(reminderNote.payload.recipientName, 'نیلوفر');
+  const notifications = `${url.split('/api/')[0]}/api/notifications`;
+  const notificationCall = (member, suffix = '', method = 'GET') => fetch(notifications + suffix, {
+    method, headers: { cookie: `gift_session=${member.token}` },
+  });
+  assert.equal((await (await notificationCall(owner)).json()).unread, 1);
+  assert.equal((await notificationCall(coAdmin, `/${requestId}/read`, 'POST')).status, 404);
+  assert.equal((await notificationCall(owner, `/${requestId}/read`, 'POST')).status, 201);
+  assert.equal((await (await notificationCall(owner)).json()).unread, 0);
+  if (process.env.GIFT_TEST_MAILPIT_ORIGIN) {
+    await enqueueDueEmail();
+    await retryUntil(async () => (await prisma.notificationDelivery.findFirst({ where: { notificationId: requestId } }))?.status === 'SENT');
+    const mail = await (await fetch(process.env.GIFT_TEST_MAILPIT_ORIGIN + '/api/v1/messages')).json();
+    assert.ok(mail.messages.some(item => item.To.some(to => to.Address === inbox) && item.Subject === 'یادآوری مناسبت'));
+  }
 });

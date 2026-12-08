@@ -33,6 +33,7 @@ export async function runReminder(data: Record<string, unknown>, now = new Date(
       return;
     }
     await tx.notification.create({ data: { id, userId: reminder.userId, type: 'REMINDER',
-      payload: { recipientName: reminder.recipientName, occasion: reminder.occasion, remindAt: due } } });
+      payload: { recipientName: reminder.recipientName, occasion: reminder.occasion, remindAt: due },
+      deliveries: { create: { channel: 'EMAIL' } } } });
   }, true);
 }
