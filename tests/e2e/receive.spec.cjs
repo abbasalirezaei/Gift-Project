@@ -15,7 +15,16 @@ test('a recipient sees the countdown only while scheduled and opens a delivered 
   await page.screenshot({ ...screenshot, path: testInfo.outputPath('receive-mobile.png') });
   await page.getByRole('button', { name: 'باز کردن پاکت' }).click();
   await expect(page.getByRole('heading', { name: 'هدیه آماده است' })).toBeVisible();
+  await expect(page.getByText('تبریک روی کارت', { exact: true })).toBeVisible();
+  await expect(page.getByText('یادگاری گروهی', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.goto('/receive?token=invalid');
   await expect(page.getByText('این پیوند در دسترس نیست')).toBeVisible();
+});
+
+test('opening a delivered board shows its published posts', async ({ page }) => {
+  await page.goto('/receive?token=' + 'b'.repeat(43));
+  await expect(page.getByText('اولین خاطره', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'باز کردن پاکت' }).click();
+  await expect(page.getByText('اولین خاطره', { exact: true })).toBeVisible();
 });

@@ -55,6 +55,7 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   const preDelivery = await readRecipient(token);
   assert.match(preDelivery.headers.get('cache-control'), /no-store/);
   assert.equal((await preDelivery.json()).status, 'SCHEDULED');
+  assert.equal((await readRecipient(token + '/content')).status, 404);
   const { token: replacement } = await (await issue(owner)).json();
   assert.equal((await readRecipient(token)).status, 404);
   const second = { ...first, requestId: randomUUID(), previous: first.requestId, scheduledFor: new Date(Date.now() + 90_000).toISOString() };
@@ -82,8 +83,13 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   assert.ok((await send(200, owner)).delivery.deliveredAt);
   const { token: sentToken } = await (await issue(owner)).json();
   assert.equal((await (await readRecipient(sentToken)).json()).status, 'SENT');
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'PRIVATE' } });
+  const content = await readRecipient(sentToken + '/content');
+  assert.equal(content.status, 200);
+  assert.equal((await content.json()).title, 'جشن تحویل آزمایشی');
   assert.equal((await (await issue(owner, { revoke: true })).json()).token, null);
   assert.equal((await readRecipient(sentToken)).status, 404);
+  assert.equal((await readRecipient(sentToken + '/content')).status, 404);
   assert.equal((await prisma.scheduledDelivery.findUniqueOrThrow({ where: { id: record.id } })).attempts, 1);
   await send(409, owner, { action: 'cancel', previous: immediate.requestId, requestId: randomUUID() });
 });

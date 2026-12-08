@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Brand } from '../components';
-import { giftApi } from '../data';
+import { giftApi, type Celebration } from '../data';
+import { CelebrationView } from '../celebrations/celebration-view';
+import { RecipientMediaProvider } from '../media/recipient-media';
 import { ReceiveEnvelope, RetryReceive } from './receive-envelope';
 import styles from './receive.module.css';
 
@@ -14,6 +16,7 @@ type Delivery = {
   status: 'SCHEDULED' | 'SENT';
   scheduledFor: string;
 };
+type RecipientContent = Celebration & { selectedGift: { title: string; description: string | null } | null };
 
 export default async function ReceivePage({ searchParams }: {
   searchParams: Promise<{ token?: string | string[] }>;
@@ -23,8 +26,26 @@ export default async function ReceivePage({ searchParams }: {
   const response = valid ? await giftApi(`recipient/${encodeURIComponent(token)}`, { redirect: 'error' }).catch(() => null) : null;
   const delivery: Delivery | null = response?.ok ? await response.json().catch(() => null) : null;
   const scheduledFor = delivery ? Date.parse(delivery.scheduledFor) : NaN;
-  if (delivery && Number.isFinite(scheduledFor) && (delivery.status === 'SCHEDULED' || delivery.status === 'SENT')) {
-    return <ReceiveEnvelope ready={delivery.status === 'SENT'} scheduledFor={scheduledFor} serverTime={Date.now()} />;
+  if (valid && delivery && Number.isFinite(scheduledFor) && (delivery.status === 'SCHEDULED' || delivery.status === 'SENT')) {
+    const endpoint = `recipient/${encodeURIComponent(token)}`;
+    const ready = delivery.status === 'SENT';
+    const contentResponse = ready ? await giftApi(`${endpoint}/content`, { redirect: 'error' }).catch(() => null) : null;
+    const content: RecipientContent | null = contentResponse?.ok ? await contentResponse.json().catch(() => null) : null;
+    async function loadMore(cursor: string) {
+      'use server';
+      const response = await giftApi(`${endpoint}/messages?cursor=${encodeURIComponent(cursor)}`, { redirect: 'error' }).catch(() => null);
+      return response?.ok ? response.json() : null;
+    }
+    return <ReceiveEnvelope ready={ready} scheduledFor={scheduledFor} serverTime={Date.now()}>
+      {ready && (content ? <RecipientMediaProvider token={token}>
+        <CelebrationView celebration={content} loadMore={loadMore} embedded>
+          {content.selectedGift && <section aria-label="هدیهٔ نهایی">
+            <h2>هدیهٔ نهایی</h2><p dir="auto">{content.selectedGift.title}</p>
+            {content.selectedGift.description && <p dir="auto">{content.selectedGift.description}</p>}
+          </section>}
+        </CelebrationView>
+      </RecipientMediaProvider> : <div className={styles.fallback}><p role="alert">بارگیری محتوای هدیه ممکن نشد.</p><RetryReceive /></div>)}
+    </ReceiveEnvelope>;
   }
 
   const absent = !valid || response?.status === 404;

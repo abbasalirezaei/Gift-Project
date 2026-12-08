@@ -5,6 +5,7 @@ import { messageColors, messageFonts, messageStyle, type CardPage } from '@gift/
 import type { Celebration, CelebrationDesignDocument, CelebrationMessagePage } from '../data';
 import { Modal } from '../ui';
 import { mediaImageUrl } from '../media/urls';
+import { useRecipientMedia } from '../media/recipient-media';
 import { CelebrationCard } from './card';
 import { appearanceBackground } from './appearance';
 import { BoardPresentation } from './board-presentation';
@@ -29,11 +30,12 @@ function buildPages(notes: Note[], design?: CelebrationDesignDocument | null): R
 }
 
 function MessageNote({ note, slug }: { note: Note; slug: string }) {
+  const recipientMedia = useRecipientMedia();
   const style = messageStyle(note.color, note.font);
   return (
     <figure className="viewer-note" style={style ? { color: messageColors[style.color], fontFamily: messageFonts[style.font] } : undefined}>
       {note.body && <blockquote dir="auto">{note.body}</blockquote>}
-      {note.mediaId && <img src={mediaImageUrl(note.mediaId, slug)} alt="تصویر پیوست پیام" loading="lazy" style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />}
+      {note.mediaId && <img src={recipientMedia ? recipientMedia + encodeURIComponent(note.mediaId) : mediaImageUrl(note.mediaId, slug)} alt="تصویر پیوست پیام" loading="lazy" referrerPolicy="no-referrer" style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />}
       <figcaption>{note.isSignature && 'امضا · '}<bdi>{note.author}</bdi></figcaption>
     </figure>
   );
@@ -52,7 +54,8 @@ function Cover({ celebration }: { celebration: Celebration }) {
 }
 
 function CoverImage({ celebration }: { celebration: Celebration }) {
-  return celebration.coverId && <img src={mediaImageUrl(celebration.coverId, celebration.slug)} alt="تصویر جلد جشن"
+  const recipientMedia = useRecipientMedia();
+  return celebration.coverId && <img src={recipientMedia ? recipientMedia + encodeURIComponent(celebration.coverId) : mediaImageUrl(celebration.coverId, celebration.slug)} alt="تصویر جلد جشن" referrerPolicy="no-referrer"
     style={{ maxWidth: '100%', maxHeight: '20rem', objectFit: 'contain' }} />;
 }
 

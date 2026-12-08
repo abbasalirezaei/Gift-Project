@@ -3,19 +3,21 @@ import type { ReactNode } from 'react';
 import { DesignViewer } from './design-viewer';
 import type { Celebration, CelebrationDesignDocument, CelebrationMessagePage } from '../data';
 
-export function CelebrationView({ celebration, draftDesign, ownerLabel, children, loadMore }: {
+export function CelebrationView({ celebration, draftDesign, ownerLabel, children, loadMore, embedded = false }: {
   celebration: Celebration;
   ownerLabel?: string;
   draftDesign?: CelebrationDesignDocument | null;
   children?: ReactNode;
   loadMore?: (cursor: string) => Promise<CelebrationMessagePage | null>;
+  embedded?: boolean;
 }) {
+  const Container = embedded ? 'section' : 'main';
   return (
-    <main className="celebration-page">
-      <nav className="celebration-nav" aria-label="ناوبری جشن">
+    <Container className="celebration-page">
+      {!embedded && <nav className="celebration-nav" aria-label="ناوبری جشن">
         <Link href={ownerLabel ? '/dashboard' : '/'}>{ownerLabel ? 'بازگشت به داشبورد' : 'جشن‌های عمومی'}</Link>
         {ownerLabel && <span>{ownerLabel}</span>}
-      </nav>
+      </nav>}
       <DesignViewer celebration={celebration} draftDesign={draftDesign} loadMore={loadMore} />
       {children}
       {celebration.gifts && <section aria-label="هدیهٔ گروهی"><h2>هدیهٔ گروهی</h2>
@@ -25,7 +27,7 @@ export function CelebrationView({ celebration, draftDesign, ownerLabel, children
           <ul>{celebration.gifts.recent.map(item => <li key={item.id}>{giftAmount(item.amount, celebration.gifts!.currency)}</li>)}</ul>
         </details>}
       </section>}
-    </main>
+    </Container>
   );
 }
 

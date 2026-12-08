@@ -1,12 +1,24 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Body, Controller, Get, Header, NotFoundException, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { requireUser } from './auth';
-import { ownedCelebrationScope } from './celebration-presentation';
+import { appearanceField, listPresentationMessages, ownedCelebrationScope, publicMessageScope, withDisplayMode } from './celebration-presentation';
+import { readCardDocument } from './card-document';
+import { streamCardImage } from './card-engine';
+import { visibleBoard } from './design-publication';
+import { giftSettings, giftSummary } from './gift-summary';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const missing = () => new NotFoundException('پیوند دریافت جشن در دسترس نیست.');
+function active() {
+  return { status: 'ACTIVE' as const, archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] };
+}
+
+function delivered(token: string) {
+  if (!/^[\w-]{43}$/.test(token)) throw missing();
+  return { ...active(), scheduledDelivery: { recipientTokenHash: hash(token), status: 'SENT' as const } };
+}
 
 @Controller('owner/celebrations/:slug/delivery/recipient')
 @RequiresSession()
@@ -20,8 +32,7 @@ export class RecipientLinkController {
     const { count } = await prisma.scheduledDelivery.updateMany({
       where: {
         status: { in: ['SCHEDULED', 'SENT'] },
-        celebration: { ...ownedCelebrationScope(slug, user.id), status: 'ACTIVE', archivedAt: null,
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+        celebration: { ...ownedCelebrationScope(slug, user.id), ...active() },
       },
       data: { recipientTokenHash: token ? hash(token) : null },
     });
@@ -40,10 +51,58 @@ export class RecipientAccessController {
     if (!/^[\w-]{43}$/.test(token)) throw missing();
     const record = await prisma.scheduledDelivery.findFirst({
       where: { recipientTokenHash: hash(token), status: { in: ['SCHEDULED', 'SENT'] },
-        celebration: { status: 'ACTIVE', archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } },
+        celebration: active() },
       select: { status: true, scheduledFor: true, deliveredAt: true },
     });
     if (!record) throw missing();
     return record;
+  }
+
+  @Get(':token/content')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  async content(@Param('token') token: string) {
+    const scope = delivered(token);
+    const record = await prisma.celebration.findFirst({ where: scope, select: {
+      slug: true, title: true, description: true, cardTheme: true, coverId: true, ...appearanceField,
+      beneficiary: { select: { displayName: true } }, currency: true, goalAmount: true,
+      giftSelection: { select: { suggestion: { select: { title: true, description: true } } } },
+      settings: { select: giftSettings }, cardDocument: { select: { publishedDocument: true } }, boardDocument: { select: { publishedDocument: true } },
+    } });
+    if (!record) throw missing();
+    const { cardDocument, boardDocument, giftSelection, settings, currency, goalAmount, ...rest } = record;
+    const presentation = withDisplayMode(rest);
+    const publishedDesign = presentation.displayMode === 'BOARD'
+      ? boardDocument?.publishedDocument && { kind: 'BOARD', document: visibleBoard(boardDocument.publishedDocument) }
+      : cardDocument?.publishedDocument && { kind: 'CARD', document: readCardDocument(cardDocument.publishedDocument) };
+    const [messagePage, gifts] = await Promise.all([listPresentationMessages(scope, 'public'), giftSummary(scope, settings, currency, goalAmount)]);
+    return { ...presentation, publishedDesign: publishedDesign ?? null, messagePage, gifts, selectedGift: giftSelection?.suggestion ?? null };
+  }
+
+  @Get(':token/messages')
+  @Header('Cache-Control', 'private, no-store')
+  async messages(@Param('token') token: string, @Query('cursor') cursor?: string) {
+    const scope = delivered(token);
+    if (!await prisma.celebration.findFirst({ where: scope, select: { id: true } })) throw missing();
+    return listPresentationMessages(scope, 'public', cursor);
+  }
+
+  @Get(':token/media/:id')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
+  @Header('Referrer-Policy', 'no-referrer')
+  async media(@Param('token') token: string, @Param('id', ParseUUIDPipe) id: string) {
+    const scope = delivered(token);
+    const asset = await prisma.mediaAsset.findFirst({
+      where: { id, status: 'READY', storageProvider: 'S3', deletedAt: null, OR: [
+        { celebrationCovers: { some: scope } },
+        { messages: { some: { ...publicMessageScope, contribution: { status: 'CONFIRMED', celebration: scope } } } },
+        { cardLayers: { some: { published: true, cardDocument: { celebration: {
+          ...scope, AND: { OR: [{ design: null }, { design: { displayMode: 'CARD' } }] },
+        } } } } },
+      ] },
+      select: { storageKey: true, contentType: true, sizeBytes: true },
+    });
+    return streamCardImage(asset);
   }
 }

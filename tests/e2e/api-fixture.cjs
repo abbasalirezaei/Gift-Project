@@ -125,11 +125,20 @@ createServer(async (request, response) => {
   }
   const note = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام عمومی آزمون', author: 'ناشناس' };
   const messagePage = { items: [note], nextCursor: null };
-  if (request.method === 'GET' && url.pathname === '/api/recipient/' + 's'.repeat(43)) {
+  if (request.method === 'GET' && ['s', 'b'].some(char => url.pathname === '/api/recipient/' + char.repeat(43))) {
     return send(200, { status: 'SENT', scheduledFor: '2026-12-01T10:00:00.000Z', deliveredAt: '2026-12-01T10:00:00.000Z' });
   }
   if (request.method === 'GET' && url.pathname === '/api/recipient/' + 'p'.repeat(43)) {
     return send(200, { status: 'SCHEDULED', scheduledFor: new Date(Date.now() + 120000).toISOString(), deliveredAt: null });
+  }
+  if (request.method === 'GET' && ['s', 'b'].some(char => url.pathname === '/api/recipient/' + char.repeat(43) + '/content')) {
+    const board = url.pathname.includes('b'.repeat(43));
+    const fixture = publicationFixtures.get(board ? 'publication-board' : 'publication-card');
+    return send(200, {
+      ...fixture.celebration, beneficiary: null, messagePage,
+      publishedDesign: { kind: fixture.celebration.displayMode, document: fixture.document },
+      selectedGift: { title: 'یادگاری گروهی', description: null },
+    });
   }
   if (request.method === 'GET' && url.pathname === '/api/celebrations/' + checkoutSlug) {
     return send(200, {
