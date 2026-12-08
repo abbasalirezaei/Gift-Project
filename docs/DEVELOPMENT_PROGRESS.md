@@ -38,6 +38,8 @@ Stage F tasks 50–53 add simulated checkout and the signed webhook, participant
 
 Stage G starts with the owner delivery API and BullMQ worker in task 54. See the [Service 01 audit](SERVICE_01_AUDIT.md#16-stage-g-implementation).
 
+Stage G tasks 55–63 add recipient link access, the delivery reveal and gallery, recipient thanks, reminders, the notification inbox and SMTP channel, email preference enforcement, and the Persian calendar. SMTP was exercised using Mailpit. Real MinIO transfers remain deferred.
+
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

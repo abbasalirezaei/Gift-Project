@@ -171,4 +171,16 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   await retryUntil(async () => (await prisma.notificationDelivery.findFirst({ where: { notificationId: suppressed.id } }))?.status === 'SKIPPED');
   assert.equal((await prisma.notificationDelivery.findFirstOrThrow({ where: { notificationId: suppressed.id } })).lastError, 'email-disabled');
   assert.equal((await (await notificationCall(owner)).json()).unread, 1);
+  const calendar = `${url.split('/api/')[0]}/api/calendar`;
+  const query = new URLSearchParams({ from: new Date(+due - 1000).toISOString(),
+    until: new Date(Date.now() + 60_000).toISOString() });
+  assert.equal((await fetch(calendar + '?' + query)).status, 401);
+  const ownerEvents = await (await fetch(calendar + '?' + query, { headers: { cookie: `gift_session=${owner.token}` } })).json();
+  assert.ok(ownerEvents.items.some(item => item.id === requestId && item.kind === 'REMINDER'));
+  assert.ok(ownerEvents.items.some(item => item.id === record.id && item.kind === 'DELIVERY'));
+  const coAdminEvents = await (await fetch(calendar + '?' + query, { headers: { cookie: `gift_session=${coAdmin.token}` } })).json();
+  assert.ok(coAdminEvents.items.some(item => item.id === record.id));
+  assert.ok(coAdminEvents.items.every(item => item.id !== requestId));
+  assert.equal((await fetch(calendar + '?from=2026-02-31T00:00:00Z&until=2026-03-10T00:00:00Z',
+    { headers: { cookie: `gift_session=${owner.token}` } })).status, 400);
 });

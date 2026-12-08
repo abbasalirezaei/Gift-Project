@@ -230,6 +230,18 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === '/api/calendar') {
+    const from = Date.parse(url.searchParams.get('from'));
+    const until = Date.parse(url.searchParams.get('until'));
+    if (!Number.isFinite(from) || !Number.isFinite(until) || from >= until) return send(400, {});
+    const entries = [
+      { id: '955856d5-3adb-4b93-97d9-85a03ab73886', kind: 'REMINDER', title: 'یادآوری نیلوفر', occasion: 'BIRTHDAY',
+        at: '2026-12-07T21:15:00.000Z', status: 'SCHEDULED' },
+      { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', kind: 'DELIVERY', title: 'جشن پاییزی', occasion: 'OTHER',
+        at: '2026-12-09T12:00:00.000Z', status: 'SENT' },
+    ];
+    return send(200, { items: entries.filter(item => Date.parse(item.at) >= from && Date.parse(item.at) < until), truncated: false });
+  }
   if (request.method === 'GET' && url.pathname === '/api/notifications') {
     return send(200, { items: notificationFixture, unread: notificationFixture.filter(item => !item.readAt).length, nextCursor: null });
   }
