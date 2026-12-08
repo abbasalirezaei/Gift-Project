@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Header, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Header, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { requireUser } from './auth';
 import { managedCelebrationScope, publicCelebrationScope } from './celebration-presentation';
@@ -66,13 +66,19 @@ export class GiftSuggestionsController {
 
   @Post()
   async create(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
-    @Body() input: { title?: unknown; description?: unknown }) {
+    @Body() input: { requestId?: unknown; title?: unknown; description?: unknown }) {
     const user = await requireUser(request);
+    if (typeof input?.requestId !== 'string' || !uuid.test(input.requestId)) throw new BadRequestException('شناسهٔ درخواست معتبر نیست.');
+    const id = input.requestId.toLowerCase();
     const data = readInput(input, false);
-    const item = await prisma.$transaction(async tx => {
+    const item = await giftTransaction(async tx => {
       const celebration = await tx.celebration.findFirst({ where: giftParticipant(slug, user.id), select: { id: true } });
       if (!celebration) throw missing();
-      return tx.giftSuggestion.create({ data: { celebrationId: celebration.id, authorId: user.id, ...data, title: data.title! }, select: fields });
+      const key = { id, celebrationId: celebration.id, authorId: user.id };
+      await tx.giftSuggestion.createMany({ data: [{ ...key, ...data, title: data.title! }], skipDuplicates: true });
+      const suggestion = await tx.giftSuggestion.findFirst({ where: { ...key, removedAt: null }, select: fields });
+      if (!suggestion) throw new ConflictException('شناسهٔ درخواست قابل استفاده نیست.');
+      return suggestion;
     });
     return present(item, user.id);
   }

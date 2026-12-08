@@ -43,6 +43,11 @@ const publicationFixtures = new Map([
     },
   }],
 ]);
+const giftSlug = 'gift-fixture';
+const giftSuggestions = [{
+  id: '955856d5-3adb-4b93-97d9-85a03ab73886', title: 'کتاب شعر', description: null, mine: false,
+}];
+let giftVote = null;
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -107,6 +112,9 @@ createServer(async (request, response) => {
   }
   const note = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام عمومی آزمون', author: 'ناشناس' };
   const messagePage = { items: [note], nextCursor: null };
+  if (request.method === 'GET' && url.pathname === '/api/celebrations/' + giftSlug) {
+    return send(200, { slug: giftSlug, title: 'جشن کتاب', displayMode: 'CARD', beneficiary: null, messagePage });
+  }
   const publicFixture = url.pathname.match(/^\/api\/celebrations\/(publication-(?:board|card))$/);
   if (request.method === 'GET' && publicFixture) {
     const fixture = publicationFixtures.get(publicFixture[1]);
@@ -131,6 +139,55 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  const giftPath = `/api/celebrations/${giftSlug}/gift`;
+  if (url.pathname === giftPath + '/vote') {
+    if (request.method === 'GET') return send(200, { open: true, suggestionId: giftVote, selectedGift: null });
+    if (request.method === 'DELETE') {
+      giftVote = null;
+      return send(200, { suggestionId: null });
+    }
+    if (request.method === 'POST') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { suggestionId } = JSON.parse(raw);
+      if (!giftSuggestions.some(item => item.id === suggestionId)) return send(404, {});
+      if (giftVote && giftVote !== suggestionId) return send(409, {});
+      giftVote = suggestionId;
+      return send(201, { suggestionId });
+    }
+  }
+  if (url.pathname === giftPath + '/suggestions') {
+    if (request.method === 'GET') return send(200, { items: giftSuggestions, nextCursor: null });
+    if (request.method === 'POST') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { title, description, requestId } = JSON.parse(raw);
+      if (!title || !/^[\da-f-]{36}$/i.test(requestId)) return send(400, {});
+      const existing = giftSuggestions.find(item => item.id === requestId);
+      if (existing) return send(201, existing);
+      const suggestion = { id: requestId, title, description, mine: true };
+      giftSuggestions.push(suggestion);
+      return send(201, suggestion);
+    }
+  }
+  if (url.pathname.startsWith(giftPath + '/suggestions/')) {
+    const index = giftSuggestions.findIndex(item => item.id === url.pathname.split('/').at(-1));
+    if (index < 0) return send(404, {});
+    if (request.method === 'GET') return send(200, giftSuggestions[index]);
+    if (!giftSuggestions[index].mine) return send(404, {});
+    if (request.method === 'DELETE') {
+      giftSuggestions.splice(index, 1);
+      return send(200, { ok: true });
+    }
+    if (request.method === 'PATCH') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { title, description } = JSON.parse(raw);
+      if (title !== undefined) giftSuggestions[index].title = title;
+      if (description !== undefined) giftSuggestions[index].description = description;
+      return send(200, giftSuggestions[index]);
+    }
+  }
   const publicationFixture = url.pathname.match(/^\/api\/owner\/celebrations\/(publication-(?:card|board))(\/design-publication)?$/);
   if (publicationFixture) {
     const fixture = publicationFixtures.get(publicationFixture[1]);

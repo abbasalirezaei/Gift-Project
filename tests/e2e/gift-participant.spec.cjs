@@ -1,0 +1,36 @@
+const { expect, test } = require('@playwright/test');
+
+test('a participant signs in, proposes, edits, votes, cancels and removes their suggestion', async ({ page }, testInfo) => {
+  await page.goto('/celebrations/gift-fixture');
+  await page.getByRole('link', { name: 'پیشنهاد هدیه', exact: true }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.locator('#account-email').fill('browser@example.test');
+  await page.locator('#account-password').fill('fixture-password');
+  await page.getByRole('button', { name: 'ورود', exact: true }).click();
+  await expect(page).toHaveURL(/\/c\/gift-fixture\/gift\/suggest$/);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByLabel('عنوان پیشنهاد', { exact: true }).fill('دفتر خاطرات');
+  await page.getByLabel('توضیحات پیشنهاد', { exact: true }).fill('جلد پارچه‌ای');
+  await page.getByRole('button', { name: 'ثبت پیشنهاد' }).click();
+  await expect(page.getByText('پیشنهاد ثبت شد.', { exact: true })).toBeVisible();
+  const screenshot = { fullPage: true, style: 'nextjs-portal { display: none !important; }' };
+  await page.screenshot({ ...screenshot, path: testInfo.outputPath('suggest-desktop.png') });
+  await page.getByText('ویرایش پیشنهاد', { exact: true }).click();
+  await page.getByLabel('عنوان پیشنهاد', { exact: true }).last().fill('آلبوم خاطرات');
+  await page.getByRole('button', { name: 'ذخیرهٔ تغییرات' }).click();
+  await expect(page.getByText('آلبوم خاطرات', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'رأی‌گیری هدیه', exact: true }).click();
+  await page.getByRole('radio', { name: 'آلبوم خاطرات' }).check();
+  await page.getByRole('button', { name: 'ثبت رأی' }).click();
+  await expect(page.getByText('رأی ثبت شد.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'لغو رأی' })).toBeVisible();
+  await page.getByRole('button', { name: 'لغو رأی' }).click();
+  await expect(page.getByText('رأی لغو شد.', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ ...screenshot, path: testInfo.outputPath('vote-mobile.png') });
+  await page.getByRole('link', { name: 'پیشنهاد هدیه', exact: true }).click();
+  await page.getByRole('button', { name: 'حذف پیشنهاد', exact: true }).click();
+  await expect(page.getByText('آلبوم خاطرات', { exact: true })).toHaveCount(0);
+});

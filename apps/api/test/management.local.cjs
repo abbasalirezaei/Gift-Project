@@ -46,8 +46,11 @@ test('message moderation preserves financial records and organizer scopes', asyn
   const manage = `owner/celebrations/${slug}`;
   const suggestions = `celebrations/${slug}/gift/suggestions`;
   await call(suggestions, 401);
-  await call(suggestions, 400, outsider, { title: '   ' });
-  const suggestion = await call(suggestions, 201, outsider, { title: ' کتاب ', description: ' هدیهٔ گروهی ' });
+  await call(suggestions, 400, outsider, { requestId: randomUUID(), title: '   ' });
+  const proposal = { requestId: randomUUID(), title: ' کتاب ', description: ' هدیهٔ گروهی ' };
+  const suggestion = await call(suggestions, 201, outsider, proposal);
+  assert.deepEqual(await call(suggestions, 201, outsider, proposal), suggestion);
+  await call(suggestions, 409, owner, proposal);
   assert.equal(suggestion.title, 'کتاب');
   assert.equal(suggestion.mine, true);
   assert.equal(suggestion.authorId, undefined);
@@ -63,8 +66,8 @@ test('message moderation preserves financial records and organizer scopes', asyn
   await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'UNLISTED' } });
   const votePath = `celebrations/${slug}/gift/vote`;
   const poll = `${manage}/gift/votes`;
-  const firstOption = await call(suggestions, 201, owner, { title: 'قلم' });
-  const secondOption = await call(suggestions, 201, owner, { title: 'دفتر' });
+  const firstOption = await call(suggestions, 201, owner, { title: 'قلم', requestId: randomUUID() });
+  const secondOption = await call(suggestions, 201, owner, { title: 'دفتر', requestId: randomUUID() });
   await call(votePath, 401);
   assert.deepEqual(await call(votePath, 200, outsider), { open: false, suggestionId: null, selectedGift: null });
   await call(votePath, 409, outsider, { suggestionId: firstOption.id });

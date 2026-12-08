@@ -26,10 +26,12 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
     <CelebrationPageView key={slug} slug={slug} />
     <Link href={`/c/${encodeURIComponent(slug)}/wall`}>دیوار پیام‌ها</Link>
     {' · '}<Link href={`/c/${encodeURIComponent(slug)}/media`}>رسانه‌های جشن</Link>
-    {canSend && <nav aria-label="مشارکت در جشن" className="celebration-nav">
-      <Link href={`/c/${encodeURIComponent(slug)}/message`}>نوشتن پیام</Link>
-      {celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}
-    </nav>}
+    <nav aria-label="مشارکت در جشن" className="celebration-nav">
+      {canSend && <Link href={`/c/${encodeURIComponent(slug)}/message`}>نوشتن پیام</Link>}
+      {canSend && celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}>امضای کارت</Link>}
+      <Link href={`/c/${encodeURIComponent(slug)}/gift/suggest`}>پیشنهاد هدیه</Link>
+      <Link href={`/c/${encodeURIComponent(slug)}/vote`}>رأی‌گیری هدیه</Link>
+    </nav>
     {canSend && <MessageForm slug={slug} requireEmail={celebration.requiresGuestEmail} canAttach={active}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}
     {!canSend && celebration.memberMessages && <Link href="/login">برای ثبت پیام وارد حساب شوید</Link>}

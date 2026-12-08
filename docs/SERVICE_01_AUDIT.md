@@ -226,3 +226,8 @@ Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated
 - Task 42 adds the responsive Board Editor under the celebration design dashboard. It supports live grid and masonry previews, header and theme controls, versioned saves, post moderation, and a link to guest message moderation. Chrome verified editing, persistence, version conflicts, and mobile width.
 - Task 43 exposes the versioned built-in design catalog at `GET /api/design-assets` with optional `category=sticker|background|font|theme`. The catalog requires a session and shares identifiers and presets with the editors.
 - Task 44 adds saved-draft preview and owner publication at `GET/POST /api/owner/celebrations/:slug/design-publication`. Initial publication can activate a draft at its selected visibility in the same transaction. Later saves preserve the published document until the owner publishes another version. Public responses omit hidden board posts and serve only card images linked to the published version of an accessible celebration. PostgreSQL verified scopes, draft/public isolation and media references. Chrome verified both preview and publication flows. Real MinIO transfers remain deferred.
+
+## 15. Stage F implementation
+
+- Tasks 45–47 add signed-in gift suggestions, one vote per account per celebration, vote cancellation, organizer poll controls and aggregate results, and owner-only final selection. PostgreSQL verified authorization, request replay, concurrent vote submissions, and final selection.
+- Task 48 adds the participant routes `/c/[slug]/gift/suggest` and `/c/[slug]/vote` with sign-in return, proposal management, voting and final gift display. Chrome verified the sign-in and proposal/vote round trips and mobile width.
