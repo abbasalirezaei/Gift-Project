@@ -58,6 +58,9 @@ let pollOpen = false;
 let pollGift = null;
 const checkoutPayments = new Map();
 const checkoutSlug = 'checkout-fixture';
+const refundOrganizerPath = '/api/owner/celebrations/refund-fixture';
+const paidFixtureId = '4bf53969-5f1a-471d-a890-671c714308b8';
+const refunds = [];
 const editorDocument = {
   version: 0,
   document: { schemaVersion: 1, pages: [{ id: '955856d5-3adb-4b93-97d9-85a03ab73886', background: null, layers: [] }] },
@@ -191,16 +194,51 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === '/api/admin/users') return send(200, { items: [], hasMore: false });
+  if (request.method === 'GET' && url.pathname === '/api/admin/refunds') return send(200, { items: refunds, nextCursor: null });
+  if (request.method === 'POST' && /^\/api\/admin\/refunds\/[\da-f-]+\/decision$/.test(url.pathname)) {
+    if (request.headers['x-gift-admin-action'] !== '1') return send(403, {});
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    const refund = refunds.find(item => item.id === url.pathname.split('/').at(-2));
+    if (!refund || !body.confirmed || !['approve', 'reject'].includes(body.action)) return send(400, {});
+    if (refund.status !== 'REQUESTED') return send(409, {});
+    refund.status = body.action === 'approve' ? 'SUCCEEDED' : 'CANCELLED';
+    refund.processedAt = '2026-12-08T11:00:00.000Z';
+    return send(201, refund);
+  }
+  if (url.pathname === refundOrganizerPath + '/finances/refunds') {
+    const payment = url.searchParams.get('payment');
+    const reserved = refunds.filter(item => item.status !== 'CANCELLED').reduce((total, item) => total + Number(item.amount), 0);
+    if (request.method === 'GET') return send(200, { canRequest: true,
+      payment: payment ? { id: paidFixtureId, amount: '12000', available: String(12000 - reserved), currency: 'IRR' } : null,
+      items: refunds, nextCursor: null,
+    });
+    if (request.method === 'POST') {
+      let raw = '';
+      for await (const chunk of request) raw += chunk;
+      const { requestId, amount, reason, paymentId } = JSON.parse(raw);
+      if (!/^[\da-f-]{36}$/i.test(requestId) || !/^[1-9]\d*$/.test(amount) || !reason || paymentId !== paidFixtureId) return send(400, {});
+      const existing = refunds.find(item => item.id === requestId);
+      if (existing) return send(201, existing);
+      if (Number(amount) > 12000 - reserved) return send(409, {});
+      const row = { id: requestId, paymentId, amount, reason, status: 'REQUESTED', currency: 'IRR',
+        celebrationTitle: 'جشن مالی', createdAt: '2026-12-08T10:00:00.000Z', processedAt: null };
+      refunds.unshift(row);
+      return send(201, row);
+    }
+  }
   if (request.method === 'GET' && url.pathname === pollOrganizerPath) return send(200, {
     ...management, slug: 'poll-fixture', archivedAt: null, status: 'ACTIVE', visibility: 'UNLISTED', managementRole: 'OWNER',
   });
-  if (request.method === 'GET' && url.pathname === pollOrganizerPath + '/finances') {
-    const capture = { id: '955856d5-3adb-4b93-97d9-85a03ab73886', paymentId: '4bf53969-5f1a-471d-a890-671c714308b8',
-      type: 'CAPTURE', amount: '12000', currency: 'IRR', createdAt: '2026-12-08T10:00:00.000Z' };
-    const refund = { ...capture, id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', type: 'REFUND', amount: '-2000' };
+  if (request.method === 'GET' && [pollOrganizerPath + '/finances', refundOrganizerPath + '/finances'].includes(url.pathname)) {
+    const capture = { id: '955856d5-3adb-4b93-97d9-85a03ab73886', paymentId: paidFixtureId,
+      type: 'CAPTURE', amount: '12000', currency: 'IRR', createdAt: '2026-12-08T10:00:00.000Z', refundable: true };
+    const refund = { ...capture, id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', type: 'REFUND', amount: '-2000', refundable: false };
     const after = url.searchParams.get('after');
     return send(200, { title: 'جشن مالی', currency: 'IRR', goal: '25000', gross: '12000', refunded: '2000', net: '10000',
-      pending: '2500', items: after ? [capture] : [refund, capture], nextCursor: after ? null : refund.id });
+      pending: '2500', canRequestRefund: true, items: after ? [capture] : [refund, capture], nextCursor: after ? null : refund.id });
   }
   if (request.method === 'GET' && url.pathname === organizerGiftPath) return send(200, {
     open: pollOpen, selectedGift: pollGift, canChoose: true, voteCount: pollEntries.reduce((count, item) => count + item.votes, 0),

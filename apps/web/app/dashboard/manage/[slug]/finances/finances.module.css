@@ -46,6 +46,7 @@
 .amount { font-weight: 700; }
 .amount[data-type="REFUND"] { color: var(--coral); }
 .date { color: var(--soft); }
+.refundLink { display: block; margin-block-start: .25rem; font-size: .85rem; }
 .pagination { margin-block-start: 1rem; }
 
 @media (max-width: 42rem) {

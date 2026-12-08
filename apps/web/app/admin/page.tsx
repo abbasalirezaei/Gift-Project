@@ -120,6 +120,7 @@ export default async function Admin({ searchParams }: {
       <Link aria-current={tab === 'users' ? 'page' : undefined} href="/admin">کاربران</Link>
       <Link aria-current={tab === 'reports' ? 'page' : undefined} href="/admin?tab=reports">گزارش‌های محتوا</Link>
       <Link aria-current={tab === 'templates' ? 'page' : undefined} href="/admin?tab=templates">قالب‌ها</Link>
+      <Link href="/admin/refunds">بازپرداخت‌ها</Link>
     </nav>
     {query.result === 'saved' && <p role="status">تغییر ذخیره شد.</p>}
     {query.result === 'conflict' && <p role="alert">این مورد تغییر کرده است. اطلاعات فعلی را دوباره بررسی کنید.</p>}

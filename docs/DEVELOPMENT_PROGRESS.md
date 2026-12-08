@@ -34,6 +34,8 @@ Stage F tasks 45–47 add the suggestion and voting APIs and organizer poll mana
 
 Tasks 48–49 add participant and organizer gift pages with Chrome coverage for proposals, voting and final selection.
 
+Stage F tasks 50–53 add simulated checkout and the signed webhook, participant payment pages, the organizer financial ledger, and organizer-requested refunds with an admin decision. No real payment provider is configured. PostgreSQL and Chrome cover the simulated flows.
+
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

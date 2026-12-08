@@ -11,9 +11,11 @@ type Finances = {
   refunded: string;
   net: string;
   pending: string;
+  canRequestRefund: boolean;
   items: {
     id: string;
     paymentId: string;
+    refundable: boolean;
     type: 'CAPTURE' | 'REFUND';
     amount: string;
     currency: string;
@@ -38,6 +40,7 @@ export default async function FinancesPage({ params, searchParams }: {
   const finances = await managementRead<Finances>(slug, `finances${query}`);
 
   return <ManagementPage slug={slug} title="خلاصهٔ مالی">
+    <nav className="manage-links" aria-label="بخش‌های مالی"><Link href={`${path}/refunds`}>بازپرداخت‌ها</Link></nav>
     {!finances ? <p role="alert">دریافت اطلاعات مالی ممکن نشد. <Link href={path}>بازگشت به ابتدای فهرست</Link></p> : <>
       <p className={styles.celebration} dir="auto">{finances.title}</p>
       <dl className={styles.summary} aria-label="مبالغ مشارکت">
@@ -72,7 +75,11 @@ export default async function FinancesPage({ params, searchParams }: {
             {finances.items.map(item => <tr key={item.id}>
               <th scope="row">{ledgerTypes[item.type]}</th>
               <td className={styles.amount} data-type={item.type}><bdi>{formatGiftAmount(item.amount, item.currency)}</bdi></td>
-              <td className={styles.date}><time dateTime={item.createdAt}>{localDate.format(new Date(item.createdAt))}</time></td>
+              <td className={styles.date}>
+                <time dateTime={item.createdAt}>{localDate.format(new Date(item.createdAt))}</time>
+                {finances.canRequestRefund && item.refundable && <Link className={styles.refundLink}
+                  href={`${path}/refunds?payment=${encodeURIComponent(item.paymentId)}`}>درخواست بازپرداخت</Link>}
+              </td>
             </tr>)}
           </tbody>
         </table> : <p>در این صفحه تراکنشی برای نمایش وجود ندارد.</p>}

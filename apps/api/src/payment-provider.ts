@@ -13,6 +13,8 @@ export interface PaymentProvider {
   readonly name: string;
   initiate(payment: { id: string; amount: bigint; currency: string }): { reference: string };
   verifyWebhook(body: unknown, signature: unknown): PaymentEvent | null;
+  refund(refund: { id: string; paymentReference: string; amount: bigint; currency: string }):
+    { status: 'SUCCEEDED'; reference: string } | { status: 'FAILED'; reason: string };
 }
 
 export function paymentOutcome(value: unknown): value is PaymentOutcome {
@@ -24,6 +26,11 @@ class SimulatedPaymentProvider implements PaymentProvider {
 
   initiate(payment: { id: string }) {
     return { reference: payment.id };
+  }
+
+  refund(refund: { id: string; paymentReference: string; amount: bigint }) {
+    if (!refund.paymentReference || refund.amount <= 0n) return { status: 'FAILED' as const, reason: 'درخواست بازپرداخت آزمایشی معتبر نیست.' };
+    return { status: 'SUCCEEDED' as const, reference: `refund:${refund.id}` };
   }
 
   simulate(payment: { providerReference: string; amount: bigint; currency: string }, outcome: PaymentOutcome): PaymentEvent {

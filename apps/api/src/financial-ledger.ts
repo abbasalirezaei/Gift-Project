@@ -4,6 +4,7 @@ import { requireUser } from './auth';
 import { managementMembership } from './celebration-presentation';
 import { RequiresSession } from './features/auth/session.guard';
 import { giftTransaction } from './gift-transaction';
+import { paymentProvider } from './payment-provider';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const pageSize = 25;
@@ -27,7 +28,8 @@ export class FinancialLedgerController {
     return giftTransaction(async tx => {
       const celebration = await tx.celebration.findFirst({
         where: { slug, ...managementMembership(user.id) },
-        select: { id: true, title: true, currency: true, goalAmount: true },
+        select: { id: true, title: true, currency: true, goalAmount: true,
+          members: { where: { userId: user.id, role: 'OWNER' }, select: { role: true } } },
       });
       if (!celebration) throw new NotFoundException('خلاصهٔ مالی در دسترس نیست.');
       const payment = { currency: celebration.currency, contribution: { celebrationId: celebration.id, type: 'FINANCIAL' } } as const;
@@ -46,7 +48,7 @@ export class FinancialLedgerController {
           ] } : {}) },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: pageSize + 1,
           select: { id: true, paymentId: true, type: true, createdAt: true, metadata: true,
-            payment: { select: { amount: true, currency: true } } },
+            payment: { select: { amount: true, currency: true, provider: true, providerReference: true } } },
         }),
       ]);
       const received = gross._sum.amount ?? 0n;
@@ -54,10 +56,11 @@ export class FinancialLedgerController {
       return {
         title: celebration.title, currency: celebration.currency, goal: celebration.goalAmount?.toString() ?? null,
         gross: received.toString(), refunded: returned.toString(), net: (received - returned).toString(),
-        pending: (pending._sum.amount ?? 0n).toString(),
+        pending: (pending._sum.amount ?? 0n).toString(), canRequestRefund: celebration.members.length > 0,
         items: entries.slice(0, pageSize).map(entry => ({
           id: entry.id, paymentId: entry.paymentId, type: entry.type, createdAt: entry.createdAt, currency: entry.payment.currency,
           amount: entry.type === 'REFUND' ? refundAmount(entry.metadata) : entry.payment.amount.toString(),
+          refundable: entry.type === 'CAPTURE' && entry.payment.provider === paymentProvider.name && !!entry.payment.providerReference,
         })),
         nextCursor: entries.length > pageSize ? entries[pageSize - 1].id : null,
       };

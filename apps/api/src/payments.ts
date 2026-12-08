@@ -6,6 +6,7 @@ import { publicCelebrationScope } from './celebration-presentation';
 import { prisma } from './db';
 import { giftTransaction } from './gift-transaction';
 import { type PaymentEvent, paymentOutcome, paymentProvider, simulatedPaymentProvider } from './payment-provider';
+import { netGiftAmount } from './gift-summary';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const unavailable = () => new NotFoundException('پرداخت در دسترس نیست.');
@@ -44,10 +45,7 @@ function financialScope(slug: string, userId: string | null): Prisma.Celebration
 
 async function hasCapacity(tx: Prisma.TransactionClient, celebrationId: string, amount: bigint, goal: bigint | null, overfunding: boolean) {
   if (overfunding || goal === null) return true;
-  const { _sum } = await tx.contribution.aggregate({
-    where: { celebrationId, type: 'FINANCIAL', status: { in: ['CONFIRMED', 'PARTIALLY_REFUNDED'] } }, _sum: { amount: true },
-  });
-  return (_sum.amount ?? 0n) + amount <= goal;
+  return await netGiftAmount(tx, { celebrationId }) + amount <= goal;
 }
 
 export async function applyPaymentEvent(tx: Prisma.TransactionClient, event: PaymentEvent) {
