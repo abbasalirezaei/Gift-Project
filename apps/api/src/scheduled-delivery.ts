@@ -61,7 +61,8 @@ export class ScheduledDeliveryController {
         throw new ConflictException('تحویل به جشن فعال و زمان معتبر نیاز دارد.');
       }
       const data = { idempotencyKey: key, scheduledFor: action === 'cancel' ? current!.scheduledFor : target,
-        status: action === 'cancel' ? 'CANCELLED' as const : 'SCHEDULED' as const, attempts: 0, lastError: null };
+        status: action === 'cancel' ? 'CANCELLED' as const : 'SCHEDULED' as const, attempts: 0, lastError: null,
+        ...(action === 'cancel' ? { recipientTokenHash: null } : {}) };
       const delivery = await tx.scheduledDelivery.upsert({
         where: { celebrationId: celebration.id }, create: { celebrationId: celebration.id, ...data },
         update: data, select: fields,

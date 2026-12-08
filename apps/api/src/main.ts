@@ -23,6 +23,10 @@ import { CelebrationsModule } from './features/celebrations/celebrations.module'
 import { ProfileModule } from './features/profile/profile.module';
 import { TemplatesModule } from './features/templates/templates.module';
 
+function logPath(url: string) {
+  return url.split('?')[0].replace(/^\/api\/recipient(?:\/.*)?$/i, '/api/recipient/[redacted]');
+}
+
 @Catch()
 class ApiExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -31,7 +35,7 @@ class ApiExceptionFilter implements ExceptionFilter {
     const response = context.getResponse<{ status(code: number): { json(body: unknown): void } }>();
     const status = exception instanceof HttpException ? exception.getStatus() : 500;
     const body = exception instanceof HttpException ? exception.getResponse() : 'Internal server error';
-    if (status >= 500) logger.error({ err: exception, method: request.method, path: request.url, status }, 'request failed');
+    if (status >= 500) logger.error({ err: exception, method: request.method, path: logPath(request.url), status }, 'request failed');
     response.status(status).json(typeof body === 'string' ? { statusCode: status, message: body } : body);
   }
 }
@@ -124,7 +128,7 @@ export async function createApiApp(environment = validateEnvironment(), requestL
     const startedAt = Date.now();
     const requestId = randomUUID();
     response.setHeader('x-request-id', requestId);
-    const path = request.url.split('?')[0];
+    const path = logPath(request.url);
     response.on('finish', () => logger.info({ requestId, method: request.method, path, status: response.statusCode, durationMs: Date.now() - startedAt }, 'request completed'));
     next();
   });

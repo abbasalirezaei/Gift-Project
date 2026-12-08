@@ -13,7 +13,7 @@ export async function endCelebration(where: Prisma.CelebrationWhereInput, id: st
     });
     if (!updated.count) return false;
     await tx.scheduledDelivery.updateMany({
-      where: { celebrationId: id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' },
+      where: { celebrationId: id, status: 'SCHEDULED' }, data: { status: 'CANCELLED', recipientTokenHash: null },
     });
     await tx.occasionReminder.updateMany({
       where: { celebrationId: id, status: 'SCHEDULED' }, data: { status: 'CANCELLED' },

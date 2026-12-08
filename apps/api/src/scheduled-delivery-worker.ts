@@ -30,7 +30,7 @@ export function startDeliveryWorker() {
         where: { ...where, celebration: { status: 'ACTIVE', archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } },
         data: { status: 'SENT', deliveredAt: now, attempts: { increment: 1 } },
       });
-      if (!applied.count) await tx.scheduledDelivery.updateMany({ where, data: { status: 'CANCELLED' } });
+      if (!applied.count) await tx.scheduledDelivery.updateMany({ where, data: { status: 'CANCELLED', recipientTokenHash: null } });
     });
   });
   worker.on('error', () => logger.error('celebration delivery worker unavailable'));

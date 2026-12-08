@@ -45,12 +45,25 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   const scheduled = await send(201, owner, first);
   assert.equal(scheduled.delivery.status, 'SCHEDULED');
   assert.deepEqual(await send(201, owner, first), scheduled);
+  const issue = (member, body = {}) => fetch(url + '/recipient', {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie: `gift_session=${member.token}` }, body: JSON.stringify(body),
+  });
+  const readRecipient = token => fetch(`${url.split('/api/')[0]}/api/recipient/${token}`);
+  assert.equal((await issue(coAdmin)).status, 404);
+  const { token } = await (await issue(owner)).json();
+  assert.match(token, /^[\w-]{43}$/);
+  const preDelivery = await readRecipient(token);
+  assert.match(preDelivery.headers.get('cache-control'), /no-store/);
+  assert.equal((await preDelivery.json()).status, 'SCHEDULED');
+  const { token: replacement } = await (await issue(owner)).json();
+  assert.equal((await readRecipient(token)).status, 404);
   const second = { ...first, requestId: randomUUID(), previous: first.requestId, scheduledFor: new Date(Date.now() + 90_000).toISOString() };
   await send(201, owner, second);
   await send(409, owner, { action: 'cancel', previous: first.requestId, requestId: randomUUID() });
   const cancelled = { action: 'cancel', previous: second.requestId, requestId: randomUUID() };
   await send(201, owner, cancelled);
   assert.equal((await send(200, owner)).delivery.status, 'CANCELLED');
+  assert.equal((await readRecipient(replacement)).status, 404);
   const record = await prisma.scheduledDelivery.findUniqueOrThrow({ where: { celebrationId: celebration.id } });
   const obsolete = await notificationsQueue.add('celebration-delivery', { id: record.id, idempotencyKey: second.requestId });
   const retryUntil = async check => {
@@ -67,6 +80,10 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   await enqueueDueDeliveries();
   await retryUntil(async () => (await send(200, owner)).delivery.status === 'SENT');
   assert.ok((await send(200, owner)).delivery.deliveredAt);
+  const { token: sentToken } = await (await issue(owner)).json();
+  assert.equal((await (await readRecipient(sentToken)).json()).status, 'SENT');
+  assert.equal((await (await issue(owner, { revoke: true })).json()).token, null);
+  assert.equal((await readRecipient(sentToken)).status, 404);
   assert.equal((await prisma.scheduledDelivery.findUniqueOrThrow({ where: { id: record.id } })).attempts, 1);
   await send(409, owner, { action: 'cancel', previous: immediate.requestId, requestId: randomUUID() });
 });
