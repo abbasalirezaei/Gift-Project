@@ -1,9 +1,29 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { notificationsQueue } from './background-queue';
+import { enqueueDueDeliveries, startDeliveryWorker } from './scheduled-delivery-worker';
+import { logger } from './logger';
 
 @Injectable()
 export class QueueLifecycle implements OnModuleDestroy {
+  private worker?: ReturnType<typeof startDeliveryWorker>;
+  private timer?: ReturnType<typeof setInterval>;
+  private sweep?: Promise<void>;
+
+  start() {
+    this.worker = startDeliveryWorker();
+    const run = () => {
+      if (!this.sweep) this.sweep = enqueueDueDeliveries()
+        .catch(() => { logger.error('celebration delivery sweep failed'); })
+        .finally(() => { this.sweep = undefined; });
+    };
+    this.timer = setInterval(run, 2000);
+    this.timer.unref();
+    run();
+  }
+
   async onModuleDestroy() {
+    clearInterval(this.timer);
+    await this.worker?.close();
     await notificationsQueue.close();
   }
 }

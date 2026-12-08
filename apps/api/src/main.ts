@@ -142,6 +142,7 @@ async function bootstrap() {
   const environment = validateEnvironment();
   const app = await createApiApp(environment);
   await app.listen(environment.apiPort, '127.0.0.1');
+  app.get(QueueLifecycle).start();
 }
 
 if (require.main === module) void bootstrap().catch((error: unknown) => {

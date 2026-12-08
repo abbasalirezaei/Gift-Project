@@ -36,6 +36,8 @@ Tasks 48–49 add participant and organizer gift pages with Chrome coverage for 
 
 Stage F tasks 50–53 add simulated checkout and the signed webhook, participant payment pages, the organizer financial ledger, and organizer-requested refunds with an admin decision. No real payment provider is configured. PostgreSQL and Chrome cover the simulated flows.
 
+Stage G starts with the owner delivery API and BullMQ worker in task 54. See the [Service 01 audit](SERVICE_01_AUDIT.md#16-stage-g-implementation).
+
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules
