@@ -30,10 +30,11 @@ export async function runNotificationEmail(data: Record<string, unknown>, now = 
       deliveredAt: status === 'SENT' ? new Date() : null } });
   if (delivery.attempts > maxAttempts) return finish('FAILED', 'attempt-limit');
   const row = await prisma.notificationDelivery.findUniqueOrThrow({ where: { id }, select: { notification: { select: {
-    id: true, type: true, payload: true, user: { select: { email: true, deletedAt: true } },
+    id: true, type: true, payload: true, user: { select: { email: true, deletedAt: true, emailNotificationsEnabled: true } },
   } } } });
   const { user, type, payload } = row.notification;
   const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env;
+  if (!user.emailNotificationsEnabled) return finish('SKIPPED', 'email-disabled');
   if (!user.email || user.deletedAt || !SMTP_HOST || !SMTP_FROM) return finish('SKIPPED');
   const transport = createTransport({
     host: SMTP_HOST, port: Number(SMTP_PORT ?? 587), secure: SMTP_SECURE === 'true',

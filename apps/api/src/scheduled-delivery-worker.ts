@@ -30,11 +30,24 @@ export function startDeliveryWorker() {
     const now = new Date();
     await giftTransaction(async tx => {
       const where = { id, idempotencyKey, status: 'SCHEDULED' as const, scheduledFor: { lte: now } };
-      const applied = await tx.scheduledDelivery.updateMany({
+      const [applied] = await tx.scheduledDelivery.updateManyAndReturn({
         where: { ...where, celebration: { status: 'ACTIVE', archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } },
         data: { status: 'SENT', deliveredAt: now, attempts: { increment: 1 } },
+        select: { celebrationId: true },
       });
-      if (!applied.count) await tx.scheduledDelivery.updateMany({ where, data: { status: 'CANCELLED', recipientTokenHash: null } });
+      if (!applied) {
+        await tx.scheduledDelivery.updateMany({ where, data: { status: 'CANCELLED', recipientTokenHash: null } });
+        return;
+      }
+      const celebration = await tx.celebration.findUniqueOrThrow({ where: { id: applied.celebrationId }, select: {
+        title: true, members: { where: { role: 'OWNER', user: { deletedAt: null } }, select: { userId: true } },
+      } });
+      for (const member of celebration.members) {
+        await tx.notification.create({ data: {
+          userId: member.userId, type: 'DELIVERY', payload: { title: celebration.title },
+          deliveries: { create: { channel: 'EMAIL' } },
+        } });
+      }
     });
   });
   worker.on('error', () => logger.error('celebration delivery worker unavailable'));

@@ -152,9 +152,11 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   const notificationCall = (member, suffix = '', method = 'GET') => fetch(notifications + suffix, {
     method, headers: { cookie: `gift_session=${member.token}` },
   });
-  assert.equal((await (await notificationCall(owner)).json()).unread, 1);
+  assert.equal((await (await notificationCall(owner)).json()).unread, 2);
   assert.equal((await notificationCall(coAdmin, `/${requestId}/read`, 'POST')).status, 404);
   assert.equal((await notificationCall(owner, `/${requestId}/read`, 'POST')).status, 201);
+  assert.equal((await (await notificationCall(owner)).json()).unread, 1);
+  assert.equal((await notificationCall(owner, '/read-all', 'POST')).status, 201);
   assert.equal((await (await notificationCall(owner)).json()).unread, 0);
   if (process.env.GIFT_TEST_MAILPIT_ORIGIN) {
     await enqueueDueEmail();
@@ -162,4 +164,11 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
     const mail = await (await fetch(process.env.GIFT_TEST_MAILPIT_ORIGIN + '/api/v1/messages')).json();
     assert.ok(mail.messages.some(item => item.To.some(to => to.Address === inbox) && item.Subject === 'یادآوری مناسبت'));
   }
+  const suppressed = await prisma.notification.create({ data: { userId: owner.userId, type: 'GENERAL',
+    payload: {}, deliveries: { create: { channel: 'EMAIL' } } } });
+  await prisma.user.update({ where: { id: owner.userId }, data: { emailNotificationsEnabled: false } });
+  await enqueueDueEmail();
+  await retryUntil(async () => (await prisma.notificationDelivery.findFirst({ where: { notificationId: suppressed.id } }))?.status === 'SKIPPED');
+  assert.equal((await prisma.notificationDelivery.findFirstOrThrow({ where: { notificationId: suppressed.id } })).lastError, 'email-disabled');
+  assert.equal((await (await notificationCall(owner)).json()).unread, 1);
 });

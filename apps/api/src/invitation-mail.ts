@@ -1,9 +1,14 @@
 import nodemailer from 'nodemailer';
+import { prisma } from './db';
 
 export async function sendInvitationEmail(email: string, token: string) {
   const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, WEB_ORIGIN } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD || !SMTP_FROM) return false;
   try {
+    const recipient = await prisma.user.findFirst({
+      where: { email, deletedAt: null }, select: { emailNotificationsEnabled: true },
+    });
+    if (recipient?.emailNotificationsEnabled === false) return false;
     const url = new URL(`/invite/${token}`, WEB_ORIGIN ?? 'http://127.0.0.1:3000');
     const transport = nodemailer.createTransport({
       host: SMTP_HOST,
