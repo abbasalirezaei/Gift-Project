@@ -7,7 +7,8 @@ import { TextInput } from '../ui';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
-export function LoginForm({ destination = '/dashboard' }: { destination?: string }) {
+export function LoginForm({ destination = '/dashboard', locale = 'fa-IR' }: { destination?: string; locale?: string }) {
+  const english = locale === 'en-US';
   const router = useRouter();
   const emailInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
@@ -22,6 +23,7 @@ export function LoginForm({ destination = '/dashboard' }: { destination?: string
   }, [step, busy]);
 
   function errorMessage(value: unknown, fallback: string) {
+    if (english) return 'Could not confirm your sign-in. Check your details and try again.';
     if (typeof value === 'string' && /[\u0600-\u06ff]/.test(value)) return value;
     if (Array.isArray(value)) {
       const text = value.filter((item): item is string => typeof item === 'string').join('، ');
@@ -43,7 +45,8 @@ export function LoginForm({ destination = '/dashboard' }: { destination?: string
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorMessage(body.message, 'ارسال کد انجام نشد. کمی بعد دوباره تلاش کنید.'));
       setStep('code');
-      setMessage(body.developmentDelivery ? 'حالت توسعه فعال است؛ کد در خروجی API نمایش داده شده.' : 'اگر ایمیل معتبر باشد، کد ورود برایت ارسال شده است.');
+      setMessage(english ? 'If the address is valid, a sign-in code has been sent.'
+        : body.developmentDelivery ? 'حالت توسعه فعال است؛ کد در خروجی API نمایش داده شده.' : 'اگر ایمیل معتبر باشد، کد ورود برایت ارسال شده است.');
     } catch (cause) { setError(errorMessage(cause instanceof Error ? cause.message : cause, 'ارتباط با سرور برقرار نشد.')); }
     finally { setBusy(false); }
   }
@@ -60,10 +63,10 @@ export function LoginForm({ destination = '/dashboard' }: { destination?: string
   }
 
   return <form className="auth-form" onSubmit={step === 'email' ? requestCode : verifyCode}>
-    <TextInput ref={emailInput} label="ایمیل" id="email" type="email" dir="ltr" autoComplete="email" required disabled={step === 'code' || busy} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+    <TextInput ref={emailInput} label={english ? 'Email' : 'ایمیل'} id="email" type="email" dir="ltr" autoComplete="email" required disabled={step === 'code' || busy} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
     {step === 'code' && <><div className="code-label"><label htmlFor="code">کد ورود</label><button type="button" disabled={busy} onClick={editEmail}>تغییر ایمیل</button></div><input id="code" className="code-input" dir="ltr" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9۰-۹]{6}" maxLength={6} required autoFocus disabled={busy} value={code} onChange={(event) => setCode(event.target.value.replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g, ''))} placeholder="••••••" /></>}
     {message && <p className="form-message" role="status">{message}</p>}
     {error && <div className="form-error" role="alert"><p>{error}</p>{step === 'code' && <button type="button" disabled={busy} onClick={editEmail}>درخواست کد تازه</button>}</div>}
-    <Button className="auth-submit" disabled={busy}>{busy ? 'کمی صبر کن…' : step === 'email' ? 'ارسال کد ورود' : 'تأیید و ورود'}</Button>
+    <Button className="auth-submit" disabled={busy}>{busy ? english ? 'Please wait…' : 'کمی صبر کن…' : step === 'email' ? english ? 'Send sign-in code' : 'ارسال کد ورود' : english ? 'Verify and sign in' : 'تأیید و ورود'}</Button>
   </form>;
 }

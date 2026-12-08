@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { Brand, occasionLabels } from '../../components';
 import { giftApi } from '../../data';
 import { sessionHeaders } from '../../session';
+import { interfaceLanguage } from '../../interface-language';
+import { translator } from '../../account/language';
 import { calendarMonth, eventTime, tehranDate } from './month';
 import '../dashboard.css';
 import styles from './calendar.module.css';
@@ -17,7 +19,6 @@ type Event = {
 };
 type Calendar = { items: Event[]; truncated: boolean };
 const path = '/dashboard/calendar';
-const number = new Intl.NumberFormat('fa-IR');
 const weekdays = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
 const shortWeekdays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 const kindLabels = { REMINDER: 'یادآوری', DELIVERY: 'تحویل جشن' };
@@ -31,7 +32,12 @@ export default async function CalendarPage({ searchParams }: {
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
   const { date } = await searchParams;
-  const month = calendarMonth(date);
+  const locale = await interfaceLanguage(headers);
+  const t = translator(locale);
+  const number = new Intl.NumberFormat(locale);
+  const month = calendarMonth(date, new Date(), locale);
+  const dayNames = locale === 'en-US' ? ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] : weekdays;
+  const dayAbbreviations = locale === 'en-US' ? ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'] : shortWeekdays;
   const query = new URLSearchParams({ from: month.from, until: month.until });
   const response = await giftApi(`calendar?${query}`, { headers }).catch(() => null);
   if (response?.status === 401) redirect('/login');
@@ -48,27 +54,27 @@ export default async function CalendarPage({ searchParams }: {
   }
   const scheduledDays = month.days.filter(day => byDay.has(day.key));
 
-  return <main className={`dashboard container ${styles.page}`} dir="rtl">
+  return <main className={`dashboard container ${styles.page}`} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
     <header className="dashboard-header">
       <Brand />
-      <Link className="text-link" href="/dashboard">بازگشت به داشبورد</Link>
+      <Link className="text-link" href="/dashboard">{t("بازگشت به داشبورد","Back to dashboard")}</Link>
     </header>
-    <h1>تقویم مناسبت‌ها</h1>
+    <h1>{t("تقویم مناسبت‌ها","Occasion calendar")}</h1>
     <section className={styles.calendar} aria-labelledby="calendar-month">
       <div className={styles.monthbar}>
         <h2 id="calendar-month">{month.title}</h2>
-        <nav className={styles.navigation} aria-label="ماه‌های تقویم">
-          {month.previous && <Link prefetch={false} className="button button-small button-secondary" href={`${path}?date=${month.previous}`}>ماه قبل</Link>}
-          <Link prefetch={false} className="button button-small button-secondary" href={path}>ماه جاری</Link>
-          {month.next && <Link prefetch={false} className="button button-small button-secondary" href={`${path}?date=${month.next}`}>ماه بعد</Link>}
+        <nav className={styles.navigation} aria-label={t("ماه‌های تقویم","Calendar months")}>
+          {month.previous && <Link prefetch={false} className="button button-small button-secondary" href={`${path}?date=${month.previous}`}>{t("ماه قبل","Previous month")}</Link>}
+          <Link prefetch={false} className="button button-small button-secondary" href={path}>{t("ماه جاری","Current month")}</Link>
+          {month.next && <Link prefetch={false} className="button button-small button-secondary" href={`${path}?date=${month.next}`}>{t("ماه بعد","Next month")}</Link>}
         </nav>
       </div>
       <div className={styles.weekdays} aria-hidden="true">
-        {weekdays.map((day, index) => <span key={day}>
-          <span className={styles.fullDay}>{day}</span><span className={styles.shortDay}>{shortWeekdays[index]}</span>
+        {dayNames.map((day, index) => <span key={day}>
+          <span className={styles.fullDay}>{day}</span><span className={styles.shortDay}>{dayAbbreviations[index]}</span>
         </span>)}
       </div>
-      <ol className={styles.days} aria-label="روزهای ماه">
+      <ol className={styles.days} aria-label={t("روزهای ماه","Days of the month")}>
         {month.days.map((day, index) => {
           const count = byDay.get(day.key)?.length ?? 0;
           const label = count ? `${day.label}، ${number.format(count)} برنامه` : day.label;
@@ -84,10 +90,10 @@ export default async function CalendarPage({ searchParams }: {
       </ol>
     </section>
     <section className={styles.agenda} aria-labelledby="agenda-heading">
-      <h2 id="agenda-heading">برنامهٔ این ماه</h2>
-      {!calendar ? <p role="alert">بارگیری برنامه‌ها ممکن نشد. <Link className="text-link" href={`${path}?date=${month.start}`}>تلاش دوباره</Link></p>
-        : !scheduledDays.length ? <p>در این ماه برنامه‌ای ثبت نشده است.</p> : null}
-      {calendar?.truncated && <p role="status">فقط بخشی از برنامه‌های این ماه نمایش داده می‌شود.</p>}
+      <h2 id="agenda-heading">{t("برنامهٔ این ماه","Monthly agenda")}</h2>
+      {!calendar ? <p role="alert">{t("بارگیری برنامه‌ها ممکن نشد.","Could not load events.")}<Link className="text-link" href={`${path}?date=${month.start}`}>{t("تلاش دوباره","Try again")}</Link></p>
+        : !scheduledDays.length ? <p>{t("در این ماه برنامه‌ای ثبت نشده است.","There are no events this month.")}</p> : null}
+      {calendar?.truncated && <p role="status">{t("فقط بخشی از برنامه‌های این ماه نمایش داده می‌شود.","Only some events are shown for this month.")}</p>}
       {scheduledDays.map(day => <section key={day.key} id={`agenda-${day.key}`} className={styles.agendaDay}>
         <h3>{day.label}</h3>
         <ul className={styles.events}>
@@ -95,9 +101,9 @@ export default async function CalendarPage({ searchParams }: {
             <time dateTime={event.at}>{eventTime.format(new Date(event.at))}</time>
             <div className={styles.eventCopy}>
               <strong dir="auto">{event.title}</strong>
-              <span>{kindLabels[event.kind]} · {occasionLabels[event.occasion] ?? occasionLabels.OTHER}</span>
+              <span>{t(kindLabels[event.kind], event.kind === 'REMINDER' ? 'Reminder' : 'Celebration delivery')} · {t(occasionLabels[event.occasion] ?? occasionLabels.OTHER, event.occasion.toLowerCase())}</span>
             </div>
-            {statusLabels[event.status] && <span className={styles.status}>{statusLabels[event.status]}</span>}
+            {statusLabels[event.status] && <span className={styles.status}>{t(statusLabels[event.status], event.status.toLowerCase())}</span>}
           </li>)}
         </ul>
       </section>)}

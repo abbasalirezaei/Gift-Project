@@ -2,8 +2,6 @@ const dayMs = 86_400_000;
 const timeZone = 'Asia/Tehran';
 const civil = new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
 const persianDay = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', { timeZone, day: 'numeric' });
-const monthTitle = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone, month: 'long', year: 'numeric' });
-const agendaDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone, weekday: 'long', day: 'numeric', month: 'long' });
 export const eventTime = new Intl.DateTimeFormat('fa-IR', { timeZone, hour: 'numeric', minute: '2-digit' });
 
 export function tehranDate(date: Date) {
@@ -37,7 +35,9 @@ function boundary(day: Date) {
   return new Date(low).toISOString();
 }
 
-export function calendarMonth(value: unknown, now = new Date()) {
+export function calendarMonth(value: unknown, now = new Date(), locale = 'fa-IR') {
+  const monthTitle = new Intl.DateTimeFormat(locale, { calendar: 'persian', timeZone, month: 'long', year: 'numeric' });
+  const agendaDate = new Intl.DateTimeFormat(locale, { calendar: 'persian', timeZone, weekday: 'long', day: 'numeric', month: 'long' });
   const today = tehranDate(now);
   const anchor = anchorDate(value) ?? new Date(`${today}T12:00:00.000Z`);
   const start = shift(anchor, 1 - Number(persianDay.format(anchor)));

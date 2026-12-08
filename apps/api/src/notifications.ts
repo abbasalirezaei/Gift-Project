@@ -7,10 +7,16 @@ import { RequiresSession } from './features/auth/session.guard';
 const pageSize = 25;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
-export function notificationText(type: NotificationType, payload: Prisma.JsonValue) {
+export function notificationText(type: NotificationType, payload: Prisma.JsonValue, locale?: string) {
   const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
   const recipient = typeof data.recipientName === 'string' ? data.recipientName : '';
   const celebration = typeof data.title === 'string' ? data.title : '';
+  if (locale === 'en-US') {
+    if (type === 'REMINDER') return { title: 'Occasion reminder', body: recipient ? `Your reminder for ${recipient} is due.` : 'Your occasion reminder is due.' };
+    if (type === 'DELIVERY') return { title: 'Celebration delivery', body: `“${celebration}” is ready for its recipient.` };
+    if (type === 'MESSAGE') return { title: 'New message', body: `A new message was posted for “${celebration}”.` };
+    return { title: 'Ham-Hediye notification', body: 'A new notification is available in your account.' };
+  }
   if (type === 'REMINDER') return { title: 'یادآوری مناسبت', body: recipient ? `زمان یادآوری مناسبت برای «${recipient}» رسیده است.` : 'زمان یادآوری مناسبت رسیده است.' };
   if (type === 'DELIVERY') return { title: 'تحویل جشن', body: `جشن «${celebration}» برای دریافت آماده شد.` };
   if (type === 'MESSAGE') return { title: 'پیام تازه', body: `پیام تازه‌ای برای جشن «${celebration}» ثبت شد.` };
@@ -22,7 +28,7 @@ export function notificationText(type: NotificationType, payload: Prisma.JsonVal
 export class NotificationsController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async list(@Req() request: Parameters<typeof requireUser>[0], @Query('after') after?: string) {
+  async list(@Req() request: Parameters<typeof requireUser>[0], @Query('after') after?: string, @Query('locale') locale?: string) {
     const user = await requireUser(request);
     if (after !== undefined && (typeof after !== 'string' || !uuid.test(after))) throw new BadRequestException('صفحهٔ اعلان‌ها معتبر نیست.');
     const scope = { userId: user.id };
@@ -38,7 +44,7 @@ export class NotificationsController {
       }),
       prisma.notification.count({ where: { ...scope, readAt: null } }),
     ]);
-    return { items: rows.slice(0, pageSize).map(({ payload, ...row }) => ({ ...row, ...notificationText(row.type, payload) })),
+    return { items: rows.slice(0, pageSize).map(({ payload, ...row }) => ({ ...row, ...notificationText(row.type, payload, locale) })),
       unread, nextCursor: rows.length > pageSize ? rows[pageSize - 1].id : null };
   }
 

@@ -3,12 +3,13 @@ import { redirect } from 'next/navigation';
 import { Brand } from '../../components';
 import { giftApi } from '../../data';
 import { sessionHeaders } from '../../session';
+import { interfaceLanguage } from '../../interface-language';
+import { translator } from '../../account/language';
 import '../dashboard.css';
 import styles from './notifications.module.css';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const path = '/dashboard/notifications';
-const date = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
 type Notice = { id: string; type: string; title: string; body: string; readAt: string | null; createdAt: string };
 type Inbox = { items: Notice[]; unread: number; nextCursor: string | null };
 
@@ -34,28 +35,33 @@ export default async function NotificationsPage({ searchParams }: {
   if (!headers) redirect('/login');
   const query = await searchParams;
   const after = typeof query.after === 'string' && uuid.test(query.after) ? query.after : undefined;
-  const response = await giftApi(after ? `notifications?after=${after}` : 'notifications', { headers }).catch(() => null);
+  const locale = await interfaceLanguage(headers);
+  const t = translator(locale);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+  const params = new URLSearchParams({ locale });
+  if (after) params.set('after', after);
+  const response = await giftApi(`notifications?${params}`, { headers }).catch(() => null);
   if (response?.status === 401) redirect('/login');
   const inbox: Inbox | null = response?.ok ? await response.json().catch(() => null) : null;
 
-  return <main className={`dashboard container ${styles.page}`} dir="rtl">
+  return <main className={`dashboard container ${styles.page}`} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
     <header className="dashboard-header">
       <Brand />
-      <Link className="text-link" href="/dashboard">بازگشت به داشبورد</Link>
+      <Link className="text-link" href="/dashboard">{t('بازگشت به داشبورد', 'Back to dashboard')}</Link>
     </header>
     <div className={styles.title}>
-      <h1>اعلان‌ها</h1>
-      {inbox && <p role="status">{inbox.unread.toLocaleString('fa-IR')} اعلان خوانده‌نشده</p>}
+      <h1>{t('اعلان‌ها', 'Notifications')}</h1>
+      {inbox && <p role="status">{inbox.unread.toLocaleString(locale)} {t('اعلان خوانده‌نشده', inbox.unread === 1 ? 'unread notification' : 'unread notifications')}</p>}
     </div>
-    {query.result === 'error' && <p className="form-error" role="alert">به‌روزرسانی اعلان انجام نشد. دوباره تلاش کنید.</p>}
+    {query.result === 'error' && <p className="form-error" role="alert">{t('به‌روزرسانی اعلان انجام نشد. دوباره تلاش کنید.', 'Could not update notifications. Try again.')}</p>}
     {!inbox ? <div className={styles.panel}>
-      <p role="alert">اعلان‌ها در دسترس نیستند.</p>
-      <Link className="text-link" href={path}>بارگیری دوبارهٔ اعلان‌ها</Link>
-    </div> : <section className={styles.panel} aria-label="صندوق اعلان">
+      <p role="alert">{t('اعلان‌ها در دسترس نیستند.', 'Notifications are unavailable.')}</p>
+      <Link className="text-link" href={path}>{t('بارگیری دوبارهٔ اعلان‌ها', 'Reload notifications')}</Link>
+    </div> : <section className={styles.panel} aria-label={t('صندوق اعلان', 'Notification inbox')}>
       {inbox.unread > 0 && <form className={styles.tools} action={markRead.bind(null, null, after)}>
-        <button type="submit" className="button button-secondary">خواندن همهٔ اعلان‌ها</button>
+        <button type="submit" className="button button-secondary">{t('خواندن همهٔ اعلان‌ها', 'Mark all as read')}</button>
       </form>}
-      {!inbox.items.length && <p>اعلانی برای نمایش نیست.</p>}
+      {!inbox.items.length && <p>{t('اعلانی برای نمایش نیست.', 'There are no notifications.')}</p>}
       {inbox.items.length > 0 && <ul className={styles.list}>
         {inbox.items.map(item => <li className={styles.notice} data-unread={item.readAt === null} key={item.id}>
           <div className={styles.copy}>
@@ -65,14 +71,14 @@ export default async function NotificationsPage({ searchParams }: {
           <div className={styles.detail}>
             <time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time>
             {item.readAt === null && <form action={markRead.bind(null, item.id, after)}>
-              <button type="submit" className="button button-small button-secondary">خواندن اعلان</button>
+              <button type="submit" className="button button-small button-secondary">{t('خواندن اعلان', 'Mark as read')}</button>
             </form>}
           </div>
         </li>)}
       </ul>}
-      {(after || inbox.nextCursor) && <nav className={styles.pagination} aria-label="صفحه‌های اعلان‌ها">
-        {after && <Link className="text-link" href={path}>ابتدای فهرست</Link>}
-        {inbox.nextCursor && <Link className="text-link" href={`${path}?after=${encodeURIComponent(inbox.nextCursor)}`}>صفحهٔ بعد</Link>}
+      {(after || inbox.nextCursor) && <nav className={styles.pagination} aria-label={t('صفحه‌های اعلان‌ها', 'Notification pages')}>
+        {after && <Link className="text-link" href={path}>{t('ابتدای فهرست', 'First page')}</Link>}
+        {inbox.nextCursor && <Link className="text-link" href={`${path}?after=${encodeURIComponent(inbox.nextCursor)}`}>{t('صفحهٔ بعد', 'Next page')}</Link>}
       </nav>}
     </section>}
   </main>;

@@ -2,10 +2,12 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { translator } from '../account/language';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
-export function AccountForm({ register = false, destination = '/dashboard' }: { register?: boolean; destination?: string }) {
+export function AccountForm({ register = false, destination = '/dashboard', locale = 'fa-IR' }: { register?: boolean; destination?: string; locale?: string }) {
+  const t = translator(locale);
   const router = useRouter();
   const [registration, setRegistration] = useState<{ email: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +40,9 @@ export function AccountForm({ register = false, destination = '/dashboard' }: { 
       if (!response.ok) {
         const fallback = response.status === 429 ? 'کمی بعد دوباره تلاش کنید.'
           : register ? 'ثبت‌نام کامل نشد. اطلاعات و کد تأیید را بررسی کنید.' : 'ورود انجام نشد. ایمیل و رمز را بررسی کنید.';
-        setError(typeof result.message === 'string' && /[آ-ی]/.test(result.message) ? result.message : fallback);
+        setError(locale === 'en-US'
+          ? response.status === 429 ? 'Too many attempts. Try again shortly.' : 'Could not sign in. Check your email and password.'
+          : typeof result.message === 'string' && /[آ-ی]/.test(result.message) ? result.message : fallback);
       } else if (register && !registration) {
         if (typeof result.registrationId !== 'string') {
           setError('درخواست ثبت‌نام تأیید نشد. دوباره تلاش کنید.');
@@ -49,7 +53,7 @@ export function AccountForm({ register = false, destination = '/dashboard' }: { 
         router.replace(register ? '/login?registered=1' : destination);
       }
     } catch {
-      setError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+      setError(t('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.', 'Could not connect. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -69,9 +73,9 @@ export function AccountForm({ register = false, destination = '/dashboard' }: { 
           <label htmlFor="registration-name">نام نمایشی</label>
           <input id="registration-name" name="displayName" autoComplete="name" required maxLength={100} />
         </>}
-        <label htmlFor="account-email">ایمیل</label>
+        <label htmlFor="account-email">{t('ایمیل', 'Email')}</label>
         <input id="account-email" name="email" type="email" dir="ltr" autoComplete="email" required maxLength={254} />
-        <label htmlFor="account-password">رمز عبور</label>
+        <label htmlFor="account-password">{t('رمز عبور', 'Password')}</label>
         <input id="account-password" name="password" type="password" dir="auto" required
           minLength={register ? 12 : undefined} maxLength={128} aria-describedby={register ? 'password-help' : undefined}
           autoComplete={register ? 'new-password' : 'current-password'} />
@@ -79,7 +83,7 @@ export function AccountForm({ register = false, destination = '/dashboard' }: { 
       </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button button-primary auth-submit" type="submit" disabled={busy}>
-        {busy ? 'در حال بررسی…' : registration ? 'تأیید و تکمیل ثبت‌نام' : register ? 'دریافت کد تأیید' : 'ورود'}
+        {busy ? t('در حال بررسی…', 'Checking…') : registration ? 'تأیید و تکمیل ثبت‌نام' : register ? 'دریافت کد تأیید' : t('ورود', 'Sign in')}
       </button>
     </form>
   );

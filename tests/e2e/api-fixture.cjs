@@ -234,9 +234,13 @@ createServer(async (request, response) => {
        (body.kind === 'SIGNATURE' && body.name === 'مریم' && !body.anonymous));
     return valid ? send(201, { ok: true }) : send(400, {});
   }
-  if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  const localizationSession = request.headers.cookie === `gift_session=${'l'.repeat(43)}`;
+  if (request.headers.cookie !== `gift_session=${token}` && !localizationSession) return send(401, {});
+  if (request.method === 'GET' && url.pathname === '/api/account/preferences') {
+    return send(200, { preferredLocale: localizationSession ? accountLocale : 'fa-IR', emailNotificationsEnabled: true });
+  }
   if (request.method === 'GET' && url.pathname === '/api/account') return send(200, {
-    profile: { ...user, preferredLocale: accountLocale, emailNotificationsEnabled: true },
+    profile: { ...user, preferredLocale: localizationSession ? accountLocale : 'fa-IR', emailNotificationsEnabled: true },
     payments: [], purchases: [], sessions: accountSessions.length,
   });
   if (request.method === 'POST' && url.pathname === '/api/account/preferences') {

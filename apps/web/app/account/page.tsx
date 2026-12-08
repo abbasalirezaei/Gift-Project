@@ -6,6 +6,7 @@ import { giftApi } from '../data';
 import { Button } from '../components';
 import { AccountEmailForm } from './email-form';
 import { translator } from './language';
+import { languageCookie } from '../interface-language';
 import { MediaAttachment } from '../media/attachment';
 import { mediaImageUrl } from '../media/urls';
 import '../dashboard/dashboard.css';
@@ -65,6 +66,12 @@ async function updatePreferences(form: FormData) {
     body: JSON.stringify({ locale: form.get('locale'), emailNotificationsEnabled: form.get('emailNotificationsEnabled') === 'on' }),
   }).catch(() => null);
   if (response?.status === 401) redirect('/login');
+  if (response?.ok) {
+    const locale = form.get('locale');
+    if (locale === 'fa-IR' || locale === 'en-US') {
+      (await cookies()).set(languageCookie, locale, { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 31_536_000 });
+    }
+  }
   redirect(response?.ok ? '/settings?result=preferences-saved#notifications' : '/settings?result=preferences-error#notifications');
 }
 

@@ -102,6 +102,18 @@ export class ProfileController {
     return { ok: true };
   }
 
+  @Get('preferences')
+  @Header('Cache-Control', 'private, no-store')
+  async readPreferences(@Req() request: Parameters<typeof requireUser>[0]) {
+    const user = await requireUser(request);
+    const preferences = await prisma.user.findFirst({
+      where: { id: user.id, deletedAt: null },
+      select: { preferredLocale: true, emailNotificationsEnabled: true },
+    });
+    if (!preferences) throw new UnauthorizedException();
+    return preferences;
+  }
+
   @Post('close')
   async closeAccount(@Req() request: Parameters<typeof requireUser>[0], @Body() body: { password?: unknown }) {
     const user = await requireUser(request);
