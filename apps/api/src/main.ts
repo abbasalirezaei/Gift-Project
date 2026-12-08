@@ -75,10 +75,11 @@ class GiftController {
       where: scope,
       select: { ...publicFields, ...appearanceField, goalAmount: true, currency: true,
         cardDocument: { select: { publishedDocument: true } }, boardDocument: { select: { publishedDocument: true } },
+        scheduledDelivery: { select: { status: true, thanksText: true } },
         settings: { select: { ...messageSettings, ...giftSettings } } },
     });
     if (!celebration) throw new NotFoundException();
-    const { settings, goalAmount, currency, cardDocument, boardDocument, ...card } = celebration;
+    const { settings, goalAmount, currency, cardDocument, boardDocument, scheduledDelivery, ...card } = celebration;
     const presentation = withDisplayMode(card);
     const publishedDesign = presentation.displayMode === 'BOARD'
       ? boardDocument?.publishedDocument && { kind: 'BOARD', document: visibleBoard(boardDocument.publishedDocument) }
@@ -86,6 +87,7 @@ class GiftController {
     return {
       ...presentation,
       publishedDesign: publishedDesign ?? null,
+      thanks: scheduledDelivery?.status === 'SENT' ? scheduledDelivery.thanksText : null,
       gifts: await giftSummary(scope, settings, currency, goalAmount),
       messagePage: await listPresentationMessages(scope, 'public'),
       acceptsMessages: acceptsGuestMessage(settings), requiresGuestEmail: settings?.requireEmail ?? false,

@@ -20,6 +20,9 @@ export function CelebrationView({ celebration, draftDesign, ownerLabel, children
       </nav>}
       <DesignViewer celebration={celebration} draftDesign={draftDesign} loadMore={loadMore} />
       {children}
+      {!embedded && celebration.thanks && <section aria-label="پیام تشکر دریافت‌کننده">
+        <h2>پیام تشکر دریافت‌کننده</h2><p dir="auto">{celebration.thanks}</p>
+      </section>}
       {celebration.gifts && <section aria-label="هدیهٔ گروهی"><h2>هدیهٔ گروهی</h2>
         {celebration.gifts.goal && <p>هدف جمع‌آوری: {giftAmount(celebration.gifts.goal, celebration.gifts.currency)}</p>}
         {celebration.gifts.total !== null && <p>مجموع هدیه‌ها: {giftAmount(celebration.gifts.total, celebration.gifts.currency)}</p>}

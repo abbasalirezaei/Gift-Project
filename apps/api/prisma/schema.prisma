@@ -688,6 +688,8 @@ model ScheduledDelivery {
   lastError      String?
   deliveredAt    DateTime?
   recipientTokenHash String?            @unique
+  thanksText     String?
+  thankedAt      DateTime?
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
   celebration   Celebration            @relation(fields: [celebrationId], references: [id], onDelete: Restrict)

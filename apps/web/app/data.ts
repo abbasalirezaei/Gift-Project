@@ -12,6 +12,7 @@ export interface Celebration {
   displayMode?: 'CARD' | 'BOARD';
   appearance?: Appearance;
   publishedDesign?: CelebrationDesignDocument | null;
+  thanks?: string | null;
   messagePage?: CelebrationMessagePage;
   gifts?: { currency: string; goal: string | null; total: string | null; recent: { id: string; amount: string }[] } | null;
   occasion?: 'BIRTHDAY' | 'WEDDING' | 'ANNIVERSARY' | 'GRADUATION' | 'OTHER';

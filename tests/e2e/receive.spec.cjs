@@ -21,6 +21,9 @@ test('a recipient sees the countdown only while scheduled and opens a delivered 
   await expect(gallery.getByRole('img')).toHaveCount(1);
   await gallery.getByRole('button', { name: 'تصاویر بیشتر' }).click();
   await expect(gallery.getByRole('img')).toHaveCount(2);
+  await page.getByLabel('پیام تشکر', { exact: true }).fill('از همه ممنونم');
+  await page.getByRole('button', { name: 'ثبت پیام تشکر' }).click();
+  await expect(page.getByText('از همه ممنونم', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.goto('/receive?token=invalid');
   await expect(page.getByText('این پیوند در دسترس نیست')).toBeVisible();

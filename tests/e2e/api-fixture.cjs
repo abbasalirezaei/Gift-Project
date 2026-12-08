@@ -141,6 +141,11 @@ createServer(async (request, response) => {
     });
   }
   const galleryFixture = '/api/recipient/' + 's'.repeat(43);
+  if (request.method === 'POST' && url.pathname === galleryFixture + '/thanks') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    return send(201, { text: JSON.parse(raw).text });
+  }
   if (request.method === 'GET' && url.pathname === galleryFixture + '/gallery') {
     const after = url.searchParams.get('after');
     return send(200, { items: [{ id: after ? note.id : fixtureAsset }], nextCursor: after ? null : fixtureAsset });
