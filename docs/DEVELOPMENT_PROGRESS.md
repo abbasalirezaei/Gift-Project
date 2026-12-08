@@ -160,7 +160,7 @@ The admin templates tab supports listing, draft creation, editing, publishing, a
 | GP-097 | Pending | Profile image upload and retrieval are not wired. |
 | GP-098 | Pending | Verified phone changes require SMS integration. |
 | GP-099 | Implemented | Password confirmation and OTP to the new email, with session revocation on success. |
-| GP-100 | Partial | Saved locale controls payment date and amount formatting. Interface translation remains pending. |
+| GP-100 | Partial | Account settings labels, session information, and email-change controls follow the saved locale. Other application surfaces still require translation. |
 | GP-101 | Verified complete | Queued email and registered-user invitations respect the saved account preference. In-app inbox entries remain available. |
 | GP-102, GP-103 | Implemented | Session controls and password-confirmed soft closure. |
 | GP-104 | Implemented | Authenticated user can view recent payments and plan purchases. |

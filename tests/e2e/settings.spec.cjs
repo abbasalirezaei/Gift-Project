@@ -12,4 +12,13 @@ test('settings exposes each account section and revokes another session only', a
   await expect(page.getByText(/نشست فعلی/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'بستن این نشست' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByLabel('زبان رابط تنظیمات').selectOption('en-US');
+  await page.getByRole('button', { name: 'ذخیرهٔ ترجیحات' }).click();
+  await expect(page.getByRole('main')).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('main')).toHaveAttribute('lang', 'en-US');
+  await page.getByLabel('Settings language').selectOption('fa-IR');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByRole('main')).toHaveAttribute('dir', 'rtl');
 });

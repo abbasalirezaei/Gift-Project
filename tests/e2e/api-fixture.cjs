@@ -7,6 +7,7 @@ const user = {
   displayName: 'حساب آزمون',
 };
 const token = 'a'.repeat(43);
+let accountLocale = 'fa-IR';
 const accountSessions = [
   { id: '955856d5-3adb-4b93-97d9-85a03ab73886', current: true, createdAt: '2026-12-01T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
   { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', current: false, createdAt: '2026-11-27T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
@@ -235,9 +236,15 @@ createServer(async (request, response) => {
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
   if (request.method === 'GET' && url.pathname === '/api/account') return send(200, {
-    profile: { ...user, preferredLocale: 'fa-IR', emailNotificationsEnabled: true },
+    profile: { ...user, preferredLocale: accountLocale, emailNotificationsEnabled: true },
     payments: [], purchases: [], sessions: accountSessions.length,
   });
+  if (request.method === 'POST' && url.pathname === '/api/account/preferences') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    accountLocale = JSON.parse(raw).locale;
+    return send(201, { ok: true });
+  }
   if (request.method === 'GET' && url.pathname === '/api/account/sessions') return send(200, { items: accountSessions });
   if (request.method === 'POST' && url.pathname === '/api/account/sessions/' + accountSessions[1]?.id + '/revoke') {
     accountSessions.pop();
