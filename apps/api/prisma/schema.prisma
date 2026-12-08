@@ -163,6 +163,7 @@ enum PlanPurchaseStatus {
   FAILED
 }
 model User {
+  giftSuggestions GiftSuggestion[]
   id             String               @id @default(uuid()) @db.Uuid
   email          String?              @unique
   phone          String?              @unique
@@ -249,6 +250,7 @@ model Celebration {
   shareLinks     CelebrationShareLink[]
   cardDocument   CardDocument?
   boardDocument  BoardDocument?
+  giftSuggestions GiftSuggestion[]
   pageViews      CelebrationPageView[]
   reminders      OccasionReminder[]
   scheduledDelivery ScheduledDelivery?
@@ -294,6 +296,21 @@ model CardDocumentAsset {
 
   @@id([celebrationId, mediaId])
   @@index([mediaId])
+}
+
+model GiftSuggestion {
+  id            String      @id @default(uuid()) @db.Uuid
+  celebrationId String     @db.Uuid
+  authorId      String      @db.Uuid
+  title         String
+  description   String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  removedAt     DateTime?
+  celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  author        User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([celebrationId, removedAt, id])
 }
 
 model BoardDocument {

@@ -11,13 +11,14 @@ import { CardEngineController } from '../../card-engine';
 import { BoardEngineController } from '../../board-engine';
 import { DesignAssetsController } from '../../design-assets';
 import { DesignPublicationController, PublishedCardMediaController } from '../../design-publication';
+import { GiftSuggestionsController } from '../../gift-suggestions';
 import { OwnerCelebrationsController } from '../../owner-celebrations';
 import { AuthModule } from '../auth/auth.module';
 import { CelebrationsService } from './celebrations.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController, DesignPublicationController, PublishedCardMediaController],
+  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController, DesignPublicationController, PublishedCardMediaController, GiftSuggestionsController],
   providers: [CelebrationsService],
 })
 export class CelebrationsModule {}

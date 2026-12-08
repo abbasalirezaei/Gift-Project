@@ -36,14 +36,31 @@ test('message moderation preserves financial records and organizer scopes', asyn
       idempotencyKey: randomUUID(), transactions: { create: { provider: 'fixture', type: 'CAPTURE' } },
     } },
   } });
-  async function call(path, status, user, body) {
-    const response = await fetch(`${base}/api/${path}`, { method: body === undefined ? 'GET' : 'POST',
+  async function call(path, status, user, body, method = body === undefined ? 'GET' : 'POST') {
+    const response = await fetch(`${base}/api/${path}`, { method,
       headers: { 'content-type': 'application/json', ...(user ? { cookie: `gift_session=${user.token}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     assert.equal(response.status, status, path);
     return status === 204 ? undefined : response.json();
   }
   const manage = `owner/celebrations/${slug}`;
+  const suggestions = `celebrations/${slug}/gift/suggestions`;
+  await call(suggestions, 401);
+  await call(suggestions, 400, outsider, { title: '   ' });
+  const suggestion = await call(suggestions, 201, outsider, { title: ' کتاب ', description: ' هدیهٔ گروهی ' });
+  assert.equal(suggestion.title, 'کتاب');
+  assert.equal(suggestion.mine, true);
+  assert.equal(suggestion.authorId, undefined);
+  const suggestionPath = `${suggestions}/${suggestion.id}`;
+  assert.equal((await call(suggestionPath, 200, owner)).mine, false);
+  await call(suggestionPath, 404, owner, { title: 'تغییر عنوان' }, 'PATCH');
+  assert.equal((await call(suggestionPath, 200, outsider, { description: null }, 'PATCH')).description, null);
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'PRIVATE' } });
+  await call(suggestions, 404, outsider);
+  assert.equal((await call(suggestions, 200, coAdmin)).items.length, 1);
+  await call(suggestionPath, 200, coAdmin, undefined, 'DELETE');
+  await call(suggestionPath, 404, coAdmin);
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'UNLISTED' } });
   await call('design-assets', 401);
   const catalog = await call('design-assets', 200, owner);
   assert.equal(catalog.schemaVersion, 1);
