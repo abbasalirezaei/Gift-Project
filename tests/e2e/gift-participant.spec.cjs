@@ -1,6 +1,6 @@
 const { expect, test } = require('@playwright/test');
 
-test('a participant signs in, proposes, edits, votes, cancels and removes their suggestion', async ({ page }, testInfo) => {
+test('a participant signs in, proposes, edits, votes, cancels and removes their suggestion', async ({ page, context, baseURL }, testInfo) => {
   await page.goto('/celebrations/gift-fixture');
   await page.getByRole('link', { name: 'پیشنهاد هدیه', exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
@@ -33,4 +33,21 @@ test('a participant signs in, proposes, edits, votes, cancels and removes their 
   await page.getByRole('link', { name: 'پیشنهاد هدیه', exact: true }).click();
   await page.getByRole('button', { name: 'حذف پیشنهاد', exact: true }).click();
   await expect(page.getByText('آلبوم خاطرات', { exact: true })).toHaveCount(0);
+
+  await context.addCookies([{ name: 'gift_locale', value: 'en-US', url: baseURL }]);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Suggest a gift' })).toBeVisible();
+  await page.getByLabel('Suggestion title', { exact: true }).fill('Memory album');
+  await page.getByRole('button', { name: 'Save suggestion' }).click();
+  await expect(page.getByRole('status')).toHaveText('Suggestion saved.');
+  await page.getByRole('link', { name: 'Gift voting' }).click();
+  await expect(page.getByText('Voting is open.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Memory album' }).check();
+  await page.getByRole('button', { name: 'Cast vote' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vote saved.');
+  await page.getByRole('button', { name: 'Withdraw vote' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vote withdrawn.');
+  await page.getByRole('link', { name: 'Suggest a gift' }).click();
+  await page.getByRole('button', { name: 'Remove suggestion' }).click();
+  await expect(page.getByRole('status')).toHaveText('Suggestion removed.');
 });
