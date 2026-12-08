@@ -13,13 +13,14 @@ import { DesignAssetsController } from '../../design-assets';
 import { DesignPublicationController, PublishedCardMediaController } from '../../design-publication';
 import { GiftSuggestionsController } from '../../gift-suggestions';
 import { GiftPollManagementController, GiftVotesController } from '../../gift-votes';
+import { ContributionPaymentsController, PaymentWebhookController } from '../../payments';
 import { OwnerCelebrationsController } from '../../owner-celebrations';
 import { AuthModule } from '../auth/auth.module';
 import { CelebrationsService } from './celebrations.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController, DesignPublicationController, PublishedCardMediaController, GiftSuggestionsController, GiftVotesController, GiftPollManagementController],
+  controllers: [OwnerCelebrationsController, CelebrationTeamController, GuestMessagesController, InvitationsController, OwnerInvitationsController, ReportsController, MediaController, CelebrationMediaController, CelebrationManagementController, OwnerShareLinksController, ShareLinksController, CelebrationViewsController, CardEngineController, BoardEngineController, DesignAssetsController, DesignPublicationController, PublishedCardMediaController, GiftSuggestionsController, GiftVotesController, GiftPollManagementController, ContributionPaymentsController, PaymentWebhookController],
   providers: [CelebrationsService],
 })
 export class CelebrationsModule {}

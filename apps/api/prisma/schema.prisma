@@ -431,6 +431,7 @@ model Payment {
   provider           String
   providerReference  String?
   idempotencyKey     String                @unique
+  checkoutTokenHash  String?
   status             PaymentStatus         @default(CREATED)
   amount             BigInt
   currency           String                @db.Char(3)
