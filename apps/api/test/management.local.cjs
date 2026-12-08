@@ -134,6 +134,27 @@ test('message moderation preserves financial records and organizer scopes', asyn
   assert.equal(entries.items[0].amount, '12000');
   assert.equal(entries.items[0].author, 'ناشناس');
   assert.equal(await prisma.paymentTransaction.count({ where: { payment: { contributionId: contribution.id } } }), 1);
+  const financialPath = `${manage}/finances`;
+  await call(financialPath, 401);
+  await call(financialPath, 404, outsider);
+  const capture = await call(financialPath, 200, coAdmin);
+  assert.equal(capture.gross, '12000');
+  assert.equal(capture.net, '12000');
+  assert.equal(capture.items[0].amount, '12000');
+  assert.equal(capture.items[0].type, 'CAPTURE');
+  assert.equal(capture.items[0].metadata, undefined);
+  await call(financialPath + '?after=' + randomUUID(), 400, owner);
+  assert.deepEqual((await call(financialPath + '?after=' + capture.items[0].id, 200, owner)).items, []);
+  await prisma.refund.create({ data: {
+    paymentId: capture.items[0].paymentId, status: 'SUCCEEDED', amount: 2000n, idempotencyKey: randomUUID(),
+  } });
+  await prisma.paymentTransaction.create({ data: {
+    paymentId: capture.items[0].paymentId, provider: 'fixture', type: 'REFUND', metadata: { amount: '2000' },
+  } });
+  const refunded = await call(financialPath, 200, owner);
+  assert.equal(refunded.refunded, '2000');
+  assert.equal(refunded.net, '10000');
+  assert.equal(refunded.items.find(item => item.type === 'REFUND').amount, '-2000');
   const asset = await prisma.mediaAsset.create({ data: {
     ownerId: owner.id, storageProvider: 'S3', storageKey: `stage-d-fixture/${randomUUID()}`, status: 'READY', contentType: 'image/png',
   } });

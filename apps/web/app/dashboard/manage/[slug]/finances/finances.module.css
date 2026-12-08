@@ -1,0 +1,57 @@
+.celebration {
+  color: var(--soft);
+  margin-block: -.35rem 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  margin-block: 0 1.5rem;
+}
+
+.summary > div {
+  min-inline-size: 0;
+  padding: clamp(.85rem, 3vw, 1.3rem);
+  background: var(--light);
+}
+
+.summary dt { color: var(--soft); }
+.summary dd { font-weight: 700; margin: .4rem 0 0; overflow-wrap: anywhere; }
+.summary .net {
+  grid-row: span 2;
+  align-content: center;
+  color: var(--light);
+  background: var(--ink);
+}
+.net dt { color: inherit; }
+.net dd { font-size: clamp(1.35rem, 4vw, 2.2rem); }
+
+.ledger { background: var(--light); }
+.ledger h2 { margin-block-start: 0; }
+.ledger table { inline-size: 100%; text-align: start; border-collapse: collapse; }
+.ledger th, .ledger td {
+  padding: .8rem .35rem;
+  border-block-end: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: start;
+  vertical-align: top;
+}
+.ledger thead th { color: var(--soft); font-size: .9rem; }
+.amount { font-weight: 700; }
+.amount[data-type="REFUND"] { color: var(--coral); }
+.date { color: var(--soft); }
+.pagination { margin-block-start: 1rem; }
+
+@media (max-width: 42rem) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary .net { grid-row: auto; grid-column: 1 / -1; }
+  .ledger table { table-layout: fixed; font-size: .88rem; }
+  .ledger thead th:first-child { inline-size: 29%; }
+  .ledger :is(th, td):first-child { padding-inline: .2rem; white-space: nowrap; }
+}

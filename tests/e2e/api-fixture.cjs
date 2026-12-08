@@ -194,6 +194,14 @@ createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === pollOrganizerPath) return send(200, {
     ...management, slug: 'poll-fixture', archivedAt: null, status: 'ACTIVE', visibility: 'UNLISTED', managementRole: 'OWNER',
   });
+  if (request.method === 'GET' && url.pathname === pollOrganizerPath + '/finances') {
+    const capture = { id: '955856d5-3adb-4b93-97d9-85a03ab73886', paymentId: '4bf53969-5f1a-471d-a890-671c714308b8',
+      type: 'CAPTURE', amount: '12000', currency: 'IRR', createdAt: '2026-12-08T10:00:00.000Z' };
+    const refund = { ...capture, id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', type: 'REFUND', amount: '-2000' };
+    const after = url.searchParams.get('after');
+    return send(200, { title: 'جشن مالی', currency: 'IRR', goal: '25000', gross: '12000', refunded: '2000', net: '10000',
+      pending: '2500', items: after ? [capture] : [refund, capture], nextCursor: after ? null : refund.id });
+  }
   if (request.method === 'GET' && url.pathname === organizerGiftPath) return send(200, {
     open: pollOpen, selectedGift: pollGift, canChoose: true, voteCount: pollEntries.reduce((count, item) => count + item.votes, 0),
     items: pollEntries, nextCursor: null,
