@@ -76,7 +76,13 @@ const accountFields = { id: true, email: true, displayName: true } as const;
 
 async function setSession(userId: string, response: ResponseLike) {
   const token = randomBytes(32).toString('base64url');
-  await prisma.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + sessionLifetimeMs) } });
+  await prisma.$transaction(async tx => {
+    const active = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "User" WHERE id = ${userId}::uuid AND "deletedAt" IS NULL AND "blockedAt" IS NULL FOR UPDATE
+    `;
+    if (!active.length) throw new UnauthorizedException();
+    await tx.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + sessionLifetimeMs) } });
+  });
   response.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: sessionLifetimeMs, path: '/' });
 }
 
@@ -236,7 +242,7 @@ export class AuthController {
     if (typeof body?.password !== 'string' || body.password.length > 128) throw invalid();
     await throttle('login-ip', request.ip ?? '', 120);
     await throttle('login-email', email, 15);
-    const record = await prisma.user.findFirst({ where: { email, deletedAt: null }, select: { ...accountFields, passwordHash: true } });
+    const record = await prisma.user.findFirst({ where: { email, deletedAt: null, blockedAt: null }, select: { ...accountFields, passwordHash: true } });
     if (!await passwordMatches(body.password, record?.passwordHash ?? null) || !record) throw invalid();
     await setSession(record.id, response);
     return { user: { id: record.id, displayName: record.displayName, email: record.email } };
@@ -278,7 +284,7 @@ export class AuthController {
 
     const claimed = await prisma.emailAuthChallenge.updateMany({ where: active, data: { consumedAt: new Date() } });
     if (!claimed.count) throw invalidCode();
-    const user = await prisma.user.findFirst({ where: { email, deletedAt: null, passwordHash: null }, select: accountFields });
+    const user = await prisma.user.findFirst({ where: { email, deletedAt: null, blockedAt: null, passwordHash: null }, select: accountFields });
     if (!user) throw new UnauthorizedException('برای ورود، ثبت‌نام کنید یا از رمز عبور حساب خود استفاده کنید.');
     await setSession(user.id, response);
     return { user };

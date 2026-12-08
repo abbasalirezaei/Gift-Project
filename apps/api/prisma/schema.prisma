@@ -17,6 +17,7 @@ enum CelebrationStatus {
   ACTIVE
   PAUSED
   CLOSED
+  SUSPENDED
 }
 enum Occasion {
   BIRTHDAY
@@ -173,6 +174,7 @@ model User {
   emailVerifiedAt DateTime?
   preferredLocale String @default("fa-IR") @db.VarChar(10)
   emailNotificationsEnabled Boolean @default(true)
+  blockedAt      DateTime?
   deletedAt      DateTime?
   createdAt      DateTime             @default(now())
   memberships    CelebrationMember[]
@@ -233,6 +235,8 @@ model Celebration {
   description    String?
   visibility     Visibility            @default(UNLISTED)
   status         CelebrationStatus     @default(DRAFT)
+  suspendedFrom  CelebrationStatus?
+  suspendedAt    DateTime?
   expiresAt      DateTime?
   archivedAt     DateTime?
   occasion       Occasion

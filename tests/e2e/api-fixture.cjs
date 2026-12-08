@@ -280,6 +280,23 @@ createServer(async (request, response) => {
     return send(201, { ok: true });
   }
   if (request.method === 'GET' && url.pathname === '/api/admin/users') return send(200, { items: [], hasMore: false });
+  if (request.method === 'GET' && url.pathname === '/api/admin/celebrations') return send(200, { items: [{
+    id: '60e2a565-6422-4e16-ba33-b995e38d8afc', slug: 'admin-fixture', title: 'Admin fixture', status: 'ACTIVE', archivedAt: null, suspendedAt: null,
+  }], hasMore: false });
+  if (request.method === 'GET' && url.pathname === '/api/admin/reports') return send(200, {
+    items: url.searchParams.get('type') === 'SPAM' ? [{
+      id: '0c7d91e5-3803-4f90-bd35-7396d366fc9e', type: 'SPAM', status: 'PENDING', details: 'Fixture report',
+      createdAt: '2026-12-08T11:00:00.000Z', reviewedAt: null, reviewer: null, resolutionNote: null, message: { body: 'Reported message' },
+    }] : [], hasMore: false,
+  });
+  if (request.method === 'GET' && url.pathname === '/api/admin/transactions') return send(200, { items: [{
+    id: '3d829563-5ee2-4cb7-b353-0fb1f1809920', type: 'CAPTURE', provider: 'SIMULATED', createdAt: '2026-12-08T11:00:00.000Z',
+    payment: { id: 'fixture-payment', amount: '1000', currency: 'IRR', status: 'SUCCEEDED', contribution: { celebration: { title: 'Admin fixture' } } },
+  }], hasMore: false });
+  if (request.method === 'GET' && url.pathname === '/api/admin/plans') return send(200, { items: [{
+    id: '3a6dd8aa-9671-48fd-9494-46ce801799c6', slug: 'premium', name: 'Premium fixture', price: '200', currency: 'IRR', status: 'ACTIVE',
+    updatedAt: '2026-12-08T11:00:00.000Z',
+  }], hasMore: false });
   if (request.method === 'GET' && url.pathname === '/api/admin/refunds') return send(200, { items: refunds, nextCursor: null });
   if (request.method === 'POST' && /^\/api\/admin\/refunds\/[\da-f-]+\/decision$/.test(url.pathname)) {
     if (request.headers['x-gift-admin-action'] !== '1') return send(403, {});

@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { giftApi } from '../data';
 import { sessionHeaders } from '../session';
-import { changeTemplateStatus, rename, review, saveTemplate } from './actions';
+import { changeTemplateStatus, changeUserStatus, rename, review, saveTemplate } from './actions';
 import { localizedOccasion, occasionCatalog } from '../occasion-catalog';
 import { cardThemes } from '../celebrations/card';
+import { Celebrations, Plans, Transactions, type CelebrationRow, type PlanRow, type TransactionRow } from './operations';
 import './style.css';
 
 export async function generateMetadata() {
@@ -26,8 +27,9 @@ function reportTypes(t: ReturnType<typeof translator>): Record<string, string> {
   PRIVACY_VIOLATION: t("نقض حریم خصوصی", "Privacy violation"), MISLEADING_INFORMATION: t("اطلاعات گمراه‌کننده", "Misleading information"), OTHER: t("سایر", "Other"),
 };
 }
-type UserRow = { id: string; email: string | null; displayName: string; createdAt: string; deletedAt: string | null };
-type ReportRow = { id: string; type: string; status: string; details: string | null; createdAt: string; message: { body: string } };
+type UserRow = { id: string; email: string | null; displayName: string; createdAt: string; deletedAt: string | null; blockedAt: string | null };
+type ReportRow = { id: string; type: string; status: string; details: string | null; createdAt: string; message: { body: string };
+  resolutionNote: string | null; reviewedAt: string | null; reviewer: { displayName: string } | null };
 type PageData<T> = { items: T[]; hasMore: boolean };
 type Template = {
   id: string; slug: string; name: string; description: string | null; kind: string; access: string;
@@ -84,18 +86,27 @@ function Users({ rows, page, locale }: { rows: UserRow[]; page: number; locale: 
   return <ul className="admin-list">{rows.map((row) => <li key={row.id}>
     <h3>{row.displayName}</h3>
     <p><bdi>{row.email}</bdi> · {t("عضویت", "Joined")} {date.format(new Date(row.createdAt))}</p>
-    {row.deletedAt ? <p> {t("حساب حذف‌شده", "Deleted account")} </p> : <details>
+    {row.deletedAt ? <p> {t("حساب حذف‌شده", "Deleted account")} </p> : <><p>{row.blockedAt ? t('مسدود', 'Blocked') : t('فعال', 'Active')}</p>
+    <details>
       <summary> {t("ویرایش نام نمایشی", "Edit display name")} </summary>
       <form action={rename.bind(null, row.id, page)}>
         <input type="hidden" name="previous" value={row.displayName} />
         <label> {t("نام نمایشی", "Display name")} <input name="displayName" defaultValue={row.displayName} maxLength={100} required /></label>
         <button> {t("ذخیرهٔ نام", "Save name")} </button>
       </form>
-    </details>}
+    </details>
+    <details>
+      <summary>{row.blockedAt ? t('فعال‌سازی حساب', 'Reactivate account') : t('مسدودسازی حساب', 'Block account')}</summary>
+      <form action={changeUserStatus.bind(null, row.id, page, row.blockedAt ?? null)}>
+        {!row.blockedAt && <p>{t('ورودهای فعال این کاربر بسته می‌شوند.', 'This user will be signed out of all active sessions.')}</p>}
+        <label><input type="checkbox" name="confirmed" required /> {t('تغییر وضعیت حساب را تأیید می‌کنم', 'I confirm the account status change')}</label>
+        <button>{t('ثبت وضعیت حساب', 'Save account status')}</button>
+      </form>
+    </details></>}
   </li>)}</ul>;
 }
 
-function Reports({ rows, page, locale }: { rows: ReportRow[]; page: number; locale: string }) {
+function Reports({ rows, page, locale, filters }: { rows: ReportRow[]; page: number; locale: string; filters: string }) {
   const t = translator(locale);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Tehran' });
   const states = reportStates(t);
@@ -107,13 +118,15 @@ function Reports({ rows, page, locale }: { rows: ReportRow[]; page: number; loca
       <summary> {t("جزئیات و رسیدگی", "Details and review")} </summary>
       <blockquote>{row.message.body}</blockquote>
       {row.details && <p> {t("شرح گزارش:", "Report details:")} {row.details}</p>}
-      <form action={review.bind(null, row.id, page)}>
+      {row.reviewedAt && <p>{t('آخرین بررسی', 'Last reviewed')} · {date.format(new Date(row.reviewedAt))} {row.reviewer && <bdi>{row.reviewer.displayName}</bdi>}</p>}
+      <form action={review.bind(null, row.id, page, filters)}>
         <input type="hidden" name="previous" value={row.status} />
         <label> {t("وضعیت جدید", "New status")} <select name="status" defaultValue="" required>
           <option value="" disabled> {t("انتخاب وضعیت", "Choose a status")} </option>
           {Object.entries(states).filter(([key]) => key !== row.status).map(([key, label]) =>
             <option key={key} value={key}>{label}</option>)}
         </select></label>
+        <label>{t('یادداشت رسیدگی', 'Review note')} <textarea name="resolutionNote" defaultValue={row.resolutionNote ?? ''} maxLength={2000} dir="auto" /></label>
         <button> {t("ثبت وضعیت", "Save status")} </button>
       </form>
     </details>
@@ -121,45 +134,68 @@ function Reports({ rows, page, locale }: { rows: ReportRow[]; page: number; loca
 }
 
 export default async function Admin({ searchParams }: {
-  searchParams: Promise<{ tab?: string; page?: string; result?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string; result?: string; status?: string; type?: string }>;
 }) {
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
   const locale = await interfaceLanguage(headers);
   const t = translator(locale);
   const query = await searchParams;
-  const tab = query.tab === 'reports' || query.tab === 'templates' ? query.tab : 'users';
+  const sections = {
+    users: t('کاربران', 'Users'), reports: t('گزارش‌های محتوا', 'Content reports'), templates: t('قالب‌ها', 'Templates'),
+    celebrations: t('جشن‌ها', 'Celebrations'), transactions: t('تراکنش‌ها', 'Transactions'), plans: t('تعرفه‌ها', 'Pricing'),
+  };
+  const tab = query.tab && Object.hasOwn(sections, query.tab) ? query.tab as keyof typeof sections : 'users';
   const page = /^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1;
-  const response = await giftApi(`admin/${tab}?page=${page}`, { headers }).catch(() => null);
+  const states = reportStates(t);
+  const types = reportTypes(t);
+  const filters = new URLSearchParams();
+  if (tab === 'reports' && query.status && Object.hasOwn(states, query.status)) filters.set('status', query.status);
+  if (tab === 'reports' && query.type && Object.hasOwn(types, query.type)) filters.set('type', query.type);
+  const pagination = (index: number) => new URLSearchParams({ ...Object.fromEntries(filters), page: String(index) });
+  const response = await giftApi(`admin/${tab}?${pagination(page)}`, { headers }).catch(() => null);
   if (response?.status === 401) redirect('/login');
   if (response?.status === 403) notFound();
-  const data: PageData<UserRow | ReportRow | Template> | null = response?.ok ? await response.json() : null;
+  const data: PageData<UserRow | ReportRow | Template | CelebrationRow | TransactionRow | PlanRow> | null = response?.ok ? await response.json() : null;
 
   return <main className="admin-page" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
     <Link href="/dashboard"> {t("بازگشت به داشبورد من", "Back to my dashboard")} </Link>
     <h1> {t("مدیریت سایت", "Site administration")} </h1>
     <nav aria-label={t("بخش‌های مدیریت", "Administration sections")}>
-      <Link aria-current={tab === 'users' ? 'page' : undefined} href="/admin"> {t("کاربران", "Users")} </Link>
-      <Link aria-current={tab === 'reports' ? 'page' : undefined} href="/admin?tab=reports"> {t("گزارش‌های محتوا", "Content reports")} </Link>
-      <Link aria-current={tab === 'templates' ? 'page' : undefined} href="/admin?tab=templates"> {t("قالب‌ها", "Templates")} </Link>
+      {Object.entries(sections).map(([key, label]) => <Link key={key} aria-current={tab === key ? 'page' : undefined}
+        href={key === 'users' ? '/admin' : `/admin?tab=${key}`}>{label}</Link>)}
       <Link href="/admin/refunds"> {t("بازپرداخت‌ها", "Refunds")} </Link>
     </nav>
     {query.result === 'saved' && <p role="status"> {t("تغییر ذخیره شد.", "Change saved.")} </p>}
     {query.result === 'conflict' && <p role="alert"> {t("این مورد تغییر کرده است. اطلاعات فعلی را دوباره بررسی کنید.", "This item has changed. Check the current details.")} </p>}
     {query.result === 'error' && <p role="alert"> {t("ذخیرهٔ تغییر تأیید نشد. اطلاعات فعلی را بررسی کنید.", "Could not confirm the change was saved. Check the current details.")} </p>}
     <section>
-      <h2>{tab === 'users' ? t("کاربران", "Users") : tab === 'reports' ? t("گزارش‌های محتوا", "Content reports") : t("قالب‌ها", "Templates")}</h2>
+      <h2>{sections[tab]}</h2>
+      {tab === 'reports' && <form action="/admin">
+        <input type="hidden" name="tab" value="reports" />
+        <label>{t('وضعیت', 'Status')} <select name="status" defaultValue={filters.get('status') ?? ''}>
+          <option value="">{t('همه', 'All')}</option>
+          {Object.entries(states).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <label>{t('نوع گزارش', 'Report type')} <select name="type" defaultValue={filters.get('type') ?? ''}>
+          <option value="">{t('همه', 'All')}</option>
+          {Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <button>{t('اعمال فیلتر', 'Apply filters')}</button>
+      </form>}
       {tab === 'templates' && data && <details><summary> {t("قالب جدید", "New template")} </summary><TemplateForm page={page} locale={locale} /></details>}
       {!data ? <p role="alert"> {t("دریافت اطلاعات موقتاً ممکن نیست.", "Could not load data at this time.")} </p> :
-        !data.items.length ? <p>{page > 1 ? t("موردی در این صفحه نیست.", "There are no items on this page.") :
-          tab === 'users' ? t("هنوز کاربری ثبت نشده است.", "There are no registered users yet.") : tab === 'reports' ? t("هنوز گزارشی ثبت نشده است.", "There are no reports yet.") : t("هنوز قالبی ثبت نشده است.", "There are no templates yet.")}</p> :
+        !data.items.length ? <p>{t("موردی در این صفحه نیست.", "There are no items on this page.")}</p> :
         tab === 'users' ? <Users rows={data.items as UserRow[]} page={page} locale={locale} /> :
           tab === 'templates' ? <Templates rows={data.items as Template[]} page={page} locale={locale} /> :
-          <Reports rows={data.items as ReportRow[]} page={page} locale={locale} />}
+          tab === 'celebrations' ? <Celebrations rows={data.items as CelebrationRow[]} page={page} locale={locale} /> :
+          tab === 'transactions' ? <Transactions rows={data.items as TransactionRow[]} locale={locale} /> :
+          tab === 'plans' ? <Plans rows={data.items as PlanRow[]} page={page} locale={locale} /> :
+          <Reports rows={data.items as ReportRow[]} page={page} locale={locale} filters={filters.toString()} />}
     </section>
     {(page > 1 || data?.hasMore) && <nav aria-label={t("صفحه‌بندی", "Pagination")}>
-      {page > 1 && <Link href={`/admin?tab=${tab}&page=${page - 1}`}> {t("صفحهٔ قبل", "Previous page")} </Link>}
-      {data?.hasMore && <Link href={`/admin?tab=${tab}&page=${page + 1}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
+      {page > 1 && <Link href={`/admin?tab=${tab}&${pagination(page - 1)}`}> {t("صفحهٔ قبل", "Previous page")} </Link>}
+      {data?.hasMore && <Link href={`/admin?tab=${tab}&${pagination(page + 1)}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
     </nav>}
   </main>;
 }

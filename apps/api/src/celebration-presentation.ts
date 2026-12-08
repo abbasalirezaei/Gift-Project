@@ -23,17 +23,17 @@ export function publicCelebrationScope(slug?: string): Prisma.CelebrationWhereIn
 }
 
 export function ownedCelebrationScope(slug: string, userId: string): Prisma.CelebrationWhereInput {
-  return { slug, members: { some: { userId, role: 'OWNER' } } };
+  return { slug, AND: [{ status: { not: 'SUSPENDED' } }], members: { some: { userId, role: 'OWNER' } } };
 }
 
 export function managedCelebrationScope(slug: string, userId: string): Prisma.CelebrationWhereInput {
-  return { slug, status: { not: 'CLOSED' }, members: { some: { userId, role: { in: ['OWNER', 'CO_ADMIN'] } } } };
+  return { slug, status: { notIn: ['CLOSED', 'SUSPENDED'] }, members: { some: { userId, role: { in: ['OWNER', 'CO_ADMIN'] } } } };
 }
 
 export function managementMembership(userId: string): Prisma.CelebrationWhereInput {
   return { OR: [
     { members: { some: { userId, role: 'OWNER' } } },
-    { status: { not: 'CLOSED' }, members: { some: { userId, role: 'CO_ADMIN' } } },
+    { status: { notIn: ['CLOSED', 'SUSPENDED'] }, members: { some: { userId, role: 'CO_ADMIN' } } },
   ] };
 }
 

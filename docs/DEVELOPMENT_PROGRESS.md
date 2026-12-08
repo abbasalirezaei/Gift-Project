@@ -165,6 +165,8 @@ The admin templates tab supports listing, draft creation, editing, publishing, a
 | GP-102, GP-103 | Implemented | Session controls and password-confirmed soft closure. |
 | GP-104 | Implemented | Authenticated user can view recent payments and plan purchases. |
 
+Stage H tasks 66–69 add audited account blocking and reactivation, celebration suspension and restoration, report filters and reviewer notes, and admin transaction and premium pricing views alongside the existing refund queue. Blocking revokes active sessions. Suspension preserves the previous celebration state and suppresses participant access. Premium price changes apply to new quotes and leave existing purchase amounts intact. Apply both Stage H migrations before starting the updated API.
+
 ## Epic 08 — Occasion Categories
 
 GP-105–GP-122 are defined in the shared catalog. GP-123 adds parent and child categories. The preference migration was applied to local PostgreSQL, and the catalog seed completed twice.

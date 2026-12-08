@@ -28,7 +28,7 @@ async function loadSession(request: SessionRequest) {
       where: {
         tokenHash: createHash('sha256').update(token).digest('hex'),
         expiresAt: { gt: new Date() },
-        user: { deletedAt: null },
+        user: { deletedAt: null, blockedAt: null },
       },
       select: { user: { select: { id: true, email: true, displayName: true } } },
     });

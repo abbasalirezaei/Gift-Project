@@ -19,7 +19,7 @@ const tokenData = () => {
 function activeToken(value: unknown) {
   if (typeof value !== 'string' || !/^[\w-]{43}$/.test(value)) throw unavailable();
   return { tokenHash: digest(value), acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() },
-    celebration: { status: { not: 'CLOSED' as const } } };
+    celebration: { status: { notIn: ['CLOSED', 'SUSPENDED'] as ('CLOSED' | 'SUSPENDED')[] } } };
 }
 
 @Controller('owner/celebrations/:slug/invitations')

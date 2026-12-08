@@ -40,6 +40,12 @@ function allow(testContext, userIds) {
   testContext.mock.method(auth, 'requireUser', async () => ({ id: userId }));
 }
 
+function useTransaction(testContext, tx) {
+  const original = prisma.$transaction;
+  prisma.$transaction = run => run(tx);
+  testContext.after(() => { prisma.$transaction = original; });
+}
+
 test('guest has no admin session', async () => {
   await assert.rejects(controller.access(request), { status: 401 });
 });
@@ -49,6 +55,9 @@ test('each admin operation rejects ordinary sessions with empty allowlist', asyn
   for (const run of [
     () => controller.access(request), () => controller.users(request), () => controller.reports(request),
     () => controller.renameUser(request, '1', userId, {}), () => controller.reviewReport(request, '1', reportId, {}),
+    () => controller.setUserStatus(request, '1', reportId, {}), () => controller.celebrations(request),
+    () => controller.setCelebrationStatus(request, '1', reportId, {}), () => controller.transactions(request),
+    () => controller.plans(request), () => controller.changePlanPrice(request, '1', reportId, {}),
   ]) await assert.rejects(run(), { status: 403 });
 });
 
@@ -65,8 +74,10 @@ test('report update is audited, stale updates are rejected', async (t) => {
   let matches = 1;
   let audits = 0;
   const tx = {
-    moderationReport: { updateMany: async ({ where }) => {
+    moderationReport: { updateMany: async ({ where, data }) => {
       assert.deepEqual(where, { id: reportId, status: 'PENDING' });
+      assert.equal(data.reviewerId, userId);
+      assert.equal(data.resolutionNote, 'Reviewed');
       return { count: matches };
     } },
     adminAuditLog: { create: async ({ data }) => {
@@ -78,11 +89,73 @@ test('report update is audited, stale updates are rejected', async (t) => {
   const originalTransaction = prisma.$transaction;
   prisma.$transaction = (operation) => operation(tx);
   t.after(() => { prisma.$transaction = originalTransaction; });
-  const update = () => controller.reviewReport(request, '1', reportId, { previous: 'PENDING', status: 'RESOLVED' });
+  const update = () => controller.reviewReport(request, '1', reportId, { previous: 'PENDING', status: 'RESOLVED', resolutionNote: ' Reviewed ' });
   assert.equal((await update()).ok, true);
   matches = 0;
   await assert.rejects(update(), { status: 409 });
   assert.equal(audits, 1);
+});
+
+test('blocking revokes sessions, reactivation preserves revocation, and stale controls are rejected', async (t) => {
+  allow(t, userId);
+  let blockedAt = null;
+  const actions = [];
+  let revocations = 0;
+  useTransaction(t, {
+    user: { updateMany: async ({ where, data }) => {
+      if (String(where.blockedAt) !== String(blockedAt)) return { count: 0 };
+      blockedAt = data.blockedAt;
+      return { count: 1 };
+    } },
+    authSession: { deleteMany: async ({ where }) => { assert.equal(where.userId, reportId); revocations++; } },
+    adminAuditLog: { create: async ({ data }) => actions.push(data.action) },
+  });
+  await assert.rejects(controller.setUserStatus(request, '1', userId, { blocked: true, previous: null }), { status: 403 });
+  await controller.setUserStatus(request, '1', reportId, { blocked: true, previous: null });
+  await assert.rejects(controller.setUserStatus(request, '1', reportId, { blocked: true, previous: null }), { status: 409 });
+  await controller.setUserStatus(request, '1', reportId, { blocked: false, previous: blockedAt.toISOString() });
+  assert.equal(blockedAt, null);
+  assert.equal(revocations, 1);
+  assert.deepEqual(actions, ['USER_BLOCKED', 'USER_REACTIVATED']);
+});
+
+test('celebration suspension remembers the original lifecycle state and rejects stale restoration', async (t) => {
+  allow(t, userId);
+  let record = { status: 'PAUSED', suspendedAt: null, suspendedFrom: null, expiresAt: null };
+  const actions = [];
+  useTransaction(t, {
+    celebration: {
+      findFirst: async ({ where }) => where.status === record.status ? record : null,
+      updateMany: async ({ data }) => { record = { ...record, ...data }; return { count: 1 }; },
+    },
+    adminAuditLog: { create: async ({ data }) => actions.push(data.action) },
+  });
+  await controller.setCelebrationStatus(request, '1', reportId, { previous: 'PAUSED' });
+  assert.equal(record.status, 'SUSPENDED');
+  await assert.rejects(controller.setCelebrationStatus(request, '1', reportId, { previous: 'SUSPENDED' }), { status: 409 });
+  await controller.setCelebrationStatus(request, '1', reportId, { previous: 'SUSPENDED', suspendedAt: record.suspendedAt.toISOString() });
+  assert.equal(record.status, 'PAUSED');
+  assert.equal(record.suspendedFrom, null);
+  assert.deepEqual(actions, ['CELEBRATION_SUSPENDED', 'CELEBRATION_RESTORED']);
+});
+
+test('pricing changes use optimistic concurrency and only update the premium plan', async (t) => {
+  allow(t, userId);
+  const version = '2026-12-08T00:00:00.000Z';
+  const audits = [];
+  useTransaction(t, {
+    plan: {
+      findUnique: async ({ where }) => {
+        assert.deepEqual(where, { id: reportId, slug: 'premium' });
+        return { price: 100n, currency: 'IRR', updatedAt: new Date(version) };
+      },
+      updateMany: async ({ data }) => { assert.deepEqual(data, { price: 200n, currency: 'IRR' }); return { count: 1 }; },
+    },
+    adminAuditLog: { create: async ({ data }) => audits.push(data.metadata) },
+  });
+  await assert.rejects(controller.changePlanPrice(request, '1', reportId, { version, price: '-1', currency: 'IRR' }), { status: 400 });
+  await controller.changePlanPrice(request, '1', reportId, { version, price: '200', currency: 'IRR' });
+  assert.deepEqual(audits, [{ previousPrice: '100', previousCurrency: 'IRR', price: '200', currency: 'IRR' }]);
 });
 
 test('template status changes require admin authorization and audit the versioned write', async (t) => {
