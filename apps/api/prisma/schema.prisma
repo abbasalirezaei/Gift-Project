@@ -164,6 +164,7 @@ enum PlanPurchaseStatus {
 }
 model User {
   giftSuggestions GiftSuggestion[]
+  giftVotes       GiftVote[]
   id             String               @id @default(uuid()) @db.Uuid
   email          String?              @unique
   phone          String?              @unique
@@ -251,6 +252,8 @@ model Celebration {
   cardDocument   CardDocument?
   boardDocument  BoardDocument?
   giftSuggestions GiftSuggestion[]
+  giftVotes       GiftVote[]
+  giftVoteOpen    Boolean               @default(false)
   pageViews      CelebrationPageView[]
   reminders      OccasionReminder[]
   scheduledDelivery ScheduledDelivery?
@@ -309,8 +312,23 @@ model GiftSuggestion {
   removedAt     DateTime?
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
   author        User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  votes         GiftVote[]
 
+  @@unique([celebrationId, id])
   @@index([celebrationId, removedAt, id])
+}
+
+model GiftVote {
+  celebrationId String         @db.Uuid
+  voterId       String         @db.Uuid
+  suggestionId  String         @db.Uuid
+  createdAt     DateTime       @default(now())
+  celebration   Celebration    @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  voter         User           @relation(fields: [voterId], references: [id], onDelete: Restrict)
+  suggestion    GiftSuggestion @relation(fields: [celebrationId, suggestionId], references: [celebrationId, id], onDelete: Restrict)
+
+  @@id([celebrationId, voterId])
+  @@index([celebrationId, suggestionId])
 }
 
 model BoardDocument {

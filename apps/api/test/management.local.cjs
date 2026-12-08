@@ -61,6 +61,31 @@ test('message moderation preserves financial records and organizer scopes', asyn
   await call(suggestionPath, 200, coAdmin, undefined, 'DELETE');
   await call(suggestionPath, 404, coAdmin);
   await prisma.celebration.update({ where: { id: celebration.id }, data: { visibility: 'UNLISTED' } });
+  const votePath = `celebrations/${slug}/gift/vote`;
+  const firstOption = await call(suggestions, 201, owner, { title: 'قلم' });
+  const secondOption = await call(suggestions, 201, owner, { title: 'دفتر' });
+  await call(votePath, 401);
+  assert.deepEqual(await call(votePath, 200, outsider), { open: false, suggestionId: null });
+  await call(votePath, 409, outsider, { suggestionId: firstOption.id });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { giftVoteOpen: true } });
+  await call(votePath, 404, outsider, { suggestionId: suggestion.id });
+  const concurrentVotes = await Promise.all([firstOption, secondOption].map(option =>
+    fetch(`${base}/api/${votePath}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', cookie: `gift_session=${outsider.token}` },
+      body: JSON.stringify({ suggestionId: option.id }),
+    })));
+  assert.deepEqual(concurrentVotes.map(result => result.status).sort(), [201, 409]);
+  const { suggestionId } = await call(votePath, 200, outsider);
+  assert.ok([firstOption.id, secondOption.id].includes(suggestionId));
+  assert.deepEqual(await call(votePath, 201, outsider, { suggestionId }), { suggestionId });
+  assert.equal(await prisma.giftVote.count({ where: { celebrationId: celebration.id } }), 1);
+  await call(votePath, 200, owner, undefined, 'DELETE');
+  assert.equal((await call(votePath, 200, outsider)).suggestionId, suggestionId);
+  await call(votePath, 200, outsider, undefined, 'DELETE');
+  assert.equal((await call(votePath, 200, outsider)).suggestionId, null);
+  await call(votePath, 201, outsider, { suggestionId: secondOption.id });
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { giftVoteOpen: false } });
+  await call(votePath, 409, outsider, undefined, 'DELETE');
   await call('design-assets', 401);
   const catalog = await call('design-assets', 200, owner);
   assert.equal(catalog.schemaVersion, 1);
