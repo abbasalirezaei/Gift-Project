@@ -40,6 +40,8 @@ Stage G starts with the owner delivery API and BullMQ worker in task 54. See the
 
 Stage G tasks 55–63 add recipient link access, the delivery reveal and gallery, recipient thanks, reminders, the notification inbox and SMTP channel, email preference enforcement, and the Persian calendar. SMTP was exercised using Mailpit. Real MinIO transfers remain deferred.
 
+Stage H begins with task 64, account settings and individual session management at `/settings`.
+
 Current phase: Phase 01 — Project Foundation
 
 ## Status rules

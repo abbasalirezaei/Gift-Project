@@ -44,6 +44,18 @@ test('message moderation preserves financial records and organizer scopes', asyn
     return status === 204 ? undefined : response.json();
   }
   const manage = `owner/celebrations/${slug}`;
+  const secondSession = await prisma.authSession.create({ data: {
+    userId: owner.id, tokenHash: createHash('sha256').update(randomBytes(32)).digest('hex'),
+    expiresAt: new Date(Date.now() + 60_000),
+  } });
+  const activeSessions = (await call('account/sessions', 200, owner)).items;
+  assert.equal(activeSessions.length, 2);
+  assert.equal(activeSessions[0].current, true);
+  assert.equal(activeSessions[0].tokenHash, undefined);
+  await call(`account/sessions/${activeSessions[0].id}/revoke`, 404, owner, {});
+  await call(`account/sessions/${secondSession.id}/revoke`, 404, coAdmin, {});
+  await call(`account/sessions/${secondSession.id}/revoke`, 201, owner, {});
+  assert.equal((await call('account/sessions', 200, owner)).items.length, 1);
   const suggestions = `celebrations/${slug}/gift/suggestions`;
   await call(suggestions, 401);
   await call(suggestions, 400, outsider, { requestId: randomUUID(), title: '   ' });

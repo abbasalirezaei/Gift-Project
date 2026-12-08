@@ -24,6 +24,8 @@ const statusNames: Record<string, string> = {
   CANCELLED: 'لغوشده', CANCELED: 'لغوشده',
 };
 const numberFormat = new Intl.NumberFormat('fa-IR');
+const sessionDate = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+type Session = { id: string; createdAt: string; expiresAt: string; current: boolean };
 
 async function updateProfile(form: FormData) {
   'use server';
@@ -43,7 +45,16 @@ async function revokeSessions() {
   if (!headers) redirect('/login');
   const response = await giftApi('account/sessions/revoke-others', { method: 'POST', headers }).catch(() => null);
   if (response?.status === 401) redirect('/login');
-  redirect(response?.ok ? '/account?result=revoked' : '/account?result=revoke-error');
+  redirect(response?.ok ? '/settings?result=revoked#sessions' : '/settings?result=revoke-error#sessions');
+}
+
+async function revokeSession(id: string) {
+  'use server';
+  const headers = await sessionHeaders();
+  if (!headers) redirect('/login');
+  const response = await giftApi(`account/sessions/${encodeURIComponent(id)}/revoke`, { method: 'POST', headers }).catch(() => null);
+  if (response?.status === 401) redirect('/login');
+  redirect(response?.ok ? '/settings?result=revoked-one#sessions' : '/settings?result=revoke-error#sessions');
 }
 
 async function updatePreferences(form: FormData) {
@@ -55,20 +66,20 @@ async function updatePreferences(form: FormData) {
     body: JSON.stringify({ locale: form.get('locale'), emailNotificationsEnabled: form.get('emailNotificationsEnabled') === 'on' }),
   }).catch(() => null);
   if (response?.status === 401) redirect('/login');
-  redirect(response?.ok ? '/account?result=preferences-saved' : '/account?result=preferences-error');
+  redirect(response?.ok ? '/settings?result=preferences-saved#notifications' : '/settings?result=preferences-error#notifications');
 }
 
 async function closeAccount(form: FormData) {
   'use server';
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
-  if (form.get('confirmClose') !== 'on') redirect('/account?result=close-error');
+  if (form.get('confirmClose') !== 'on') redirect('/settings?result=close-error#close');
   const response = await giftApi('account/close', {
     method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ password: form.get('password') }),
   }).catch(() => null);
   if (response?.status === 401) redirect('/login');
-  if (!response?.ok) redirect('/account?result=close-error');
+  if (!response?.ok) redirect('/settings?result=close-error#close');
   (await cookies()).delete(sessionCookie);
   redirect('/');
 }
@@ -89,10 +100,14 @@ function History({ items, title, locale }: { items: RecordItem[]; title: string;
 export default async function Account({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
-  const response = await giftApi('account', { headers }).catch(() => null);
+  const [response, sessionResponse] = await Promise.all([
+    giftApi('account', { headers }).catch(() => null),
+    giftApi('account/sessions', { headers }).catch(() => null),
+  ]);
   if (response?.status === 401) redirect('/login');
   if (!response?.ok) return <main><p role="alert">اطلاعات حساب موقتاً در دسترس نیست.</p></main>;
   const { profile: user, sessions, payments, purchases }: AccountDetails = await response.json();
+  const activeSessions: { items: Session[] } | null = sessionResponse?.ok ? await sessionResponse.json() : null;
   const { result } = await searchParams;
   return <main className="account">
     <div className="account-heading">
@@ -100,6 +115,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <h1>حساب کاربری</h1>
       <Link href="/me/media">رسانه‌های من</Link>
     </div>
+    <nav className="account-actions" aria-label="بخش‌های تنظیمات حساب">
+      <a href="#security">امنیت</a><a href="#sessions">نشست‌ها</a><a href="#notifications">اعلان‌ها</a>
+      <a href="#privacy">حریم خصوصی</a><a href="#history">تاریخچهٔ پرداخت</a><a href="#close">بستن حساب</a>
+    </nav>
     <section className="account-section" aria-labelledby="account-profile-title">
       <h2 id="account-profile-title">پروفایل</h2>
       {user.avatarId && <img src={mediaImageUrl(user.avatarId)} width={96} height={96} alt="عکس پروفایل" referrerPolicy="no-referrer" />}
@@ -116,7 +135,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {result === 'saved' && <p role="status">نام شما ذخیره شد.</p>}
       {result === 'error' && <p role="alert">ذخیرهٔ نام انجام نشد.</p>}
     </section>
-    <section className="account-section" aria-labelledby="account-preferences-title">
+    <section id="notifications" className="account-section" aria-labelledby="account-preferences-title">
       <h2 id="account-preferences-title">ترجیحات</h2>
       <form className="dashboard-form" action={updatePreferences}>
         <label>زبان نمایش تاریخ و مبلغ
@@ -132,25 +151,39 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {result === 'preferences-saved' && <p role="status">ترجیحات ذخیره شدند.</p>}
       {result === 'preferences-error' && <p role="alert">ذخیرهٔ ترجیحات انجام نشد.</p>}
     </section>
-    <section className="account-section" aria-labelledby="account-security-title">
+    <section id="security" className="account-section" aria-labelledby="account-security-title">
       <h2 id="account-security-title">امنیت حساب</h2>
+      <Link className="text-link" href="/login/reset">تغییر رمز از طریق ایمیل</Link>
+    </section>
+    <section id="sessions" className="account-section" aria-labelledby="account-sessions-title">
+      <h2 id="account-sessions-title">نشست‌های حساب</h2>
       <p>نشست‌های فعال: {numberFormat.format(sessions)}</p>
+      {activeSessions ? <div className="account-history"><ul>{activeSessions.items.map(item => <li key={item.id}>
+        <p>{item.current ? 'نشست فعلی' : 'نشست دیگر'} · ورود در <time dateTime={item.createdAt}>{sessionDate.format(new Date(item.createdAt))}</time></p>
+        <p>انقضا <time dateTime={item.expiresAt}>{sessionDate.format(new Date(item.expiresAt))}</time></p>
+        {!item.current && <form action={revokeSession.bind(null, item.id)}><Button type="submit" variant="secondary">بستن این نشست</Button></form>}
+      </li>)}</ul></div> : <p role="status">بارگیری فهرست نشست‌ها ممکن نشد.</p>}
       <div className="account-actions">
-        <Link className="text-link" href="/login/reset">تغییر رمز از طریق ایمیل</Link>
         <form action={revokeSessions}>
           <Button type="submit" variant="secondary" disabled={sessions <= 1}>خروج از دستگاه‌های دیگر</Button>
         </form>
       </div>
       {result === 'revoked' && <p role="status">نشست‌های دیگر بسته شدند.</p>}
+      {result === 'revoked-one' && <p role="status">نشست بسته شد.</p>}
       {result === 'revoke-error' && <p role="alert">بستن نشست‌ها انجام نشد.</p>}
     </section>
-    <section className="account-section" aria-labelledby="account-history-title">
+    <section id="privacy" className="account-section" aria-labelledby="account-privacy-title">
+      <h2 id="account-privacy-title">حریم خصوصی</h2>
+      <p>سطح دسترسی هر جشن در تنظیمات همان جشن تعیین می‌شود. از داشبورد می‌توانید جشن‌ها و پیوندهای اشتراک آن‌ها را مدیریت کنید.</p>
+      <div className="account-actions"><Link href="/dashboard">مدیریت جشن‌ها</Link><Link href="/privacy">سیاست حریم خصوصی</Link></div>
+    </section>
+    <section id="history" className="account-section" aria-labelledby="account-history-title">
       <h2 id="account-history-title">تاریخچهٔ خریدها و پرداخت‌ها</h2>
       <p className="account-note">تا ۲۰ مورد اخیر از هر بخش نمایش داده می‌شود.</p>
       <History items={purchases} title="خرید پلن" locale={user.preferredLocale} />
       <History items={payments} title="پرداخت‌های هدیه" locale={user.preferredLocale} />
     </section>
-    <section className="account-section" aria-labelledby="account-close-title">
+    <section id="close" className="account-section" aria-labelledby="account-close-title">
       <h2 id="account-close-title">بستن حساب</h2>
       <p>دسترسی حساب و نشست‌ها بسته می‌شوند. جشن‌ها و سوابق پرداخت باقی می‌مانند.</p>
       <details open={result === 'close-error' || undefined}>

@@ -249,3 +249,7 @@ Stage B verification included `apps/api/test/stage-b.local.cjs` against isolated
 - Task 61 adds the private notification inbox, read actions, and a queued SMTP channel with retry tracking. Chrome verified individual and bulk read actions. PostgreSQL, Redis and Mailpit verified reminder email delivery.
 - Task 62 checks the saved email preference at dispatch, including retries, and for invitations to registered accounts. A completed delivery produces an owner inbox entry through the same SMTP channel. The in-app inbox remains available when email is disabled.
 - Task 63 adds `GET /api/calendar` and the Persian monthly calendar at `/dashboard/calendar`. The API returns personal reminders and managed celebration deliveries within an exclusive-end UTC range. The page computes and displays the month in Tehran time. PostgreSQL verified scopes and date validation.
+
+## 17. Stage H implementation
+
+- Task 64 adds `/settings` with security, sessions, notifications, privacy, payment history and account closure. The existing account surface remains available. The private sessions API lists the current session and up to 50 other active sessions, and supports individual revocation. Chrome verified the mobile settings flow; PostgreSQL verified revocation scope and current-session protection.

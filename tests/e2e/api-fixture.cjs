@@ -7,6 +7,10 @@ const user = {
   displayName: 'حساب آزمون',
 };
 const token = 'a'.repeat(43);
+const accountSessions = [
+  { id: '955856d5-3adb-4b93-97d9-85a03ab73886', current: true, createdAt: '2026-12-01T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
+  { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', current: false, createdAt: '2026-11-27T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
+];
 const inviteToken = 'b'.repeat(43);
 const uploads = new Map();
 const management = {
@@ -230,6 +234,15 @@ createServer(async (request, response) => {
     return valid ? send(201, { ok: true }) : send(400, {});
   }
   if (request.headers.cookie !== `gift_session=${token}`) return send(401, {});
+  if (request.method === 'GET' && url.pathname === '/api/account') return send(200, {
+    profile: { ...user, preferredLocale: 'fa-IR', emailNotificationsEnabled: true },
+    payments: [], purchases: [], sessions: accountSessions.length,
+  });
+  if (request.method === 'GET' && url.pathname === '/api/account/sessions') return send(200, { items: accountSessions });
+  if (request.method === 'POST' && url.pathname === '/api/account/sessions/' + accountSessions[1]?.id + '/revoke') {
+    accountSessions.pop();
+    return send(201, { ok: true });
+  }
   if (request.method === 'GET' && url.pathname === '/api/calendar') {
     const from = Date.parse(url.searchParams.get('from'));
     const until = Date.parse(url.searchParams.get('until'));

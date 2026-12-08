@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Post, Req, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Req, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { codeLifetimeMs, cookieToken, deliverCode, hashCode, normalizeEmail, passwordMatches, requireUser, throttle, validateCode } from './auth';
@@ -18,6 +18,7 @@ export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 
   @Get()
+  @Header('Cache-Control', 'private, no-store')
   async details(@Req() request: Parameters<typeof requireUser>[0]) {
     const user = await this.profileService.requireUser(request);
     const [profile, sessions, payments, purchases] = await Promise.all([
@@ -48,6 +49,33 @@ export class ProfileController {
     };
   }
 
+  @Get('sessions')
+  @Header('Cache-Control', 'private, no-store')
+  async listSessions(@Req() request: Parameters<typeof requireUser>[0]) {
+    const user = await requireUser(request);
+    const token = cookieToken(request);
+    if (!token) throw new UnauthorizedException();
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const where = { userId: user.id, expiresAt: { gt: new Date() } };
+    const [current, rows] = await Promise.all([
+      prisma.authSession.findFirst({ where: { ...where, tokenHash }, select: { id: true, createdAt: true, expiresAt: true } }),
+      prisma.authSession.findMany({ where: { ...where, tokenHash: { not: tokenHash } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 50, select: { id: true, createdAt: true, expiresAt: true } }),
+    ]);
+    if (!current) throw new UnauthorizedException();
+    return { items: [{ ...current, current: true }, ...rows.map(row => ({ ...row, current: false }))] };
+  }
+
+  @Post('sessions/:id/revoke')
+  async revokeSession(@Req() request: Parameters<typeof requireUser>[0], @Param('id', ParseUUIDPipe) id: string) {
+    const user = await requireUser(request);
+    const token = cookieToken(request);
+    if (!token) throw new UnauthorizedException();
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const { count } = await prisma.authSession.deleteMany({ where: { id, userId: user.id, tokenHash: { not: tokenHash } } });
+    if (!count) throw new NotFoundException('نشست در دسترس نیست.');
+    return { ok: true };
+  }
   @Post('sessions/revoke-others')
   async revokeOtherSessions(@Req() request: Parameters<typeof requireUser>[0]) {
     const user = await requireUser(request);
