@@ -1,26 +1,30 @@
+import { InterfaceLanguageProvider } from '../../../interface-language-context';
+import { translator } from '../../../account/language';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { formatGiftAmount } from '../../../create/quote';
+import { paymentAmount } from './payment-format';
 import type { Payment } from './payment-data';
 import styles from './payment.module.css';
 
-export function PaymentPanel({ title, celebration, children }: { title: string; celebration: string; children: ReactNode }) {
-  return <main className={styles.main} dir="rtl">
-    <nav aria-label="ناوبری مشارکت مالی">
-      <Link className="text-link" href={celebration}>بازگشت به جشن</Link>
+export function PaymentPanel({ title, celebration, children, locale }: { locale: string; title: string; celebration: string; children: ReactNode }) {
+  const t = translator(locale);
+  return <InterfaceLanguageProvider locale={locale}><main className={styles.main} dir={locale === 'en-US' ? 'ltr' : 'rtl'} lang={locale}>
+    <nav aria-label={t("ناوبری مشارکت مالی", "Contribution navigation")}>
+      <Link className="text-link" href={celebration}> {t("بازگشت به جشن", "Back to celebration")} </Link>
     </nav>
     <header className={styles.header}>
-      <p className={styles.testNotice}>شبیه‌سازی پرداخت</p>
+      <p className={styles.testNotice}> {t("شبیه‌سازی پرداخت", "Payment simulation")} </p>
       <h1>{title}</h1>
-      <p>در این فرایند پولی جابه‌جا نمی‌شود.</p>
+      <p> {t("در این فرایند پولی جابه‌جا نمی‌شود.", "No money is transferred during this simulation.")} </p>
     </header>
     <section className={styles.content} aria-label={title}>{children}</section>
-  </main>;
+  </main></InterfaceLanguageProvider>;
 }
 
-export function PaymentAmount({ payment }: { payment: Payment }) {
+export function PaymentAmount({ payment, locale }: { payment: Payment; locale: string }) {
+  const t = translator(locale);
   return <dl className={styles.amount}>
-    <dt>مبلغ مشارکت</dt>
-    <dd>{formatGiftAmount(payment.amount, payment.currency)}</dd>
+    <dt> {t("مبلغ مشارکت", "Contribution amount")} </dt>
+    <dd>{paymentAmount(payment.amount, payment.currency, locale)}</dd>
   </dl>;
 }

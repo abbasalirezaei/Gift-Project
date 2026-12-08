@@ -1,25 +1,28 @@
 'use client';
 
+import { translator } from '../account/language';
+import { useInterfaceLanguage } from '../interface-language-context';
+
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Brand, Button } from '../components';
 import styles from './receive.module.css';
 
-const dateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Tehran' });
-const numberFormat = new Intl.NumberFormat('fa-IR', { minimumIntegerDigits: 2, useGrouping: false });
 const clockUnits = [
-  { label: 'روز', size: 86400 },
-  { label: 'ساعت', size: 3600 },
-  { label: 'دقیقه', size: 60 },
-  { label: 'ثانیه', size: 1 },
+  { label: 'روز', english: 'Days', size: 86400 },
+  { label: 'ساعت', english: 'Hours', size: 3600 },
+  { label: 'دقیقه', english: 'Minutes', size: 60 },
+  { label: 'ثانیه', english: 'Seconds', size: 1 },
 ];
 
 export function RetryReceive() {
+  const locale = useInterfaceLanguage();
+  const t = translator(locale);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return <Button type="button" disabled={pending} onClick={() => startTransition(() => router.refresh())}>
-    {pending ? 'در حال بررسی…' : 'تلاش دوباره'}
+    {pending ? t("در حال بررسی…", "Checking…") : t("تلاش دوباره", "Try again")}
   </Button>;
 }
 
@@ -29,6 +32,8 @@ export function ReceiveEnvelope({ scheduledFor, serverTime, ready, children }: {
   ready: boolean;
   children?: ReactNode;
 }) {
+  const locale = useInterfaceLanguage();
+  const t = translator(locale);
   const router = useRouter();
   const [clock, setClock] = useState({ serverTime, elapsed: 0 });
   const [opened, setOpened] = useState(false);
@@ -57,27 +62,29 @@ export function ReceiveEnvelope({ scheduledFor, serverTime, ready, children }: {
     if (opened) revealHeading.current?.focus({ preventScroll: true });
   }, [opened]);
 
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Tehran' });
+  const numberFormat = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
   let rest = seconds;
   const countdown = clockUnits.map(unit => {
     const value = Math.floor(rest / unit.size);
     rest %= unit.size;
-    return { label: unit.label, value };
+    return { label: t(unit.label, unit.english), value };
   });
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
       <div className={styles.stationery} data-open={opened}>
         <div className={styles.story}>
           <Brand />
           <div className={styles.copy}>
-            <h1>هدیه‌ای برای شما</h1>
+            <h1> {t("هدیه‌ای برای شما", "A gift for you")} </h1>
             {ready ? opened ? (
-              <h2 tabIndex={-1} ref={revealHeading} className={styles.revealHeading}>هدیه آماده است</h2>
+              <h2 tabIndex={-1} ref={revealHeading} className={styles.revealHeading}> {t("هدیه آماده است", "Your gift is ready")} </h2>
             ) : (
-              <Button type="button" onClick={() => setOpened(true)}>باز کردن پاکت</Button>
+              <Button type="button" onClick={() => setOpened(true)}> {t("باز کردن پاکت", "Open envelope")} </Button>
             ) : (
-              <section aria-label="زمان باقی‌مانده تا تحویل">
-                <p className={styles.date}>زمان تحویل <time dateTime={new Date(scheduledFor).toISOString()}>
+              <section aria-label={t("زمان باقی‌مانده تا تحویل", "Time until delivery")}>
+                <p className={styles.date}> {t("زمان تحویل", "Delivery time")} <time dateTime={new Date(scheduledFor).toISOString()}>
                   {dateFormat.format(scheduledFor)}
                 </time></p>
                 <dl className={styles.countdown} role="timer">
@@ -85,7 +92,7 @@ export function ReceiveEnvelope({ scheduledFor, serverTime, ready, children }: {
                     <dt>{label}</dt><dd>{numberFormat.format(value)}</dd>
                   </div>)}
                 </dl>
-                {seconds === 0 && <p role="status" className={styles.waiting}>در حال بررسی وضعیت تحویل…</p>}
+                {seconds === 0 && <p role="status" className={styles.waiting}> {t("در حال بررسی وضعیت تحویل…", "Checking delivery status…")} </p>}
               </section>
             )}
           </div>

@@ -1,3 +1,5 @@
+import { browserLanguage } from '../../../interface-language';
+import { translator } from '../../../account/language';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { simulatePayment } from '../payment/actions';
@@ -15,6 +17,8 @@ export default async function CheckoutPage({ params, searchParams }: {
   if (!validPaymentId(id)) notFound();
   const paymentId = id;
   const payment = await readPayment(slug, paymentId);
+  const locale = await browserLanguage();
+  const t = translator(locale);
   const paths = paymentPaths(slug, paymentId);
   if (payment && payment.status !== 'PENDING') redirect(paths.result);
   async function submit(_previous: string, fields: FormData) {
@@ -22,10 +26,10 @@ export default async function CheckoutPage({ params, searchParams }: {
     return simulatePayment(slug, paymentId, fields);
   }
 
-  return <PaymentPanel title="پرداخت آزمایشی" celebration={paths.celebration}>
+  return <PaymentPanel locale={locale} title={t("پرداخت آزمایشی", "Test payment")} celebration={paths.celebration}>
     {payment ? <>
-      <PaymentAmount payment={payment} />
+      <PaymentAmount locale={locale} payment={payment} />
       <SimulationForm action={submit} />
-    </> : <p role="alert">این پرداخت در دسترس نیست. <Link className="text-link" href={paths.contribute}>بازگشت به مشارکت مالی</Link></p>}
+    </> : <p role="alert"> {t("این پرداخت در دسترس نیست.", "This payment is unavailable.")} <Link className="text-link" href={paths.contribute}> {t("بازگشت به مشارکت مالی", "Back to contribution")} </Link></p>}
   </PaymentPanel>;
 }

@@ -1,5 +1,8 @@
 'use client';
 
+import { translator } from '../account/language';
+import { useInterfaceLanguage } from '../interface-language-context';
+
 import { useLayoutEffect, useRef, useState } from 'react';
 import { messageColors, messageFonts, messageStyle, type CardPage } from '@gift/shared';
 import type { Celebration, CelebrationDesignDocument, CelebrationMessagePage } from '../data';
@@ -14,7 +17,6 @@ import './design-viewer.css';
 
 type Note = CelebrationMessagePage['items'][number];
 type ReaderPage = { kind: 'cover' | 'back' } | { kind: 'messages'; notes: Note[] } | { kind: 'design'; page: CardPage; lead: boolean };
-const number = new Intl.NumberFormat('fa-IR');
 const notesPerPage = 2;
 
 function buildPages(notes: Note[], design?: CelebrationDesignDocument | null): ReaderPage[] {
@@ -30,13 +32,14 @@ function buildPages(notes: Note[], design?: CelebrationDesignDocument | null): R
 }
 
 function MessageNote({ note, slug }: { note: Note; slug: string }) {
+  const t = translator(useInterfaceLanguage());
   const recipientMedia = useRecipientMedia();
   const style = messageStyle(note.color, note.font);
   return (
     <figure className="viewer-note" style={style ? { color: messageColors[style.color], fontFamily: messageFonts[style.font] } : undefined}>
       {note.body && <blockquote dir="auto">{note.body}</blockquote>}
-      {note.mediaId && <img src={recipientMedia ? recipientMedia + encodeURIComponent(note.mediaId) : mediaImageUrl(note.mediaId, slug)} alt="تصویر پیوست پیام" loading="lazy" referrerPolicy="no-referrer" style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />}
-      <figcaption>{note.isSignature && 'امضا · '}<bdi>{note.author}</bdi></figcaption>
+      {note.mediaId && <img src={recipientMedia ? recipientMedia + encodeURIComponent(note.mediaId) : mediaImageUrl(note.mediaId, slug)} alt={t("تصویر پیوست پیام", "Message attachment")} loading="lazy" referrerPolicy="no-referrer" style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />}
+      <figcaption>{note.isSignature && t("امضا · ", "Signature · ")}<bdi>{note.author}</bdi></figcaption>
     </figure>
   );
 }
@@ -54,8 +57,9 @@ function Cover({ celebration }: { celebration: Celebration }) {
 }
 
 function CoverImage({ celebration }: { celebration: Celebration }) {
+  const t = translator(useInterfaceLanguage());
   const recipientMedia = useRecipientMedia();
-  return celebration.coverId && <img src={recipientMedia ? recipientMedia + encodeURIComponent(celebration.coverId) : mediaImageUrl(celebration.coverId, celebration.slug)} alt="تصویر جلد جشن" referrerPolicy="no-referrer"
+  return celebration.coverId && <img src={recipientMedia ? recipientMedia + encodeURIComponent(celebration.coverId) : mediaImageUrl(celebration.coverId, celebration.slug)} alt={t("تصویر جلد جشن", "Celebration cover")} referrerPolicy="no-referrer"
     style={{ maxWidth: '100%', maxHeight: '20rem', objectFit: 'contain' }} />;
 }
 
@@ -66,6 +70,9 @@ function CardReader({ celebration, pages, page, onPageChange, preview }: {
   onPageChange: (page: number) => void;
   preview: boolean;
 }) {
+  const locale = useInterfaceLanguage();
+  const t = translator(locale);
+  const number = new Intl.NumberFormat(locale);
   const viewportRef = useRef<HTMLDivElement>(null);
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -110,11 +117,11 @@ function CardReader({ celebration, pages, page, onPageChange, preview }: {
     }, 130);
   }
 
-  const pageLabel = `صفحهٔ ${number.format(page + 1)} از ${number.format(pages.length)}`;
+  const pageLabel = t(`صفحهٔ ${number.format(page + 1)} از ${number.format(pages.length)}`, `Page ${page + 1} of ${pages.length}`);
 
   return (
     <div className="viewer-reader">
-      <div className="viewer-pages" aria-label="صفحه‌های کارت" ref={viewportRef} onScroll={updatePageAfterScroll}>
+      <div className="viewer-pages" aria-label={t("صفحه‌های کارت", "Card pages")} ref={viewportRef} onScroll={updatePageAfterScroll}>
         {pages.map((item, index) => (
           <div className="viewer-page" key={item.kind === 'design' ? `design-${item.page.id}` : item.kind === 'messages' ? item.notes[0]?.id ?? 'empty' : item.kind}
             aria-hidden={page !== index}>
@@ -125,29 +132,29 @@ function CardReader({ celebration, pages, page, onPageChange, preview }: {
               {item.lead && <CoverImage celebration={celebration} />}
             </>}
             {item.kind === 'messages' && (
-              <section className="viewer-page-paper" aria-label="پیام‌های کارت">
-                <h2>پیام‌های کارت</h2>
+              <section className="viewer-page-paper" aria-label={t("پیام‌های کارت", "Card messages")}>
+                <h2> {t("پیام‌های کارت", "Card messages")} </h2>
                 {item.notes.length ? item.notes.map((note) => <MessageNote key={note.id} note={note} slug={celebration.slug} />) :
-                  <p className="viewer-empty">هنوز پیامی برای نمایش نیست.</p>}
+                  <p className="viewer-empty"> {t("هنوز پیامی برای نمایش نیست.", "There are no messages yet.")} </p>}
               </section>
             )}
             {item.kind === 'back' && (
               <div className="viewer-back">
                 <span>هم‌هدیه</span>
-                <p>پایان کارت</p>
+                <p> {t("پایان کارت", "End of card")} </p>
               </div>
             )}
           </div>
         ))}
       </div>
       <div className="viewer-controls">
-        <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0}>صفحهٔ قبل</button>
+        <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0}> {t("صفحهٔ قبل", "Previous page")} </button>
         <label className="viewer-scrubber">
           <span role="status">{pageLabel}</span>
-          <input type="range" min={0} max={pages.length - 1} value={page} aria-label="رفتن به صفحهٔ کارت"
+          <input type="range" min={0} max={pages.length - 1} value={page} aria-label={t("رفتن به صفحهٔ کارت", "Go to card page")}
             aria-valuetext={pageLabel} onChange={(event) => onPageChange(Number(event.currentTarget.value))} />
         </label>
-        <button type="button" onClick={() => onPageChange(page + 1)} disabled={page === pages.length - 1}>صفحهٔ بعد</button>
+        <button type="button" onClick={() => onPageChange(page + 1)} disabled={page === pages.length - 1}> {t("صفحهٔ بعد", "Next page")} </button>
       </div>
     </div>
   );
@@ -156,25 +163,27 @@ function CardReader({ celebration, pages, page, onPageChange, preview }: {
 function Board({ celebration, design, notes, compact, preview }: {
   celebration: Celebration; design?: CelebrationDesignDocument | null; notes: Note[]; compact: boolean; preview: boolean;
 }) {
+  const locale = useInterfaceLanguage();
+  const t = translator(locale);
   const beneficiary = celebration.beneficiary?.displayName;
   return (
     <div className="viewer-board" dir="rtl" style={appearanceBackground(celebration.cardTheme, 'board', celebration.appearance)}>
-      {design?.kind === 'BOARD' ? <BoardPresentation document={design.document} title={celebration.title}
+      {design?.kind === 'BOARD' ? <BoardPresentation locale={locale} document={design.document} title={celebration.title}
         description={celebration.description} preview={preview} />
         : celebration.appearance ? <CelebrationCard mode="board" onBoard theme={celebration.cardTheme} title={celebration.title}
         beneficiary={beneficiary} description={celebration.description} appearance={celebration.appearance} />
         : (compact || beneficiary || celebration.description) && (
         <div className="viewer-board-cover">
           {compact && <strong>{celebration.title}</strong>}
-          {beneficiary && <p>برای <bdi>{beneficiary}</bdi></p>}
+          {beneficiary && <p> {t("برای", "For")} <bdi>{beneficiary}</bdi></p>}
           {celebration.description && <p dir="auto">{celebration.description}</p>}
         </div>
       )}
       {notes.length ? (
-        <ul className="viewer-board-notes" aria-label="پیام‌های برد">
+        <ul className="viewer-board-notes" aria-label={t("پیام‌های برد", "Board messages")}>
           {notes.map((note) => <li key={note.id}><MessageNote note={note} slug={celebration.slug} /></li>)}
         </ul>
-      ) : <p className="viewer-empty">هنوز پیامی برای نمایش روی برد نیست.</p>}
+      ) : <p className="viewer-empty"> {t("هنوز پیامی برای نمایش روی برد نیست.", "There are no board messages yet.")} </p>}
     </div>
   );
 }
@@ -185,6 +194,7 @@ export function DesignViewer({ celebration, draftDesign, loadMore, compact = fal
   loadMore?: (cursor: string) => Promise<CelebrationMessagePage | null>;
   compact?: boolean;
 }) {
+  const t = translator(useInterfaceLanguage());
   const initialCursor = celebration.messagePage?.nextCursor ?? null;
   const [loaded, setLoaded] = useState<CelebrationMessagePage | null>(null);
   const [page, setPage] = useState(0);
@@ -213,7 +223,7 @@ export function DesignViewer({ celebration, draftDesign, loadMore, compact = fal
         nextCursor: result.nextCursor === cursor ? null : result.nextCursor,
       }));
     } catch {
-      setError('بارگذاری پیام‌های بیشتر انجام نشد. دوباره تلاش کنید.');
+      setError(t("بارگذاری پیام‌های بیشتر انجام نشد. دوباره تلاش کنید.", "Could not load more messages. Try again."));
     } finally {
       loading.current = false;
       setBusy(false);
@@ -228,7 +238,7 @@ export function DesignViewer({ celebration, draftDesign, loadMore, compact = fal
           <CardReader celebration={celebration} pages={pages} page={activePage} onPageChange={setPage} preview={preview} />}
         {loadMore && cursor && (
           <div className="viewer-more">
-            <button type="button" onClick={appendMessages} disabled={busy}>{busy ? 'در حال بارگذاری…' : 'پیام‌های بیشتر'}</button>
+            <button type="button" onClick={appendMessages} disabled={busy}>{busy ? t("در حال بارگذاری…", "Loading…") : t("پیام‌های بیشتر", "More messages")}</button>
             {error && <p role="alert">{error}</p>}
           </div>
         )}
@@ -237,11 +247,11 @@ export function DesignViewer({ celebration, draftDesign, loadMore, compact = fal
   }
 
   return (
-    <section className="design-viewer" aria-label={isBoard ? 'نمای برد' : 'نمای کارت'}>
+    <section className="design-viewer" aria-label={isBoard ? t("نمای برد", "Board view") : t("نمای کارت", "Card view")}>
       {!compact && (
         <div className="viewer-heading">
           <h1 dir="auto">{celebration.appearance?.title || celebration.title}</h1>
-          <button type="button" onClick={() => setExpanded(true)}>نمایش تمام‌صفحه</button>
+          <button type="button" onClick={() => setExpanded(true)}> {t("نمایش تمام‌صفحه", "Full screen")} </button>
         </div>
       )}
       {renderContent()}

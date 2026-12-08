@@ -4,6 +4,16 @@ const slug = 'checkout-fixture';
 const contribution = `/c/${slug}/contribute`;
 const screenshot = { fullPage: true, style: 'nextjs-portal { display: none !important; }' };
 
+test('the simulated checkout follows the English browser preference', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_locale', value: 'en-US', url: baseURL }]);
+  await page.goto(contribution);
+  await expect(page.getByRole('main')).toHaveAttribute('dir', 'ltr');
+  await page.getByLabel('Contribution amount', { exact: true }).fill('4200');
+  await page.getByRole('button', { name: 'Continue to test payment' }).click();
+  await page.getByRole('button', { name: 'Simulate successful payment' }).click();
+  await expect(page.getByText('The test payment succeeded.')).toBeVisible();
+});
+
 test('a guest pays in the simulator and refreshing preserves the result', async ({ browser, baseURL, page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/celebrations/${slug}`);

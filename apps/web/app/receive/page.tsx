@@ -6,6 +6,9 @@ import { RecipientMediaProvider } from '../media/recipient-media';
 import { ReceiveEnvelope, RetryReceive } from './receive-envelope';
 import { MemoryGallery, type MemoryPage } from './memory-gallery';
 import { RecipientThanks } from './recipient-thanks';
+import { browserLanguage } from '../interface-language';
+import { InterfaceLanguageProvider } from '../interface-language-context';
+import { translator } from '../account/language';
 import styles from './receive.module.css';
 
 export const metadata: Metadata = {
@@ -24,6 +27,8 @@ export default async function ReceivePage({ searchParams }: {
   searchParams: Promise<{ token?: string | string[] }>;
 }) {
   const { token } = await searchParams;
+  const locale = await browserLanguage();
+  const t = translator(locale);
   const valid = typeof token === 'string' && /^[\w-]{43}$/.test(token);
   const response = valid ? await giftApi(`recipient/${encodeURIComponent(token)}`, { redirect: 'error' }).catch(() => null) : null;
   const delivery: Delivery | null = response?.ok ? await response.json().catch(() => null) : null;
@@ -53,30 +58,32 @@ export default async function ReceivePage({ searchParams }: {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), redirect: 'error',
       }).catch(() => null);
       if (response?.ok) return await response.json() as { text: string };
-      return { error: response?.status === 409 ? 'پیام تشکر قبلاً ثبت شده است.' : 'ثبت پیام تشکر انجام نشد.' };
+      const translate = translator(locale);
+      return { error: response?.status === 409 ? translate('پیام تشکر قبلاً ثبت شده است.', 'A thank-you message has already been saved.')
+        : translate('ثبت پیام تشکر انجام نشد.', 'Could not save your thank-you message.') };
     }
-    return <ReceiveEnvelope ready={ready} scheduledFor={scheduledFor} serverTime={Date.now()}>
+    return <InterfaceLanguageProvider locale={locale}><ReceiveEnvelope ready={ready} scheduledFor={scheduledFor} serverTime={Date.now()}>
       {ready && (content ? <RecipientMediaProvider token={token}>
-        <CelebrationView celebration={content} loadMore={loadMore} embedded>
-          {content.selectedGift && <section aria-label="هدیهٔ نهایی">
-            <h2>هدیهٔ نهایی</h2><p dir="auto">{content.selectedGift.title}</p>
+        <CelebrationView celebration={content} loadMore={loadMore} embedded locale={locale}>
+          {content.selectedGift && <section aria-label={t('هدیهٔ نهایی', 'Final gift')}>
+            <h2>{t('هدیهٔ نهایی', 'Final gift')}</h2><p dir="auto">{content.selectedGift.title}</p>
             {content.selectedGift.description && <p dir="auto">{content.selectedGift.description}</p>}
           </section>}
           <MemoryGallery initial={galleryResponse?.ok ? await galleryResponse.json().catch(() => null) : null} load={loadGallery} />
           <RecipientThanks thanks={content.thanks ?? null} send={sendThanks} />
         </CelebrationView>
-      </RecipientMediaProvider> : <div className={styles.fallback}><p role="alert">بارگیری محتوای هدیه ممکن نشد.</p><RetryReceive /></div>)}
-    </ReceiveEnvelope>;
+      </RecipientMediaProvider> : <div className={styles.fallback}><p role="alert">{t('بارگیری محتوای هدیه ممکن نشد.', 'Could not load the gift.')}</p><RetryReceive /></div>)}
+    </ReceiveEnvelope></InterfaceLanguageProvider>;
   }
 
   const absent = !valid || response?.status === 404;
   return (
-    <main className={styles.page}>
+    <InterfaceLanguageProvider locale={locale}><main className={styles.page} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
       <div className={styles.fallback}>
         <Brand />
-        <h1>{absent ? 'این پیوند در دسترس نیست' : 'بررسی وضعیت هدیه انجام نشد'}</h1>
-        {absent ? <p>از فرستنده بخواهید پیوند دریافت را دوباره برایتان بفرستد.</p> : <RetryReceive />}
+        <h1>{absent ? t('این پیوند در دسترس نیست', 'This link is unavailable') : t('بررسی وضعیت هدیه انجام نشد', 'Could not check the gift status')}</h1>
+        {absent ? <p>{t('از فرستنده بخواهید پیوند دریافت را دوباره برایتان بفرستد.', 'Ask the sender for a new gift link.')}</p> : <RetryReceive />}
       </div>
-    </main>
+    </main></InterfaceLanguageProvider>
   );
 }

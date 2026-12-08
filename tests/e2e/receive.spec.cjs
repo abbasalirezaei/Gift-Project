@@ -35,3 +35,16 @@ test('opening a delivered board shows its published posts', async ({ page }) => 
   await page.getByRole('button', { name: 'باز کردن پاکت' }).click();
   await expect(page.getByText('اولین خاطره', { exact: true })).toBeVisible();
 });
+
+test('the recipient interface follows the saved browser language', async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: 'gift_locale', value: 'en-US', url: baseURL }]);
+  await page.goto('/receive?token=' + 'p'.repeat(43));
+  await expect(page.getByRole('region', { name: 'Time until delivery' })).toBeVisible();
+  await expect(page.getByRole('main')).toHaveAttribute('dir', 'ltr');
+  await page.goto('/receive?token=' + 's'.repeat(43));
+  await page.getByRole('button', { name: 'Open envelope' }).click();
+  await expect(page.getByRole('heading', { name: 'Your gift is ready' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Memory gallery' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save thank-you message' })).toBeVisible();
+  await expect(page.getByText('تبریک روی کارت', { exact: true })).toBeVisible();
+});
