@@ -125,6 +125,12 @@ createServer(async (request, response) => {
   }
   const note = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام عمومی آزمون', author: 'ناشناس' };
   const messagePage = { items: [note], nextCursor: null };
+  if (request.method === 'GET' && url.pathname === '/api/recipient/' + 's'.repeat(43)) {
+    return send(200, { status: 'SENT', scheduledFor: '2026-12-01T10:00:00.000Z', deliveredAt: '2026-12-01T10:00:00.000Z' });
+  }
+  if (request.method === 'GET' && url.pathname === '/api/recipient/' + 'p'.repeat(43)) {
+    return send(200, { status: 'SCHEDULED', scheduledFor: new Date(Date.now() + 120000).toISOString(), deliveredAt: null });
+  }
   if (request.method === 'GET' && url.pathname === '/api/celebrations/' + checkoutSlug) {
     return send(200, {
       slug: checkoutSlug, title: 'جشن مشارکت', displayMode: 'CARD', beneficiary: null, messagePage,

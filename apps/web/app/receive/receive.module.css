@@ -1,0 +1,167 @@
+.page {
+  width: min(1120px, calc(100% - 32px));
+  margin: clamp(24px, 8vh, 85px) auto;
+  min-height: min(580px, 78svh);
+  display: grid;
+  align-content: center;
+  gap: 32px;
+}
+
+.stationery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  min-height: 470px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--light);
+  box-shadow: var(--shadow);
+}
+
+.story {
+  display: grid;
+  align-content: start;
+  padding: clamp(28px, 5vw, 65px);
+  gap: clamp(42px, 8vh, 75px);
+}
+
+.copy h1, .fallback h1 {
+  margin: 0 0 20px;
+  font-size: clamp(2.2rem, 5.3vw, 4.65rem);
+  letter-spacing: -.06em;
+  line-height: 1.15;
+}
+
+.copy button, .fallback button { border: 0; cursor: pointer; }
+.date, .waiting { margin: 0; color: var(--soft); }
+.date time { font-weight: 700; }
+.waiting { margin-top: 12px; }
+.revealHeading { margin: 0; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 430px;
+  margin: 20px 0 0;
+  border-block: 1px solid var(--line);
+}
+
+.countdown > div {
+  display: grid;
+  justify-items: center;
+  padding: 7px 3px 11px;
+  align-content: start;
+}
+
+.countdown > div + div { border-inline-start: 1px solid var(--line); }
+.countdown dt { color: var(--soft); font-size: .82rem; }
+.countdown dd {
+  grid-row: 1;
+  margin: 0;
+  font-size: clamp(1.3rem, 3.2vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 390px;
+  isolation: isolate;
+  padding: 55px 25px 22px;
+  background: radial-gradient(ellipse at 45% 60%, #2b5749, transparent 70%), var(--ink);
+}
+
+.art::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 14% 12%;
+  border: 1px solid #fffaf150;
+  border-radius: 49%;
+  transform: rotate(-24deg);
+}
+
+.envelope {
+  position: relative;
+  isolation: isolate;
+  width: min(82%, 335px);
+  aspect-ratio: 1.62;
+  border-radius: 9px;
+  background: #d3ba88;
+  box-shadow: 0 20px 34px #0e2921a6;
+  transform: rotate(-6deg);
+  perspective: 700px;
+}
+
+.flap, .letter, .pocket { position: absolute; }
+.flap {
+  inset: 0 0 33%;
+  z-index: 3;
+  background: #f7e6bd;
+  clip-path: polygon(0 0, 100% 0, 50% 90%);
+  transform-origin: top;
+  transition: transform 650ms cubic-bezier(.2,.7,.25,1), z-index 0s 210ms;
+}
+
+.letter {
+  inset: 8% 8% 10%;
+  display: grid;
+  place-items: center;
+  border: 4px double #cda864;
+  background: var(--light);
+  color: #806129;
+  font-size: clamp(1.35rem, 4vw, 2.3rem);
+  transition: transform 600ms cubic-bezier(.2,.7,.25,1) 290ms;
+}
+
+.pocket {
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: linear-gradient(152deg, #ecdbba 0 49.8%, #d2b88b 50% 50.2%, #f9e9c9 50.4%);
+  clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+}
+
+.seal {
+  position: absolute;
+  inset: 57% auto auto 50%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: clamp(27px, 7vw, 50px);
+  aspect-ratio: 1;
+  border: 2px solid #e67b6e;
+  border-radius: 50%;
+  color: var(--light);
+  background: #a63a2e;
+  transform: translate(-50%, -50%);
+  transition: opacity 230ms;
+}
+
+.stationery[data-open='true'] .flap { z-index: 0; transform: rotateX(180deg); }
+.stationery[data-open='true'] .letter { transform: translateY(-42%) rotate(5deg); }
+.stationery[data-open='true'] .seal { opacity: 0; }
+
+.fallback {
+  max-width: 600px;
+  padding: clamp(24px, 6vw, 64px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--light);
+}
+.fallback h1 { margin-top: 22px; font-size: clamp(1.7rem, 4vw, 2.9rem); }
+.fallback p { margin: 0; color: var(--soft); }
+
+@media (max-width: 760px) {
+  .stationery { grid-template-columns: 1fr; min-height: auto; }
+  .story { gap: 32px; }
+  .art { min-height: clamp(245px, 66vw, 380px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap, .letter, .seal { transition: none; }
+}
