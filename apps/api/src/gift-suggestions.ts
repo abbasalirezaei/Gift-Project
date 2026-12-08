@@ -4,6 +4,7 @@ import { requireUser } from './auth';
 import { managedCelebrationScope, publicCelebrationScope } from './celebration-presentation';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
+import { giftTransaction } from './gift-transaction';
 
 const pageSize = 30;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -80,10 +81,10 @@ export class GiftSuggestionsController {
   async edit(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Param('id', ParseUUIDPipe) id: string,
     @Body() input: { title?: unknown; description?: unknown }) {
     const user = await requireUser(request);
-    const [item] = await prisma.giftSuggestion.updateManyAndReturn({
-      where: { id, removedAt: null, authorId: user.id, celebration: giftParticipant(slug, user.id) },
+    const [item] = await giftTransaction(tx => tx.giftSuggestion.updateManyAndReturn({
+      where: { id, removedAt: null, authorId: user.id, selectedFor: null, votes: { none: {} }, celebration: giftParticipant(slug, user.id) },
       data: readInput(input, true), select: fields,
-    });
+    }));
     if (!item) throw missing();
     return present(item, user.id);
   }
@@ -91,13 +92,13 @@ export class GiftSuggestionsController {
   @Delete(':id')
   async remove(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string, @Param('id', ParseUUIDPipe) id: string) {
     const user = await requireUser(request);
-    const { count } = await prisma.giftSuggestion.updateMany({
-      where: { id, removedAt: null, OR: [
+    const { count } = await giftTransaction(tx => tx.giftSuggestion.updateMany({
+      where: { id, removedAt: null, selectedFor: null, OR: [
         { authorId: user.id, celebration: giftParticipant(slug, user.id) },
         { celebration: giftOrganizer(slug, user.id) },
       ] },
       data: { removedAt: new Date() },
-    });
+    }));
     if (!count) throw missing();
     return { ok: true };
   }

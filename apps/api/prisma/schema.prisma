@@ -254,6 +254,7 @@ model Celebration {
   giftSuggestions GiftSuggestion[]
   giftVotes       GiftVote[]
   giftVoteOpen    Boolean               @default(false)
+  giftSelection   GiftSelection?
   pageViews      CelebrationPageView[]
   reminders      OccasionReminder[]
   scheduledDelivery ScheduledDelivery?
@@ -312,6 +313,7 @@ model GiftSuggestion {
   removedAt     DateTime?
   celebration   Celebration @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
   author        User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  selectedFor   GiftSelection?
   votes         GiftVote[]
 
   @@unique([celebrationId, id])
@@ -329,6 +331,15 @@ model GiftVote {
 
   @@id([celebrationId, voterId])
   @@index([celebrationId, suggestionId])
+}
+
+model GiftSelection {
+  celebrationId String         @id @db.Uuid
+  suggestionId  String         @db.Uuid
+  celebration   Celebration    @relation(fields: [celebrationId], references: [id], onDelete: Restrict)
+  suggestion    GiftSuggestion @relation(fields: [celebrationId, suggestionId], references: [celebrationId, id], onDelete: Restrict)
+
+  @@unique([celebrationId, suggestionId])
 }
 
 model BoardDocument {
