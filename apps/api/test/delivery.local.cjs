@@ -56,6 +56,7 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   assert.match(preDelivery.headers.get('cache-control'), /no-store/);
   assert.equal((await preDelivery.json()).status, 'SCHEDULED');
   assert.equal((await readRecipient(token + '/content')).status, 404);
+  assert.equal((await readRecipient(token + '/gallery')).status, 404);
   const { token: replacement } = await (await issue(owner)).json();
   assert.equal((await readRecipient(token)).status, 404);
   const second = { ...first, requestId: randomUUID(), previous: first.requestId, scheduledFor: new Date(Date.now() + 90_000).toISOString() };
@@ -87,6 +88,16 @@ test('scheduled delivery is scoped to the owner and only the current job can mar
   const content = await readRecipient(sentToken + '/content');
   assert.equal(content.status, 200);
   assert.equal((await content.json()).title, 'جشن تحویل آزمایشی');
+  const [cover, hidden] = await Promise.all(['cover', 'hidden'].map(kind => prisma.mediaAsset.create({ data: {
+    ownerId: owner.userId, storageProvider: 'S3', storageKey: `delivery-test/${kind}/${randomUUID()}`,
+    status: 'READY', contentType: 'image/png', sizeBytes: 64n,
+  } })));
+  await prisma.celebration.update({ where: { id: celebration.id }, data: { coverId: cover.id } });
+  await prisma.contribution.create({ data: { celebrationId: celebration.id, type: 'MESSAGE_ONLY', status: 'CONFIRMED',
+    message: { create: { body: 'خصوصی', visibility: 'PRIVATE_TO_HOST', mediaId: hidden.id } },
+  } });
+  assert.deepEqual((await (await readRecipient(sentToken + '/gallery')).json()).items, [{ id: cover.id }]);
+  assert.equal((await readRecipient(sentToken + '/media/' + hidden.id)).status, 404);
   assert.equal((await (await issue(owner, { revoke: true })).json()).token, null);
   assert.equal((await readRecipient(sentToken)).status, 404);
   assert.equal((await readRecipient(sentToken + '/content')).status, 404);

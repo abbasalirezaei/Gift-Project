@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Body, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { requireUser } from './auth';
 import { appearanceField, listPresentationMessages, ownedCelebrationScope, publicMessageScope, withDisplayMode } from './celebration-presentation';
 import { readCardDocument } from './card-document';
@@ -18,6 +19,13 @@ function active() {
 function delivered(token: string) {
   if (!/^[\w-]{43}$/.test(token)) throw missing();
   return { ...active(), scheduledDelivery: { recipientTokenHash: hash(token), status: 'SENT' as const } };
+}
+const visibleImage = { status: 'READY', storageProvider: 'S3', deletedAt: null } as const;
+function memories(celebration: Prisma.CelebrationWhereInput): Prisma.MediaAssetWhereInput[] {
+  return [
+    { celebrationCovers: { some: celebration } },
+    { messages: { some: { ...publicMessageScope, contribution: { status: 'CONFIRMED', celebration } } } },
+  ];
 }
 
 @Controller('owner/celebrations/:slug/delivery/recipient')
@@ -94,9 +102,8 @@ export class RecipientAccessController {
   async media(@Param('token') token: string, @Param('id', ParseUUIDPipe) id: string) {
     const scope = delivered(token);
     const asset = await prisma.mediaAsset.findFirst({
-      where: { id, status: 'READY', storageProvider: 'S3', deletedAt: null, OR: [
-        { celebrationCovers: { some: scope } },
-        { messages: { some: { ...publicMessageScope, contribution: { status: 'CONFIRMED', celebration: scope } } } },
+      where: { id, ...visibleImage, OR: [
+        ...memories(scope),
         { cardLayers: { some: { published: true, cardDocument: { celebration: {
           ...scope, AND: { OR: [{ design: null }, { design: { displayMode: 'CARD' } }] },
         } } } } },
@@ -104,5 +111,21 @@ export class RecipientAccessController {
       select: { storageKey: true, contentType: true, sizeBytes: true },
     });
     return streamCardImage(asset);
+  }
+
+  @Get(':token/gallery')
+  @Header('Cache-Control', 'private, no-store')
+  async gallery(@Param('token') token: string, @Query('after') after?: string) {
+    const scope = delivered(token);
+    if (after !== undefined && (typeof after !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(after))) {
+      throw new BadRequestException('صفحهٔ گالری معتبر نیست.');
+    }
+    if (!await prisma.celebration.findFirst({ where: scope, select: { id: true } })) throw missing();
+    const items = await prisma.mediaAsset.findMany({
+      where: { ...visibleImage, OR: memories(scope), id: after ? { gt: after } : undefined,
+        contentType: { in: ['image/jpeg', 'image/png', 'image/webp'] }, sizeBytes: { gt: 0n, lte: 5_242_880n } },
+      orderBy: { id: 'asc' }, take: 25, select: { id: true },
+    });
+    return { items: items.slice(0, 24), nextCursor: items.length > 24 ? items[23].id : null };
   }
 }

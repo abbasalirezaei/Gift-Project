@@ -7,6 +7,24 @@
   gap: 32px;
 }
 
+.memories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+
+.memories img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--light);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
 .stationery {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);

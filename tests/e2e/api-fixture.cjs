@@ -140,6 +140,16 @@ createServer(async (request, response) => {
       selectedGift: { title: 'یادگاری گروهی', description: null },
     });
   }
+  const galleryFixture = '/api/recipient/' + 's'.repeat(43);
+  if (request.method === 'GET' && url.pathname === galleryFixture + '/gallery') {
+    const after = url.searchParams.get('after');
+    return send(200, { items: [{ id: after ? note.id : fixtureAsset }], nextCursor: after ? null : fixtureAsset });
+  }
+  if (request.method === 'GET' && url.pathname.startsWith(galleryFixture + '/media/')) {
+    response.writeHead(200, { 'Content-Type': 'image/png' });
+    response.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=', 'base64'));
+    return;
+  }
   if (request.method === 'GET' && url.pathname === '/api/celebrations/' + checkoutSlug) {
     return send(200, {
       slug: checkoutSlug, title: 'جشن مشارکت', displayMode: 'CARD', beneficiary: null, messagePage,
