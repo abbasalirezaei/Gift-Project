@@ -79,7 +79,10 @@ export function ReceiveEnvelope({ scheduledFor, serverTime, ready, children }: {
           <div className={styles.copy}>
             <h1> {t("هدیه‌ای برای شما", "A gift for you")} </h1>
             {ready ? opened ? (
-              <h2 tabIndex={-1} ref={revealHeading} className={styles.revealHeading}> {t("هدیه آماده است", "Your gift is ready")} </h2>
+              <div>
+                <h2 tabIndex={-1} ref={revealHeading} className={styles.revealHeading}> {t("هدیه آماده است", "Your gift is ready")} </h2>
+                <a className="text-link" href="#gift-content">{t('دیدن کارت و خاطره‌ها', 'View your card and memories')}</a>
+              </div>
             ) : (
               <Button type="button" onClick={() => setOpened(true)}> {t("باز کردن پاکت", "Open envelope")} </Button>
             ) : (
@@ -106,7 +109,7 @@ export function ReceiveEnvelope({ scheduledFor, serverTime, ready, children }: {
           </div>
         </div>
       </div>
-      {ready && opened && children}
+      {ready && opened && <div id="gift-content" tabIndex={-1} className={styles.giftContent}>{children}</div>}
     </main>
   );
 }

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { translator } from '../account/language';
 import { DesignViewer } from './design-viewer';
+import { InterfaceLanguageProvider } from '../interface-language-context';
+import './card.css';
 import type { Celebration, CelebrationDesignDocument, CelebrationMessagePage } from '../data';
 
 export function CelebrationView({ celebration, draftDesign, ownerLabel, children, loadMore, embedded = false, locale = 'fa-IR' }: {
@@ -16,15 +18,15 @@ export function CelebrationView({ celebration, draftDesign, ownerLabel, children
   const t = translator(locale);
   const Container = embedded ? 'section' : 'main';
   return (
-    <Container className="celebration-page">
-      {!embedded && <nav className="celebration-nav" aria-label="ناوبری جشن">
-        <Link href={ownerLabel ? '/dashboard' : '/'}>{ownerLabel ? 'بازگشت به داشبورد' : 'جشن‌های عمومی'}</Link>
+    <Container className="celebration-page" lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
+      {!embedded && <nav className="celebration-nav" aria-label={t('ناوبری جشن', 'Celebration navigation')}>
+        <Link href={ownerLabel ? '/dashboard' : '/'}>{ownerLabel ? t('بازگشت به داشبورد', 'Back to dashboard') : t('جشن‌های عمومی', 'Public celebrations')}</Link>
         {ownerLabel && <span>{ownerLabel}</span>}
       </nav>}
-      <DesignViewer celebration={celebration} draftDesign={draftDesign} loadMore={loadMore} />
+      <InterfaceLanguageProvider locale={locale}><DesignViewer celebration={celebration} draftDesign={draftDesign} loadMore={loadMore} /></InterfaceLanguageProvider>
       {children}
-      {!embedded && celebration.thanks && <section aria-label="پیام تشکر دریافت‌کننده">
-        <h2>پیام تشکر دریافت‌کننده</h2><p dir="auto">{celebration.thanks}</p>
+      {!embedded && celebration.thanks && <section aria-label={t('پیام تشکر دریافت‌کننده', 'Recipient thank-you note')}>
+        <h2>{t('پیام تشکر دریافت‌کننده', 'Recipient thank-you note')}</h2><p dir="auto">{celebration.thanks}</p>
       </section>}
       {celebration.gifts && <section aria-label={t('هدیهٔ گروهی', 'Group gift')}><h2>{t('هدیهٔ گروهی', 'Group gift')}</h2>
         {celebration.gifts.goal && <p>{t('هدف جمع‌آوری', 'Goal')}: {giftAmount(celebration.gifts.goal, celebration.gifts.currency, locale)}</p>}

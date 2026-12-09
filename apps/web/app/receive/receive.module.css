@@ -55,6 +55,8 @@
 .date time { font-weight: 700; }
 .waiting { margin-top: 12px; }
 .revealHeading { margin: 0; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+.giftContent { min-inline-size: 0; scroll-margin-block-start: var(--space-4); }
+.giftContent > section { margin-inline: auto; }
 
 .countdown {
   display: grid;

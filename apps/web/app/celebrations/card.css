@@ -14,11 +14,26 @@
 
 .celebration-nav a { text-decoration: underline; text-underline-offset: 4px; }
 .celebration-nav span { color: var(--soft); }
+.celebration-actions {
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-panel);
+}
+.celebration-actions a { display: inline-flex; min-block-size: var(--control-size); align-items: center; padding-inline: var(--space-2); }
+.celebration-actions .button { text-decoration: none; padding-inline: var(--space-3); }
+.participant-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-3); }
+.participant-gallery img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.participant-notice { padding: var(--space-4); background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); }
 
 .guest-message { margin-block-start: 2rem; }
 .guest-message form, .guest-message label { display: grid; gap: .5rem; }
 .guest-message form { gap: 1rem; }
-.guest-message input, .guest-message textarea {
+.guest-message :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
   padding: .75rem;
   border: 1px solid var(--soft);
   border-radius: 10px;
@@ -26,6 +41,9 @@
   color: var(--ink);
   font: inherit;
 }
+.guest-message .guest-toggle { display: flex; align-items: center; min-block-size: var(--control-size); }
+.guest-toggle input { inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--focus-ring); }
+.guest-message { padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); }
 .guest-message button { justify-self: start; cursor: pointer; border: 0; }
 
 .celebration-card {

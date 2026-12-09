@@ -26,16 +26,16 @@ export default async function CelebrationPage({ params }: { params: Promise<{ sl
     const response = await giftApi(`celebrations/${encodeURIComponent(slug)}/messages?cursor=${encodeURIComponent(cursor)}`).catch(() => null);
     return response?.ok ? response.json() : null;
   }
-  return <CelebrationView celebration={celebration} loadMore={loadMore}>
+  return <CelebrationView celebration={celebration} loadMore={loadMore} locale={locale}>
     <CelebrationPageView key={slug} slug={slug} />
-    <Link href={`/c/${encodeURIComponent(slug)}/wall`}> {t("دیوار پیام‌ها", "Message wall")} </Link>
-    {' · '}<Link href={`/c/${encodeURIComponent(slug)}/media`}> {t("رسانه‌های جشن", "Celebration media")} </Link>
-    <nav aria-label={t("مشارکت در جشن", "Take part in the celebration")} className="celebration-nav">
-      {canSend && <Link href={`/c/${encodeURIComponent(slug)}/message`}> {t("نوشتن پیام", "Write a message")} </Link>}
+    <nav aria-label={t("مشارکت در جشن", "Take part in the celebration")} className="celebration-nav celebration-actions">
+      {canSend && <Link className="button button-primary" href={`/c/${encodeURIComponent(slug)}/message`}> {t("نوشتن پیام", "Write a message")} </Link>}
       {canSend && celebration.displayMode !== 'BOARD' && <Link href={`/c/${encodeURIComponent(slug)}/sign`}> {t("امضای کارت", "Sign the card")} </Link>}
       <Link href={`/c/${encodeURIComponent(slug)}/gift/suggest`}> {t("پیشنهاد هدیه", "Suggest a gift")} </Link>
       <Link href={`/c/${encodeURIComponent(slug)}/vote`}> {t("رأی‌گیری هدیه", "Gift voting")} </Link>
       {celebration.gifts && <Link href={`/c/${encodeURIComponent(slug)}/contribute`}> {t("مشارکت مالی", "Contribute")} </Link>}
+      <Link href={`/c/${encodeURIComponent(slug)}/wall`}> {t("دیوار پیام‌ها", "Message wall")} </Link>
+      <Link href={`/c/${encodeURIComponent(slug)}/media`}> {t("رسانه‌های جشن", "Celebration media")} </Link>
     </nav>
     {canSend && <MessageForm locale={locale} slug={slug} requireEmail={celebration.requiresGuestEmail} canAttach={active}
       allowsAnonymous={celebration.allowsAnonymous} allowsPrivate={celebration.allowsPrivate} />}

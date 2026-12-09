@@ -1,5 +1,7 @@
 'use client';
 
+import './card.css';
+
 import { translator } from '../account/language';
 import { useActionState, useEffect, useState } from 'react';
 import { messageColors, messageFontOptions, messageFonts } from '@gift/shared';
@@ -32,7 +34,7 @@ export function MessageForm({ slug, requireEmail, allowsAnonymous, allowsPrivate
           {mediaId && <button className="button" type="button" onClick={() => setMediaId('')}> {t("برداشتن پیوست", "Remove attachment")} </button>}
         </details>
       </>}
-      {allowsAnonymous && !signature && <label><input type="checkbox" name="anonymous" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> {t("ثبت ناشناس", "Post anonymously")} </label>}
+      {allowsAnonymous && !signature && <label className="guest-toggle"><input type="checkbox" name="anonymous" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> {t("ثبت ناشناس", "Post anonymously")} </label>}
       {!anonymous && <TextInput label={signature ? t("نام امضاکننده", "Signer's name") : t("نام شما", "Your name")} name="name" autoComplete="name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} />}
       <label> {t("نمایش پیام", "Message visibility")} <select name="visibility" defaultValue={allowsPrivate ? 'PRIVATE_TO_HOST' : 'PUBLIC'}>
         {allowsPrivate && <option value="PRIVATE_TO_HOST"> {t("خصوصی، فقط برای میزبان", "Private to the host")} </option>}
