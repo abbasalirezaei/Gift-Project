@@ -8,6 +8,7 @@ import type { BoardDocument } from '@gift/shared';
 import { giftApi, type Celebration } from '../../../../data';
 import { sessionHeaders } from '../../../../session';
 import { BoardEditor, type BoardSaveResult, type BoardRecord } from './board-editor';
+import { readAvailableDesignAssets } from '../../asset-availability';
 import styles from './board-editor.module.css';
 
 export async function generateMetadata() {
@@ -25,9 +26,10 @@ export default async function BoardEditorPage({ params }: { params: Promise<{ sl
 
   const locale = await interfaceLanguage(headers);
   const t = translator(locale);
-  const [detail, board] = await Promise.all([
+  const [detail, board, availableAssets] = await Promise.all([
     giftApi(endpoint, { headers }).catch(() => null),
     giftApi(`${endpoint}/board`, { headers }).catch(() => null),
+    readAvailableDesignAssets(headers),
   ]);
   if (detail?.status === 401 || board?.status === 401) redirect('/login');
   if (detail?.status === 404 || board?.status === 404) notFound();
@@ -65,7 +67,7 @@ export default async function BoardEditorPage({ params }: { params: Promise<{ sl
     </header>
     {celebration && initial
       ? <BoardEditor locale={locale} initial={initial} title={celebration.title} description={celebration.description}
-        readOnly={celebration.status === 'CLOSED'} saveAction={save} />
+        availableAssets={availableAssets} readOnly={celebration.status === 'CLOSED'} saveAction={save} />
       : <p role="alert"> {t("بارگیری برد انجام نشد. صفحه را دوباره بارگیری کنید.", "Could not load the board. Reload the page to try again.")} </p>}
   </main>;
 }

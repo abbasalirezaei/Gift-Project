@@ -9,6 +9,7 @@ export function adminSections(locale: string) {
     users: t('کاربران', 'Users'), reports: t('گزارش‌های محتوا', 'Content reports'),
     templates: t('قالب‌ها', 'Templates'), celebrations: t('جشن‌ها', 'Celebrations'),
     transactions: t('تراکنش‌ها', 'Transactions'), plans: t('تعرفه‌ها', 'Pricing'),
+    catalog: t('دارایی‌ها و مناسبت‌ها', 'Assets and occasions'),
   };
 }
 

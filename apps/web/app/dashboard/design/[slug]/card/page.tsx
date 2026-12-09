@@ -8,6 +8,7 @@ import type { CardDocument } from '@gift/shared';
 import { giftApi, type Celebration } from '../../../../data';
 import { sessionHeaders } from '../../../../session';
 import { CardEditor, type CardSaveResult } from './card-editor';
+import { readAvailableDesignAssets } from '../../asset-availability';
 import './card-editor.css';
 
 export async function generateMetadata() {
@@ -31,9 +32,10 @@ export default async function CardEditorPage({ params }: { params: Promise<{ slu
   const locale = await interfaceLanguage(headers);
   const t = translator(locale);
 
-  const [detail, card] = await Promise.all([
+  const [detail, card, availableAssets] = await Promise.all([
     giftApi(endpoint, { headers }).catch(() => null),
     giftApi(`${endpoint}/card`, { headers }).catch(() => null),
+    readAvailableDesignAssets(headers),
   ]);
   if (detail?.status === 401 || card?.status === 401) redirect('/login');
   if (detail?.status === 404 || card?.status === 404) notFound();
@@ -73,7 +75,8 @@ export default async function CardEditorPage({ params }: { params: Promise<{ slu
       {record && <p dir="auto">{record.title}</p>}
     </header>
     {record && initial
-      ? <CardEditor locale={locale} initial={initial} celebration={{ ...record, ...initial.legacy }} readOnly={record.status === 'CLOSED'} saveAction={save} />
+      ? <CardEditor locale={locale} initial={initial} celebration={{ ...record, ...initial.legacy }} availableAssets={availableAssets}
+        readOnly={record.status === 'CLOSED'} saveAction={save} />
       : <p role="alert"> {t("بارگیری کارت انجام نشد. صفحه را دوباره بارگیری کنید.", "Could not load the card. Reload the page to try again.")} </p>}
   </main>;
 }

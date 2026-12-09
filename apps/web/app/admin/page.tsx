@@ -9,6 +9,7 @@ import { localizedOccasion, occasionCatalog } from '../occasion-catalog';
 import { cardThemes } from '../celebrations/card';
 import { Celebrations, Plans, Transactions, type CelebrationRow, type PlanRow, type TransactionRow } from './operations';
 import { AdminShell, adminSections } from './admin-shell';
+import { AdminCatalog } from './catalog';
 import './style.css';
 
 export async function generateMetadata() {
@@ -144,6 +145,7 @@ export default async function Admin({ searchParams }: {
   const query = await searchParams;
   const sections = adminSections(locale);
   const tab = query.tab && Object.hasOwn(sections, query.tab) ? query.tab as keyof typeof sections : 'users';
+  if (tab === 'catalog') return <AdminCatalog locale={locale} headers={headers} result={query.result} />;
   const page = /^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1;
   const states = reportStates(t);
   const types = reportTypes(t);

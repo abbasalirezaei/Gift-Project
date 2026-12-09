@@ -9,12 +9,15 @@ import styles from './board-editor.module.css';
 export type BoardRecord = { version: number; document: BoardDocument };
 export type BoardSaveResult = ({ status: 'saved' } & BoardRecord) | { status: 'conflict' } | { status: 'error'; message: string };
 
-export function BoardEditor({ initial, title, description, readOnly, saveAction, locale }: {
+import type { AvailableDesignAssets } from '../../asset-availability';
+
+export function BoardEditor({ initial, title, description, readOnly, saveAction, locale, availableAssets }: {
   initial: BoardRecord;
   title: string;
   description: string | null;
   readOnly: boolean;
   locale: string;
+  availableAssets: AvailableDesignAssets;
   saveAction: (document: BoardDocument, version: number) => Promise<BoardSaveResult>;
 }) {
   const t = translator(locale);
@@ -94,7 +97,8 @@ export function BoardEditor({ initial, title, description, readOnly, saveAction,
             </select>
           </label>
           <label> {t("تم", "Theme")} <select aria-label={t("تم", "Theme")} value={document.theme} onChange={event => change({ ...document, theme: event.target.value as BoardDocument['theme'] })}>
-              {designAssets.theme.map(theme => <option key={theme.id} value={theme.id}>
+              {designAssets.theme.filter(theme => theme.id === document.theme || (availableAssets.theme?.some(asset => asset.id === theme.id) ?? true))
+                .map(theme => <option key={theme.id} value={theme.id}>
                 {t(theme.label, { paper: 'Paper', lavender: 'Lavender', mint: 'Mint' }[theme.id])}
               </option>)}
             </select>

@@ -558,6 +558,13 @@ model MediaAsset {
   @@index([ownerId, status])
 }
 
+model DisabledDesignAsset {
+  category String
+  assetId  String
+
+  @@id([category, assetId])
+}
+
 model CardTemplate {
   id              String         @id @default(uuid()) @db.Uuid
   slug            String         @unique

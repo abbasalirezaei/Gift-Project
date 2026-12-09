@@ -51,11 +51,14 @@ function assetIds(document: CardDocument) {
   return new Set(document.pages.flatMap(page => page.layers.flatMap(layer => layer.type === 'image' ? [layer.assetId] : [])));
 }
 
-export function CardEditor({ initial, celebration, readOnly, saveAction, locale }: {
+import type { AvailableDesignAssets } from '../../asset-availability';
+
+export function CardEditor({ initial, celebration, readOnly, saveAction, locale, availableAssets }: {
   initial: { document: CardDocument; version: number };
   celebration: Celebration;
   readOnly: boolean;
   locale: string;
+  availableAssets: AvailableDesignAssets;
   saveAction: (document: CardDocument, version: number) => Promise<CardSaveResult>;
 }) {
   const t = translator(locale);
@@ -209,7 +212,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction, locale 
         <div className="card-studio-background">
           <TextInput label={t("رنگ پس‌زمینه", "Background color")} type="color" value={page.background ?? defaultCardBackground}
             onChange={event => changePage(current => ({ ...current, background: event.target.value }))} />
-          {designAssets.background.map(preset => <Button key={preset.id} type="button" variant="secondary"
+          {designAssets.background.filter(preset => availableAssets.background?.some(asset => asset.id === preset.id) ?? true).map(preset => <Button key={preset.id} type="button" variant="secondary"
             onClick={() => changePage(current => ({ ...current, background: preset.color }))}>{preset.label}</Button>)}
           {page.background !== null && <Button type="button" variant="secondary"
             onClick={() => changePage(current => ({ ...current, background: null }))}> {t("بازنشانی رنگ", "Reset color")} </Button>}
@@ -221,7 +224,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction, locale 
           id: crypto.randomUUID(), type: 'text', text: t("متن تازه", "New text"), x: 50, y: 30, color: '#173c32', font: 'sans', size: 32,
         })}> {t("افزودن متن", "Add text")} </Button>
         <div className="card-studio-pages" role="group" aria-label={t("استیکرهای کارت", "Card stickers")}>
-          {(Object.keys(cardStickers) as (keyof typeof cardStickers)[]).map(sticker => <Button key={sticker}
+          {designAssets.sticker.filter(sticker => availableAssets.sticker?.some(asset => asset.id === sticker.id) ?? true).map(({ id: sticker }) => <Button key={sticker}
             type="button" variant="secondary" disabled={full} aria-label={`${t("افزودن استیکر", "Add sticker")} ${stickerLabel(sticker, locale)}`}
             onClick={() => addLayer({ id: crypto.randomUUID(), type: 'sticker', sticker, size: 44, x: 50, y: 50 })}>
             {cardStickers[sticker]} {stickerLabel(sticker, locale)}
@@ -249,7 +252,8 @@ export function CardEditor({ initial, celebration, readOnly, saveAction, locale 
           <div className="card-studio-fields">
             <Dropdown label={t("قلم متن", "Font")} value={layer.font}
               onChange={event => { const font = designAssets.font.find(option => option.id === event.target.value)?.id ?? "sans"; changeLayer(item => item.type === 'text' ? { ...item, font } : item); }}>
-              {designAssets.font.map(font => <option key={font.id} value={font.id}>{t(font.label, font.englishLabel)}</option>)}
+              {designAssets.font.filter(font => font.id === layer.font || (availableAssets.font?.some(asset => asset.id === font.id) ?? true))
+                .map(font => <option key={font.id} value={font.id}>{t(font.label, font.englishLabel)}</option>)}
             </Dropdown>
             <TextInput label={t("رنگ متن", "Text color")} type="color" value={layer.color} onChange={event => {
               const color = event.target.value; changeLayer(item => item.type === 'text' ? { ...item, color } : item);

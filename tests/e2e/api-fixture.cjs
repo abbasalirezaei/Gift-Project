@@ -8,6 +8,7 @@ const user = {
 };
 const token = 'a'.repeat(43);
 let accountLocale = 'fa-IR';
+let catalogStickerActive = true;
 const accountSessions = [
   { id: '955856d5-3adb-4b93-97d9-85a03ab73886', current: true, createdAt: '2026-12-01T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
   { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', current: false, createdAt: '2026-11-27T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
@@ -278,6 +279,18 @@ createServer(async (request, response) => {
     if (!item) return send(404, {});
     item.readAt ??= '2026-12-08T11:00:00.000Z';
     return send(201, { ok: true });
+  }
+  if (request.method === 'GET' && url.pathname === '/api/admin/catalog') {
+    return send(200, { assets: [{ category: 'sticker', id: 'heart', label: 'قلب', active: catalogStickerActive }], occasions: [] });
+  }
+  if (request.method === 'POST' && url.pathname === '/api/admin/catalog/assets') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    catalogStickerActive = JSON.parse(raw).active;
+    return send(201, { ok: true });
+  }
+  if (request.method === 'GET' && url.pathname === '/api/design-assets') {
+    return send(200, { categories: catalogStickerActive ? {} : { sticker: [] } });
   }
   if (request.method === 'GET' && url.pathname === '/api/admin/users') return send(200, { items: [], hasMore: false });
   if (request.method === 'GET' && url.pathname === '/api/admin/celebrations') return send(200, { items: [{
