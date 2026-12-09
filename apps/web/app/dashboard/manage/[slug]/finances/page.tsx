@@ -39,7 +39,7 @@ export default async function FinancesPage({ params, searchParams }: {
   const query = cursor ? `?after=${encodeURIComponent(cursor)}` : '';
   const finances = await managementRead<Finances>(slug, `finances${query}`);
 
-  return <ManagementPage slug={slug} title="خلاصهٔ مالی">
+  return <ManagementPage current="finances" slug={slug} title="خلاصهٔ مالی">
     <nav className="manage-links" aria-label="بخش‌های مالی"><Link href={`${path}/refunds`}>بازپرداخت‌ها</Link></nav>
     {!finances ? <p role="alert">دریافت اطلاعات مالی ممکن نشد. <Link href={path}>بازگشت به ابتدای فهرست</Link></p> : <>
       <p className={styles.celebration} dir="auto">{finances.title}</p>

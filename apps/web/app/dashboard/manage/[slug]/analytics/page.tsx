@@ -17,7 +17,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ slug
     contributions: { type: string; status: string; count: number; amount: string | null }[];
     messages: { visibility: string; hidden: boolean; count: number }[] }>(slug, 'analytics');
   const total = page?.contributions.find(item => item.type === 'FINANCIAL' && item.status === 'CONFIRMED')?.amount ?? '0';
-  return <ManagementPage locale={locale} slug={slug} title={t("آمار جشن", "Celebration analytics")}>
+  return <ManagementPage current="analytics" locale={locale} slug={slug} title={t("آمار جشن", "Celebration analytics")}>
     {!page ? <p role="alert"> {t("بارگیری آمار انجام نشد.", "Could not load analytics.")} </p> : <>
       <p>{page.title}</p>
       <section className="manage-section">

@@ -33,7 +33,7 @@ export default async function SettingsPage({ params, searchParams }: {
     }).catch(() => null);
     redirect(`/dashboard/manage/${encoded}/settings?result=${response?.ok ? 'saved' : 'error'}`);
   }
-  return <ManagementPage slug={slug} title="تنظیمات مشارکت جشن">
+  return <ManagementPage current="settings" slug={slug} title="تنظیمات مشارکت جشن">
     {result === 'saved' && <p role="status">تنظیمات ذخیره شد.</p>}
     {result === 'error' && <p role="alert">ذخیرهٔ تنظیمات انجام نشد.</p>}
     {!page ? <p role="alert">بارگیری تنظیمات انجام نشد.</p> : <>

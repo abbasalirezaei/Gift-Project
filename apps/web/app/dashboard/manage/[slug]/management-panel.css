@@ -98,6 +98,16 @@
 .manage-workspace .manage-toggle button, .manage-workspace .manage-links a { max-inline-size: 100%; }
 .manage-workspace .manage-screen summary { cursor: pointer; min-block-size: 2.75rem; padding-block: .55rem; }
 .manage-tools { margin-block-start: var(--space-3); border-block-start: 1px solid var(--border-subtle); }
+.manage-tools summary { min-block-size: var(--control-size); padding: var(--space-2); cursor: pointer; }
+.manage-tool-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-3); }
+.manage-tool-groups > div { background: var(--surface-canvas); padding: var(--space-2); border-radius: var(--radius-control); }
+.manage-tool-groups p { color: var(--text-muted); font-weight: 700; margin: 0 0 var(--space-1); }
+.manage-tool-groups ul { list-style: none; margin: 0; padding: 0; }
+.manage-tool-groups a { display: flex; align-items: center; min-block-size: var(--control-size); padding-inline: var(--space-2); border-radius: .5rem; }
+.manage-tool-groups a:hover, .manage-tool-groups a[aria-current="page"] { color: var(--success-text); background: var(--success-surface); }
+.manage-subpage-tools { margin-block: var(--space-3); }
+.manage-subpage-tools .manage-tools { background: var(--surface-panel); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }
+.manage-subpage-content { display: grid; gap: var(--space-3); min-inline-size: 0; }
 .manage-workspace #preview .design-viewer { max-inline-size: 48rem; margin-inline: auto; }
 .manage-empty { margin: 0; padding: 1.5rem; border-radius: var(--radius-control); background: var(--surface-canvas); text-align: center; color: var(--text-muted); }
 

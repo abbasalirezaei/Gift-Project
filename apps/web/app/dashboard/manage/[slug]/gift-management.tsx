@@ -47,7 +47,7 @@ export function GiftManagementPage({ slug, section, result, after, data, childre
   data: PollResults | null;
   children?: ReactNode;
 }) {
-  return <ManagementPage slug={slug} title={section === 'gift' ? 'پیشنهادهای هدیه' : 'نتایج رأی‌گیری'}>
+  return <ManagementPage current={section} slug={slug} title={section === 'gift' ? 'پیشنهادهای هدیه' : 'نتایج رأی‌گیری'}>
     <nav className="manage-links gift-management-nav" aria-label="مدیریت هدیه">
       <Link href={giftPanelPath(slug, 'gift')} aria-current={section === 'gift' ? 'page' : undefined}>پیشنهادهای هدیه</Link>
       <Link href={giftPanelPath(slug, 'votes')} aria-current={section === 'votes' ? 'page' : undefined}>رأی‌گیری</Link>

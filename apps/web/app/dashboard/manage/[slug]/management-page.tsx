@@ -1,4 +1,5 @@
 import { WorkspaceNav } from '../../workspace-nav';
+import { ManagementTools } from './management-tools';
 import { translator } from '../../../account/language';
 import { browserLanguage, interfaceLanguage } from '../../../interface-language';
 import Link from 'next/link';
@@ -29,15 +30,25 @@ export function managementDate(locale: string) {
   });
 }
 
-export function ManagementPage({ slug, title, children, locale = 'fa-IR' }: { slug: string; title: string; children: ReactNode; locale?: string }) {
+export async function ManagementPage({ slug, title, children, locale = 'fa-IR', current }: {
+  slug: string; title: string; children: ReactNode; locale?: string; current?: string;
+}) {
   const t = translator(locale);
-  return <main className="manage-panel" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
+  const headers = await sessionHeaders();
+  const response = headers && await giftApi(`owner/celebrations/${encodeURIComponent(slug)}`, { headers }).catch(() => null);
+  const record: { managementRole?: string; status?: string; archivedAt?: string } | null =
+    response?.ok ? await response.json().catch(() => null) : null;
+  return <main className="manage-panel manage-workspace manage-subpage" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
     <WorkspaceNav locale={locale} />
-    <nav className="manage-links" aria-label={t("ناوبری مدیریت", "Management navigation")}>
-      <Link href={`/dashboard/manage/${encodeURIComponent(slug)}`}>{t("بازگشت به مدیریت جشن", "Back to celebration management")}</Link>
-    </nav>
-    <h1>{title}</h1>
-    {children}
+    <header className="manage-header manage-screen">
+      <div className="manage-header-identity">
+        <Link className="manage-back" href={`/dashboard/manage/${encodeURIComponent(slug)}`}>{t("بازگشت به مدیریت جشن", "Back to celebration management")}</Link>
+        <h1>{title}</h1>
+      </div>
+    </header>
+    <div className="manage-subpage-tools"><ManagementTools slug={slug} locale={locale} current={current}
+      owner={record?.managementRole === 'OWNER'} closed={!record || record.status === 'CLOSED' || !!record.archivedAt} /></div>
+    <div className="manage-subpage-content">{children}</div>
   </main>;
 }
 

@@ -14,7 +14,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
   const page = await managementRead<{ title: string; status: string; owner: boolean; participants: {
     id: string; displayName: string; role: 'OWNER' | 'CO_ADMIN';
   }[] }>(slug, 'participants');
-  return <ManagementPage locale={locale} slug={slug} title={t("اعضای جشن", "Celebration members")}>
+  return <ManagementPage current="participants" locale={locale} slug={slug} title={t("اعضای جشن", "Celebration members")}>
     {page ? <>
       <p>{page.title}</p>
       <ul className="dashboard-list">{page.participants.map(member => <li key={member.id}>

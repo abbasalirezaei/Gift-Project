@@ -56,7 +56,7 @@ export default async function OrganizerRefundPage({ params, searchParams }: {
     return next.size ? `${path}?${next}` : path;
   }
 
-  return <ManagementPage slug={slug} title="بازپرداخت‌های جشن">
+  return <ManagementPage current="finances/refunds" slug={slug} title="بازپرداخت‌های جشن">
     <nav className="manage-links" aria-label="بازپرداخت‌های جشن">
       <Link href={financePath}>بازگشت به خلاصهٔ مالی</Link>
       {paymentId && <Link href={path}>همهٔ بازپرداخت‌ها</Link>}

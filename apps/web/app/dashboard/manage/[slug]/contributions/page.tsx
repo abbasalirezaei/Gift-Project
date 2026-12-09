@@ -27,7 +27,7 @@ export default async function ContributionsPage({ params, searchParams }: {
   const path = `/dashboard/manage/${encodeURIComponent(slug)}/contributions`;
   const page = await managementRead<{ title: string; currency: string; items: Item[]; nextCursor: string | null }>(slug, `contributions?${query}`);
   if (page?.nextCursor) filters.set('cursor', page.nextCursor);
-  return <ManagementPage locale={locale} slug={slug} title={t("مشارکت‌های جشن", "Celebration contributions")}>
+  return <ManagementPage current="contributions" locale={locale} slug={slug} title={t("مشارکت‌های جشن", "Celebration contributions")}>
     <form className="dashboard-form" action={path}>
       <label> {t("نوع مشارکت", "Contribution type")} <select name="type" defaultValue={type}><option value=""> {t("همه", "All")} </option>
         {Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}

@@ -13,7 +13,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ slug:
   const localDate = managementDate(locale);
   const { slug } = await params;
   const page = await managementRead<{ title: string; events: { id: string; type: string; at: string }[] }>(slug, 'activity');
-  return <ManagementPage locale={locale} slug={slug} title={t("فعالیت اخیر", "Recent activity")}>
+  return <ManagementPage current="activity" locale={locale} slug={slug} title={t("فعالیت اخیر", "Recent activity")}>
     {!page ? <p role="alert"> {t("بارگیری فعالیت‌ها انجام نشد.", "Could not load activity.")} </p> : <>
       <p>{page.title}</p>
       <ol className="dashboard-list">{page.events.map(event => <li key={event.id}>

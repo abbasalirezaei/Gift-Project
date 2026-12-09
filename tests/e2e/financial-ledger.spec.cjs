@@ -4,8 +4,11 @@ test('the organizer sees a financial summary and pages through monetary movement
   await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/dashboard/manage/poll-fixture');
+  await page.getByText('ابزارهای مدیریت جشن', { exact: true }).click();
   await page.getByRole('link', { name: 'خلاصهٔ مالی', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'خلاصهٔ مالی' })).toBeVisible();
+  await page.getByText('ابزارهای مدیریت جشن', { exact: true }).click();
+  await expect(page.getByRole('link', { name: 'خلاصهٔ مالی', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'دفتر تراکنش‌ها' })).toBeVisible();
   await expect(page.getByText('دریافتی خالص', { exact: true })).toBeVisible();
   const formatter = new Intl.NumberFormat('fa-IR');

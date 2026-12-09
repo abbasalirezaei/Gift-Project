@@ -1,3 +1,4 @@
+import { ManagementTools } from './management-tools';
 import { WorkspaceNav } from '../../workspace-nav';
 import { translator } from '../../../account/language';
 import { browserLanguage, interfaceLanguage } from '../../../interface-language';
@@ -128,23 +129,7 @@ export default async function ManageCard({ params, searchParams }: {
               {publicHref && <Link href={publicHref}> {t("مشاهدهٔ صفحهٔ عمومی", "View public page")} </Link>}
               <Link href={`/dashboard/manage/${encoded}/messages`}> {t("مدیریت پیام‌ها", "Manage messages")} </Link>
             </nav>
-            <details className="manage-tools">
-              <summary>{t('ابزارهای مدیریت جشن', 'Celebration tools')}</summary>
-              <nav className="manage-links" aria-label={t('ابزارهای مدیریت جشن', 'Celebration tools')}>
-              <Link href={`/dashboard/manage/${encoded}/participants`}> {t("اعضای جشن", "Celebration members")} </Link>
-              <Link href={`/dashboard/manage/${encoded}/contributions`}> {t("مشارکت‌ها", "Contributions")} </Link>
-              <Link href={`/dashboard/manage/${encoded}/finances`}> {t("خلاصهٔ مالی", "Financial summary")} </Link>
-              {!closed && <>
-                <Link href={`/dashboard/manage/${encoded}/gift`}> {t("پیشنهادهای هدیه", "Gift suggestions")} </Link>
-                <Link href={`/dashboard/manage/${encoded}/votes`}> {t("رأی‌گیری", "Voting")} </Link>
-              </>}
-              <Link href={`/dashboard/manage/${encoded}/media`}> {t("رسانه‌ها", "Media")} </Link>
-              {owner && <Link href={`/dashboard/manage/${encoded}/share`}> {t("پیوندهای اشتراک", "Share links")} </Link>}
-              <Link href={`/dashboard/manage/${encoded}/activity`}> {t("فعالیت اخیر", "Recent activity")} </Link>
-              <Link href={`/dashboard/manage/${encoded}/analytics`}> {t("آمار جشن", "Celebration analytics")} </Link>
-              {owner && <Link href={`/dashboard/manage/${encoded}/settings`}> {t("تنظیمات مشارکت", "Participation settings")} </Link>}
-              </nav>
-            </details>
+            <ManagementTools slug={slug} locale={locale} owner={owner} closed={closed} />
           </section>
           <PanelPreview host={host} recipient={recipient} loadMore={loadMore} />
           <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">

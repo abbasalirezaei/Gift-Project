@@ -37,7 +37,7 @@ export default async function ModerationPage({ params, searchParams }: {
     redirect(`${path}?${query}`);
   }
 
-  return <ManagementPage locale={locale} slug={slug} title={t("مدیریت پیام‌ها", "Manage messages")}>
+  return <ManagementPage current="messages" locale={locale} slug={slug} title={t("مدیریت پیام‌ها", "Manage messages")}>
     {result === 'saved' && <p role="status"> {t("تغییر پیام ثبت شد.", "Message updated.")} </p>}
     {result === 'error' && <p role="alert"> {t("تغییر پیام انجام نشد.", "Could not update the message.")} </p>}
     {!page ? <p role="alert"> {t("بارگیری پیام‌ها انجام نشد.", "Could not load messages.")} <Link href={path}> {t("ابتدای فهرست", "First page")} </Link></p> : <>

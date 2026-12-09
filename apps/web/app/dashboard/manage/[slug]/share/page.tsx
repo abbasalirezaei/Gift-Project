@@ -20,7 +20,7 @@ export default async function ManageShareLinks({ params, searchParams }: {
     const response = await giftApi(`owner/celebrations/${encoded}/share-links/${encodeURIComponent(id)}/revoke`, { method: 'POST', headers }).catch(() => null);
     redirect(`/dashboard/manage/${encoded}/share?result=${response?.ok ? 'revoked' : 'error'}`);
   }
-  return <ManagementPage slug={slug} title="پیوندهای اشتراک">
+  return <ManagementPage current="share" slug={slug} title="پیوندهای اشتراک">
     <p>این پیوند به جشن منتشرشده هدایت می‌کند. لغو آن فقط همین پیوند را غیرفعال می‌کند.</p>
     {result === 'revoked' && <p role="status">پیوند لغو شد.</p>}
     {result === 'error' && <p role="alert">لغو پیوند انجام نشد.</p>}

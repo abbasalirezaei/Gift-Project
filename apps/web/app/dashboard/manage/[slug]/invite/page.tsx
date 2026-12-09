@@ -8,7 +8,7 @@ export default async function HostInvitationsPage({ params }: { params: Promise<
   const { slug } = await params;
   const page = await managementRead<{ invitations: Invitation[]; status: string }>(slug, 'invitations');
   const open = !!page && page.status !== 'CLOSED';
-  return <ManagementPage slug={slug} title="دعوت‌نامه‌های هم‌مدیری">
+  return <ManagementPage current="invite" slug={slug} title="دعوت‌نامه‌های هم‌مدیری">
     {open && <InvitationControls slug={slug} />}
     {!page && <p role="alert">بارگیری دعوت‌نامه‌ها ممکن نشد.</p>}
     {page?.invitations.length === 0 && <p>دعوت‌نامه‌ای ثبت نشده است.</p>}

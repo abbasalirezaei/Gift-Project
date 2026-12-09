@@ -27,7 +27,7 @@ export default async function ManageMedia({ params, searchParams }: {
     }).catch(() => null);
     redirect(`${path}?result=${response?.ok ? 'saved' : 'error'}`);
   }
-  return <ManagementPage locale={locale} slug={slug} title={t("مدیریت رسانه‌های جشن", "Manage celebration media")}>
+  return <ManagementPage current="media" locale={locale} slug={slug} title={t("مدیریت رسانه‌های جشن", "Manage celebration media")}>
     {result === 'saved' && <p role="status"> {t("تصویر از جشن برداشته شد.", "Image detached from the celebration.")} </p>}
     {result === 'error' && <p role="alert"> {t("برداشتن تصویر انجام نشد.", "Could not detach the image.")} </p>}
     {!page && <p role="alert"> {t("بارگیری رسانه‌ها انجام نشد.", "Could not load media.")} </p>}
