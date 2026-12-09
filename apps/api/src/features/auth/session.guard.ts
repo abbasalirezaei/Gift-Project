@@ -1,4 +1,5 @@
-import { Inject, CanActivate, ExecutionContext, Injectable, UseGuards } from '@nestjs/common';
+import { applyDecorators, Inject, CanActivate, ExecutionContext, Injectable, UseGuards } from '@nestjs/common';
+import { ApiCookieAuth } from '@nestjs/swagger';
 import { AuthService, type SessionRequest } from './auth.service';
 
 @Injectable()
@@ -14,4 +15,7 @@ export class SessionGuard implements CanActivate {
   }
 }
 
-export const RequiresSession = () => UseGuards(SessionGuard);
+export const RequiresSession = () => applyDecorators(
+  UseGuards(SessionGuard),
+  ApiCookieAuth('session-cookie'),
+);

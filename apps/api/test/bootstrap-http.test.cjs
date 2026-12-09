@@ -22,3 +22,37 @@ test('the API bootstrap applies Helmet, CORS, and the request limit', async (t) 
   assert.equal(limited.status, 429);
   assert.match((await limited.json()).message, /درخواست‌های زیادی/);
 });
+
+test('the API serves OpenAPI docs outside production and documents session authentication', async (t) => {
+  const environment = validateEnvironment({
+    NODE_ENV: 'test',
+    DATABASE_URL: 'postgresql://gift:fixture@127.0.0.1:5432/gift',
+  });
+  const app = await createApiApp(environment);
+  t.after(() => app.close());
+  await app.listen(0, '127.0.0.1');
+  const origin = await app.getUrl();
+
+  const docs = await fetch(`${origin}/api/docs`);
+  assert.equal(docs.status, 200);
+  assert.equal(docs.headers.get('content-security-policy'), null);
+
+  const response = await fetch(`${origin}/api/openapi.json`);
+  assert.equal(response.status, 200);
+  const document = await response.json();
+  assert.ok(Object.keys(document.paths).some((path) => path.endsWith('/auth/register/request')));
+  const protectedEndpoint = Object.entries(document.paths)
+    .find(([path]) => path.endsWith('/owner/celebrations'))?.[1];
+  assert.ok(protectedEndpoint?.get?.security?.some((requirement) => requirement['session-cookie']));
+  assert.deepEqual(document.components.securitySchemes['session-cookie'], {
+    type: 'apiKey',
+    in: 'cookie',
+    name: 'gift_session',
+  });
+
+  const productionApp = await createApiApp({ ...environment, nodeEnv: 'production' });
+  t.after(() => productionApp.close());
+  await productionApp.listen(0, '127.0.0.1');
+  const productionResponse = await fetch(`${await productionApp.getUrl()}/api/openapi.json`);
+  assert.equal(productionResponse.status, 404);
+});

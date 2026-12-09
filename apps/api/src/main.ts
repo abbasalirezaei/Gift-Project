@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { ArgumentsHost, Catch, Controller, ExceptionFilter, Get, HttpException, Module, NotFoundException, Param, Query } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -121,7 +122,23 @@ class AppModule {}
 export async function createApiApp(environment = validateEnvironment(), requestLimit = 600) {
   const app = await NestFactory.create(AppModule);
   app.use(helmet({ strictTransportSecurity: environment.nodeEnv === 'production' ? undefined : false }));
+  if (environment.nodeEnv !== 'production') {
+    app.use('/api/docs', (_request: unknown, response: { removeHeader(name: string): void }, next: () => void) => {
+      response.removeHeader('Content-Security-Policy');
+      next();
+    });
+  }
   app.setGlobalPrefix('api');
+  if (environment.nodeEnv !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('Gift Project API')
+      .setDescription('OpenAPI documentation for the Gift Project API.')
+      .setVersion('1.0.0')
+      .addCookieAuth('gift_session', { type: 'apiKey', in: 'cookie' }, 'session-cookie')
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document, { jsonDocumentUrl: 'api/openapi.json' });
+  }
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(new ValidationPipe({ validationError: { target: false, value: false } }));
   app.enableCors({ origin: environment.webOrigin, credentials: true });

@@ -1,42 +1,42 @@
-# هم‌هدیه | Gift Project
+# Gift Project
 
-راهنمای اجرای محلی وب‌اپ فارسی ساخت جشن و کارت هدیه. Docker دیتابیس PostgreSQL، Redis برای صف‌ها، MinIO برای فایل‌ها و صندوق ایمیل آزمایشی Mailpit را اجرا می‌کند. API و سایت در دو ترمینال جدا اجرا می‌شوند.
+A guide to running the Persian celebration and gift-card web app locally. Docker runs PostgreSQL, Redis for background jobs, MinIO for file storage, and Mailpit for local email testing. Run the API and web app in separate terminals.
 
-## اجرای روزانه
+## Daily Development
 
-اگر پروژه را قبلاً راه‌اندازی کرده‌اید، Docker Desktop را باز کنید. در ریشهٔ پروژه (پوشهٔ حاوی `compose.yaml`) یک ترمینال باز کنید و اجرا کنید:
+If you have already set up the project, start Docker Desktop. Open a terminal in the project root (the directory containing `compose.yaml`) and run:
 
 ```powershell
 docker compose up -d --wait postgres mailpit
 pnpm dev:api
 ```
 
-این ترمینال را باز نگه دارید. در ترمینال دوم، از همان پوشه اجرا کنید:
+Keep this terminal open. In a second terminal, run:
 
 ```powershell
 pnpm dev:web
 ```
 
-1. در [ثبت‌نام](http://127.0.0.1:3000/register) نام نمایشی، ایمیل و رمز عبور را وارد کنید. اگر قبلاً با کد ایمیلی وارد می‌شدید، برای تعیین رمز از همان ایمیل استفاده کنید.
-2. کد تأیید را در [صندوق محلی Mailpit](http://127.0.0.1:8025) بخوانید و ثبت‌نام را تکمیل کنید. سپس در [صفحهٔ ورود](http://127.0.0.1:3000/login) با ایمیل و رمز وارد شوید.
-3. در [داشبورد](http://127.0.0.1:3000/dashboard) جشن بسازید. برای تست کارت، پیش‌نویس را ذخیره کنید، پیش‌نمایش را ببینید و با دسترسی «فقط با پیوند» منتشر کنید.
+1. On the [registration page](http://127.0.0.1:3000/register), enter a display name, email address, and password. If you previously signed in using an email code, use that email address to set a password.
+2. Read the verification code in the local [Mailpit inbox](http://127.0.0.1:8025) and complete registration. Then sign in with your email and password on the [login page](http://127.0.0.1:3000/login).
+3. Create a celebration from the [dashboard](http://127.0.0.1:3000/dashboard). To try out a card, save it as a draft, preview it, and publish it with link-only access.
 
-## راه‌اندازی برای اولین بار
+## First-Time Setup
 
-روی ویندوز، PowerShell را در ریشهٔ پروژه باز کنید. نسخه‌های استفاده‌شده در این پروژه Node.js 22.15 و pnpm 12.21.0 هستند. Docker Desktop باید با موتور Linux در حال اجرا باشد.
+On Windows, open PowerShell in the project root. This project uses Node.js 22.15 and pnpm 12.21.0. Docker Desktop must be running with the Linux container engine.
 
 ```powershell
 pnpm install --frozen-lockfile
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-در نصب تازه، رمز محلی `GIFT_DB_PASSWORD` و `GIFT_STORAGE_SECRET_KEY` را در `.env` عوض کنید. برای `AUTH_SECRET` یک کلید جدا بسازید و خروجی دستور زیر را در همان فایل قرار دهید. اگر از قبل `.env` دارید، تنظیمات Redis و MinIO را هم از `.env.example` به آن اضافه کنید. فایل واقعی `.env` حاوی رمزهاست و باید فقط روی سیستم خودتان بماند. تنظیمات SMTP در `.env.example` برای Mailpit محلی آماده‌اند.
+For a fresh installation, change the local `GIFT_DB_PASSWORD` and `GIFT_STORAGE_SECRET_KEY` values in `.env`. Generate a separate key for `AUTH_SECRET` using the command below and add its output to the same file. If you already have a `.env` file, add the Redis and MinIO settings from `.env.example` as well. The `.env` file contains secrets and must remain on your local machine. The SMTP settings in `.env.example` are preconfigured for local Mailpit.
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-سپس دیتابیس را آماده کنید:
+Prepare the database and local services:
 
 ```powershell
 docker compose up -d --wait postgres redis minio mailpit
@@ -45,15 +45,16 @@ pnpm db:migrate
 pnpm db:seed
 ```
 
-حالا دو دستور `pnpm dev:api` و `pnpm dev:web` را طبق بخش اجرای روزانه اجرا کنید. پس از دریافت تغییرات مدل دیتابیس نیز پیش از اجرای برنامه، تولید Prisma Client و اعمال migrationها را تکرار کنید.
+Now start the API and web app using `pnpm dev:api` and `pnpm dev:web`, as described in Daily Development. After pulling changes to the database models, regenerate the Prisma Client and apply migrations before starting the app.
 
-## بررسی سلامت و توقف
+## Health Checks and Shutdown
 
-برای دسترسی به [مدیریت سایت](http://127.0.0.1:3000/admin)، شناسهٔ حساب مدیر را از جدول `User` در دیتابیس محلی پیدا کنید و در متغیر `ADMIN_USER_IDS` در فایل `.env` قرار دهید. شناسه‌های چند مدیر را با ویرگول جدا کنید و API را دوباره اجرا کنید.
+To access [site administration](http://127.0.0.1:3000/admin), find the administrator account ID in the local database's `User` table and add it to `ADMIN_USER_IDS` in `.env`. Separate multiple IDs with commas, then restart the API.
 
-- `docker compose ps` باید برای PostgreSQL، Redis، MinIO و Mailpit وضعیت `healthy` نشان دهد.
-- پنل محلی MinIO در [http://127.0.0.1:9001](http://127.0.0.1:9001) در دسترس است؛ نام کاربری و رمز را از `.env` بردارید.
-- پس از اجرای API، [بررسی سلامت API و دیتابیس](http://127.0.0.1:4000/api/health) باید پاسخ `{"status":"ok"}` بدهد.
-- برای تست ورود، آدرس سایت را با `127.0.0.1` باز کنید تا با تنظیم پیش‌فرض `WEB_ORIGIN` هماهنگ باشد.
-- اگر `db:generate` در ویندوز خطای `EPERM` برای فایل موتور Prisma داد، API همین پروژه را با `Ctrl+C` متوقف کنید، دستور را دوباره اجرا کنید و سپس API را راه بیندازید.
-- برای پایان کار، در هر دو ترمینال برنامه `Ctrl+C` بزنید. با `docker compose stop postgres mailpit` سرویس‌های محلی متوقف می‌شوند و داده‌های دیتابیس حفظ می‌شوند.
+- `docker compose ps` should show PostgreSQL, Redis, MinIO, and Mailpit as `healthy`.
+- The local MinIO console is available at [http://127.0.0.1:9001](http://127.0.0.1:9001). Use the username and password from `.env`.
+- After starting the API, the [API and database health check](http://127.0.0.1:4000/api/health) should return `{"status":"ok"}`.
+- In development, interactive API documentation is available in [Swagger UI](http://127.0.0.1:4000/api/docs), and the OpenAPI specification is available [here](http://127.0.0.1:4000/api/openapi.json). These endpoints are disabled in production.
+- For sign-in testing, open the site using `127.0.0.1` so the URL matches the default `WEB_ORIGIN` setting.
+- If `db:generate` fails on Windows with an `EPERM` error for the Prisma engine file, stop this project's API with `Ctrl+C`, run the command again, and restart the API.
+- To stop the app, press `Ctrl+C` in both terminals. Run `docker compose stop postgres mailpit` to stop local services while preserving database data.
