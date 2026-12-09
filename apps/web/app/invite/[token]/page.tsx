@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Brand } from '../../components';
+import { translator } from '../../account/language';
+import { browserLanguage } from '../../interface-language';
+import { AuthShell } from '../../login/auth-shell';
 import { giftApi } from '../../data';
 import { AccountForm } from '../../login/account-form';
 import { hasActiveSession } from '../../session';
@@ -14,6 +16,8 @@ export const metadata: Metadata = {
 
 export default async function InvitationPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  const locale = await browserLanguage();
+  const t = translator(locale);
   const valid = /^[A-Za-z0-9_-]{43}$/.test(token);
   const response = valid ? await giftApi('invitations/inspect', {
     method: 'POST',
@@ -23,19 +27,19 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
   const invitation = response?.ok ? await response.json() as { expiresAt: string } : null;
   const activeSession = invitation ? await hasActiveSession() : false;
 
-  return <main className="auth-page">
-    <section className="auth-panel" aria-labelledby="invite-title">
-      <Link href="/" className="brand-link"><Brand /></Link>
-      <div className="auth-heading"><h1 id="invite-title">دعوت‌نامهٔ هم‌هدیه</h1></div>
+  return <AuthShell locale={locale} title={t('دعوت به هم‌مدیری جشن', 'Invitation to co-manage a celebration')}>
       {invitation ? <>
-        <p>برای همکاری در مدیریت یک جشن دعوت شده‌اید. با حساب دارای ایمیل تأییدشدهٔ دعوت‌شده پاسخ بدهید.</p>
-        <p>مهلت پاسخ: <time dateTime={invitation.expiresAt}>{new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'long', timeZone: 'Asia/Tehran' }).format(new Date(invitation.expiresAt))}</time></p>
-        {activeSession ? <InvitationForm token={token} /> : <>
-          <AccountForm destination={`/invite/${token}`} />
-          <p>حساب ندارید؟ <Link href="/register" className="text-link">ثبت‌نام کنید</Link> و دوباره لینک دعوت را باز کنید.</p>
+        <p>{t('با پذیرش دعوت، به ابزارهای هم‌مدیری این جشن دسترسی پیدا می‌کنید. با حساب دارای ایمیل تأییدشدهٔ دعوت‌شده پاسخ بدهید.',
+          'Accepting gives you co-manager access to this celebration. Respond with the account that has the invited, verified email address.')}</p>
+        <p>{t('مهلت پاسخ', 'Respond by')} · <time dateTime={invitation.expiresAt}>{new Intl.DateTimeFormat(locale === 'en-US' ? 'en-US' : 'fa-IR-u-ca-persian', { dateStyle: 'long', timeZone: 'Asia/Tehran' }).format(new Date(invitation.expiresAt))}</time></p>
+        {activeSession ? <InvitationForm token={token} locale={locale} /> : <>
+          <AccountForm destination={`/invite/${token}`} locale={locale} />
+          <p><Link href="/register" className="text-link">{t('ثبت‌نام کنید', 'Create an account')}</Link> {t('و دوباره لینک دعوت را باز کنید.', 'and reopen the invitation link.')}</p>
         </>}
-      </> : <p role="status">{valid && response?.status !== 404 ? 'بررسی دعوت‌نامه ممکن نشد. کمی بعد دوباره تلاش کنید.' : 'این دعوت‌نامه نامعتبر است یا دیگر قابل استفاده نیست.'}</p>}
-    </section>
-    <aside className="auth-art" aria-hidden="true"><div className="auth-envelope" /></aside>
-  </main>;
+      </> : valid && response?.status !== 404 ? <>
+        <p role="alert" className="form-error">{t('بررسی دعوت‌نامه ممکن نشد.', 'Could not check the invitation.')}</p>
+        <Link className="button button-secondary" href={`/invite/${token}`}>{t('تلاش دوباره', 'Try again')}</Link>
+      </> : <p role="status">{t('این دعوت‌نامه قابل استفاده نیست. از میزبان بخواهید دعوت تازه‌ای برایتان بفرستد.',
+        'This invitation is unavailable. Ask the host to send a new one.')}</p>}
+  </AuthShell>;
 }

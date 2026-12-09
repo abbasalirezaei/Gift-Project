@@ -30,8 +30,12 @@ export default async function ManageShareLinks({ params, searchParams }: {
     {page?.canCreate && <ShareForm slug={slug} />}
     {page && !page.canCreate && <p>ساخت پیوند برای جشن فعال عمومی یا در دسترس با پیوند ممکن است.</p>}
     <ul className="manage-record-list">{page?.links.map(link => <li key={link.id}>
-      <time dateTime={link.createdAt}>{localDate.format(new Date(link.createdAt))}</time>
-      {' · '}{link.revokedAt ? 'لغوشده' : new Date(link.expiresAt) <= new Date() ? 'منقضی' : 'فعال'}
+      <div className="manage-section-heading">
+        <time dateTime={link.createdAt}>{localDate.format(new Date(link.createdAt))}</time>
+        <span className="ds-badge" data-tone={link.revokedAt || new Date(link.expiresAt) <= new Date() ? undefined : 'success'}>
+          {link.revokedAt ? 'لغوشده' : new Date(link.expiresAt) <= new Date() ? 'منقضی' : 'فعال'}
+        </span>
+      </div>
       {!link.revokedAt && <details className="manage-confirm">
         <summary>لغو پیوند</summary>
         <form action={revoke.bind(null, link.id)}>

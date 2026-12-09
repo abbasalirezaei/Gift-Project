@@ -16,7 +16,10 @@ export default async function HostInvitationsPage({ params }: { params: Promise<
       const expired = new Date(invite.expiresAt) <= new Date();
       const label = invite.acceptedAt ? 'پذیرفته‌شده' : invite.revokedAt ? 'غیرفعال' : expired ? 'منقضی' : 'در انتظار پاسخ';
       return <li key={invite.id}>
-        <bdi>{invite.invitedEmail ?? 'بدون ایمیل'}</bdi> · {label}
+        <div className="manage-section-heading">
+          <strong><bdi>{invite.invitedEmail ?? 'بدون ایمیل'}</bdi></strong>
+          <span className="ds-badge" data-tone={invite.acceptedAt ? 'success' : expired || invite.revokedAt ? undefined : 'warning'}>{label}</span>
+        </div>
         <p>مهلت: <time dateTime={invite.expiresAt}>{localDate.format(new Date(invite.expiresAt))}</time></p>
         <InvitationControls slug={slug} id={invite.id} disabled={!open || !!invite.acceptedAt || !!invite.revokedAt} />
       </li>;

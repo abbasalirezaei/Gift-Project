@@ -17,3 +17,13 @@ test('a signed-in recipient can decline an invitation', async ({ context, page, 
   await page.getByRole('button', { name: 'رد دعوت', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'دعوت‌نامه را رد کردید.' })).toBeVisible();
 });
+
+test('unavailable invitation and share links offer recovery on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/invite/invalid');
+  await expect(page.getByText(/از میزبان بخواهید دعوت تازه‌ای/)).toBeVisible();
+  await page.goto('/share/invalid');
+  await expect(page.getByRole('heading', { name: 'پیوند جشن در دسترس نیست' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'بازگشت به صفحهٔ اصلی' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
