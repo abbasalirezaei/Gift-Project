@@ -1,3 +1,4 @@
+import '../../studio.css';
 import { WorkspaceNav } from '../../../workspace-nav';
 import { browserLanguage, interfaceLanguage } from '../../../../interface-language';
 import { translator } from '../../../../account/language';
@@ -53,7 +54,7 @@ export default async function BoardEditorPage({ params }: { params: Promise<{ sl
   const initial = board?.ok ? await board.json() as BoardRecord : null;
   return <main className={styles.page} lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
     <WorkspaceNav locale={locale} />
-    <nav className={styles.links} aria-label={t("ناوبری ویرایشگر برد", "Board editor navigation")}>
+    <nav className={styles.links + " studio-navigation"} aria-label={t("ناوبری ویرایشگر برد", "Board editor navigation")}>
       <Link className="text-link" href={`/dashboard/design/${encoded}`}> {t("بازگشت به ویرایش طرح", "Back to design")} </Link>
       <Link className="text-link" href={`/dashboard/preview/${encoded}`}> {t("پیش‌نمایش و انتشار", "Preview and publish")} </Link>
       <Link className="text-link" href={`/dashboard/manage/${encoded}/messages`}> {t("مدیریت پیام‌های مشارکت‌کنندگان", "Manage participant messages")} </Link>

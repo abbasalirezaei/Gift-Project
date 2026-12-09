@@ -80,9 +80,11 @@ export function BoardEditor({ initial, title, description, readOnly, saveAction,
   return <div className={styles.workspace}>
     <section className={styles.preview} aria-labelledby="board-preview-title">
       <h2 id="board-preview-title"> {t("نمای زنده", "Live preview")} </h2>
+      <a className="studio-jump" href="#board-studio-controls">{t('تنظیمات برد', 'Board settings')}</a>
       <BoardPresentation document={document} title={title} description={description} preview locale={locale} />
     </section>
-    <form className={styles.controls} onSubmit={event => { event.preventDefault(); save(); }}>
+    <form className={styles.controls} id="board-studio-controls" tabIndex={-1} aria-busy={pending}
+      onSubmit={event => { event.preventDefault(); save(); }}>
       <fieldset disabled={readOnly || pending}>
         <legend> {t("طرح برد", "Board design")} </legend>
         <div className={styles.appearance}>

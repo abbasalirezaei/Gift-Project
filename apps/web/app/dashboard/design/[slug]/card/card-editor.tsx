@@ -178,6 +178,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction, locale 
       <div className="card-studio-stage-head">
         <h2 id="card-studio-stage-title"> {t("بوم کارت", "Card canvas")} </h2>
         <p>{t("صفحهٔ", "Page")} {number.format(pageIndex + 1)} {t("از", "of")} {number.format(document.pages.length)}</p>
+        <a className="studio-jump" href="#card-studio-inspector">{t('تنظیمات کارت', 'Card settings')}</a>
       </div>
       <div className="card-studio-canvas" style={{ backgroundColor: page.background ?? defaultCardBackground }}>
         {pageIndex === 0 && page.background === null && <div className="card-studio-legacy">
@@ -201,7 +202,8 @@ export function CardEditor({ initial, celebration, readOnly, saveAction, locale 
       </div>
     </section>
 
-    <section className="card-studio-inspector" aria-label={t("تنظیمات کارت", "Card settings")} aria-busy={saving}>
+    <section className="card-studio-inspector" id="card-studio-inspector" tabIndex={-1}
+      aria-label={t("تنظیمات کارت", "Card settings")} aria-busy={saving}>
       <fieldset disabled={disabled}>
         <legend> {t("پس‌زمینه", "Background")} </legend>
         <div className="card-studio-background">
@@ -285,7 +287,7 @@ export function CardEditor({ initial, celebration, readOnly, saveAction, locale 
           <Button type="button" variant="secondary" disabled={disabled || !history.future.length} onClick={() => travel('redo')}> {t("بازانجام", "Redo")} </Button>
         </div>
         {readOnly && <p role="status"> {t("این جشن بسته شده و کارت آن فقط قابل مشاهده است.", "This celebration is closed and the card is read-only.")} </p>}
-        {!readOnly && (!result || result.status === 'saved') && <p role="status">
+        {!readOnly && (!result || result.status === 'saved') && <p className="studio-save-state" role="status">
           {saving ? t("در حال ذخیره…", "Saving…") : dirty ? t("در انتظار ذخیرهٔ خودکار…", "Waiting to autosave…") : result?.status === 'saved' ? t("کارت ذخیره شد.", "Card saved.") : t("تغییر ذخیره‌نشده‌ای وجود ندارد.", "No unsaved changes.")}
         </p>}
         {result?.status === 'error' && <p className="card-studio-alert" role="alert">{result.message}</p>}

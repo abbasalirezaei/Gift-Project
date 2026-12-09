@@ -1,3 +1,4 @@
+import '../studio.css';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { giftApi, type Celebration } from '../../../data';
@@ -70,7 +71,7 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
   return (
     <main className="appearance-page" dir="rtl">
       <div lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}><WorkspaceNav locale={locale} /></div>
-      <nav aria-label="ناوبری ویرایش طرح">
+      <nav className="studio-navigation" aria-label="ناوبری ویرایش طرح">
         <Link className="text-link" href="/dashboard">داشبورد</Link>
         <Link className="text-link" href={`/dashboard/preview/${encodeURIComponent(slug)}`}>نمای جشن</Link>
       </nav>

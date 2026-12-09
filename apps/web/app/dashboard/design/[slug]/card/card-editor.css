@@ -14,6 +14,14 @@
 .card-studio-header { margin-block: 1.5rem; }
 .card-studio-header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.45rem); }
 .card-studio-header p { margin: .45rem 0 0; color: var(--light); text-align: start; overflow-wrap: anywhere; }
+.card-studio > .card-studio-header {
+  padding: var(--space-4);
+  color: var(--text-strong);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+.card-studio > .card-studio-header p { color: var(--text-muted); }
 .card-studio-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr);
@@ -27,7 +35,7 @@
   padding: clamp(.7rem, 2vw, 1.5rem);
   gap: 1rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background-color: var(--paper);
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1px);
   background-size: 12px 12px;
@@ -63,8 +71,8 @@
   margin: 0;
   padding: .9rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--light);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
 }
 
 .card-studio-inspector legend { padding-inline: .4rem; font-weight: 700; }
@@ -98,6 +106,9 @@
 
 @media (max-width: 720px) {
   .card-studio-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 761px) and (min-height: 760px) {
+  .card-studio-stage { position: sticky; inset-block-start: var(--space-4); }
 }
 
 @media (max-width: 365px) {

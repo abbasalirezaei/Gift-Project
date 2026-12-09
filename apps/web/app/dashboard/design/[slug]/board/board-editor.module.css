@@ -15,6 +15,14 @@
 .header { margin-block: 1.5rem; }
 .header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.45rem); }
 .header p { margin: .45rem 0 0; color: var(--light); text-align: start; overflow-wrap: anywhere; }
+.page > .header {
+  padding: var(--space-4);
+  color: var(--text-strong);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+.page > .header p { color: var(--text-muted); }
 
 .workspace {
   display: grid;
@@ -35,9 +43,9 @@
 
 .controls fieldset {
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   padding: .8rem 1rem 1rem;
-  background: var(--paper);
+  background: var(--surface-panel);
 }
 
 .controls legend { font-weight: 700; padding-inline: .35rem; }
@@ -59,14 +67,14 @@
 }
 
 .controls textarea { resize: vertical; }
-.controls button { min-block-size: 2.65rem; padding: .45rem .65rem; font-size: .825rem; }
+.controls button { min-block-size: var(--control-size); padding: .45rem .65rem; font: inherit; border-radius: var(--radius-control); }
 .controls :is(.secondary, .postActions button) { color: var(--ink); background: var(--white, white); border: 1px solid var(--line); }
 .secondary { justify-self: start; }
 .controls .postActions .delete { color: #962e2b; }
 .controls button:disabled { opacity: .48; cursor: default; }
 .note { font-size: .825rem; color: var(--soft); margin: 0; }
 .note:empty { display: none; }
-.conflict { inline-size: 100%; padding: .75rem; border-inline-start: 3px solid #962e2b; background: var(--paper); }
+.conflict { inline-size: 100%; padding: .75rem; border-inline-start: 3px solid var(--error-text); color: var(--error-text); background: var(--error-surface); }
 .conflict p { margin-block: .4rem; }
 
 @media (max-width: 760px) {
