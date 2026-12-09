@@ -6,6 +6,7 @@ import { sessionHeaders } from '../../../session';
 import { AppearanceEditor } from './appearance-editor';
 import { interfaceLanguage } from '../../../interface-language';
 import { WorkspaceNav } from '../../workspace-nav';
+import { translator } from '../../../account/language';
 import './editor.css';
 
 export const metadata = { title: 'ویرایش طرح | هم‌هدیه', robots: { index: false } };
@@ -21,10 +22,11 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
   if (!response?.ok) return <main><Link href="/dashboard">بازگشت به داشبورد</Link><p role="status">ویرایش طرح موقتاً در دسترس نیست.</p></main>;
   const record: Celebration = await response.json();
   const locale = await interfaceLanguage(headers);
+  const t = translator(locale);
   const { title, description, cardTheme, beneficiary, displayMode, appearance } = record;
   const result = (await searchParams).templateResult;
-  const premiumResponse = await giftApi(`templates?kind=${displayMode ?? 'CARD'}&access=PREMIUM`).catch(() => null);
-  const premium: { slug: string; name: string }[] = premiumResponse?.ok ? await premiumResponse.json() : [];
+  const premiumResponse = await giftApi(`${endpoint}/templates`, { headers }).catch(() => null);
+  const premium = premiumResponse?.ok ? await premiumResponse.json() as { premium: boolean; items: { slug: string; name: string }[] } : null;
   async function choose(form: FormData) {
     'use server';
     const headers = await sessionHeaders();
@@ -78,8 +80,16 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
       <h1>ویرایش طرح جشن</h1>
       {(displayMode ?? 'CARD') === 'CARD' && <p><Link className="text-link" href={`/dashboard/design/${encodeURIComponent(slug)}/card`}>باز کردن ویرایشگر کارت</Link></p>}
       {displayMode === 'BOARD' && <p><Link className="text-link" href={`/dashboard/design/${encodeURIComponent(slug)}/board`}>باز کردن ویرایشگر برد</Link></p>}
-      {premium.length > 0 && <form action={choose}><label>قالب پریمیوم <select name="template">{premium.map(item =>
-        <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label><button>اعمال قالب ذخیره‌شده روی جشن</button></form>}
+      {!!premium?.items.length && <section>
+        <h2>{t('قالب‌های پریمیوم', 'Premium templates')}</h2>
+        {premium.premium ? <form action={choose}><label>{t('انتخاب قالب', 'Choose a template')} <select name="template">{premium.items.map(item =>
+          <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
+          <button>{t('اعمال قالب روی جشن', 'Apply template to celebration')}</button></form> : <>
+          <p>{t('برای اعمال قالب‌های زیر، این جشن به پلن پریمیوم فعال نیاز دارد.', 'Applying these templates requires an active premium plan for this celebration.')}</p>
+          <ul>{premium.items.map(item => <li key={item.slug}><bdi>{item.name}</bdi></li>)}</ul>
+          <Link className="text-link" href={`/dashboard/manage/${encodeURIComponent(slug)}#plan`}>{t('وضعیت پلن جشن', 'Celebration plan status')}</Link>
+        </>}
+      </section>}
       {result && <p role="status">{result === 'saved' ? 'قالب اعمال شد.' : result === 'locked' ? 'پلن پریمیوم فعال برای این جشن لازم است.' : 'اعمال قالب ممکن نشد.'}</p>}
       <AppearanceEditor key={JSON.stringify([cardTheme, appearance])} celebration={{ slug, title, description, cardTheme, beneficiary, displayMode, appearance }} save={save}
         templates={templates} storeTemplate={storeTemplate} loadTemplate={loadTemplate} />

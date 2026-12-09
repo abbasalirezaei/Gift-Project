@@ -200,6 +200,36 @@ export class OwnerCelebrationsController {
     });
   }
 
+  @Get(':slug/templates')
+  @Header('Cache-Control', 'private, no-store')
+  async listTemplates(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string) {
+    const user = await requireUser(request);
+    const record = await prisma.celebration.findFirst({
+      where: { ...ownedCelebrationScope(slug, user.id), status: { not: 'CLOSED' } },
+      select: { design: { select: { displayMode: true } } },
+    });
+    if (!record) throw new NotFoundException();
+    const [entitlement, items] = await Promise.all([
+      this.premiumEntitlement(prisma, slug, user.id),
+      prisma.cardTemplate.findMany({
+        where: { status: 'PUBLISHED', access: 'PREMIUM', kind: record.design?.displayMode ?? 'CARD',
+          NOT: { slug: { startsWith: 'personal-template-' } },
+          OR: [{ occasionCategoryId: null }, { occasionCategory: { isActive: true } }] },
+        select: { slug: true, name: true }, orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }], take: 48,
+      }),
+    ]);
+    return { premium: !!entitlement, items };
+  }
+
+  private premiumEntitlement(db: Pick<typeof prisma, 'planPurchase'>, slug: string, userId: string) {
+    const now = new Date();
+    return db.planPurchase.findFirst({ where: { userId, idempotencyKey: purchaseKey(slug),
+      status: 'ACTIVE', plan: { slug: 'premium' }, AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      ] }, select: { id: true } });
+  }
+
   @Post(':slug/template')
   async applyTemplate(@Req() request: Parameters<typeof requireUser>[0], @Param('slug') slug: string,
     @Body() body: { template?: unknown }) {
@@ -215,12 +245,7 @@ export class OwnerCelebrationsController {
         OR: [{ occasionCategoryId: null }, { occasionCategory: { isActive: true } }] } });
       if (!template) throw new NotFoundException();
       if (template.access === 'PREMIUM') {
-        const now = new Date();
-        const purchase = await tx.planPurchase.findFirst({ where: { userId: user.id, idempotencyKey: purchaseKey(slug),
-          status: 'ACTIVE', plan: { slug: 'premium' }, AND: [
-            { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-            { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-          ] }, select: { id: true } });
+        const purchase = await this.premiumEntitlement(tx, slug, user.id);
         if (!purchase) throw new ForbiddenException();
       }
       const data = template.design;

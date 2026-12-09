@@ -49,6 +49,10 @@ async function run() {
       await tx.cardTemplate.create({ data: { slug: template, name: 'آزمایشی', occasion: 'OTHER', kind: 'BOARD',
         status: 'PUBLISHED', access: 'PREMIUM', design: { cardTheme: 'HAFT_RANG' } } });
       const apply = () => celebrations.applyTemplate(a.request, second, { template });
+      assert.equal((await celebrations.listTemplates(a.request, second)).premium, false);
+      assert.ok((await celebrations.listTemplates(a.request, second)).items.some(item => item.slug === template));
+      assert.ok(!(await celebrations.listTemplates(a.request, first)).items.some(item => item.slug === template));
+      await assert.rejects(celebrations.listTemplates(b.request, second), { status: 404 });
       await assert.rejects(apply(), { status: 403 });
       const plan = await tx.plan.upsert({ where: { slug: 'premium' }, update: {},
         create: { slug: 'premium', name: 'آزمایشی', features: {}, price: 100n, currency: 'IRR' } });
@@ -56,6 +60,7 @@ async function run() {
         status: 'ACTIVE', amount: 100n, currency: 'IRR', expiresAt: new Date(Date.now() - 1000) } });
       await assert.rejects(apply(), { status: 403 });
       await tx.planPurchase.update({ where: { id: purchase.id }, data: { expiresAt: null } });
+      assert.equal((await celebrations.listTemplates(a.request, second)).premium, true);
       await assert.rejects(celebrations.applyTemplate(b.request, second, { template }), { status: 404 });
       await apply();
       const premium = await celebrations.detail(a.request, second);

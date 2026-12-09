@@ -134,7 +134,10 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
                   <summary>{isBoard ? t("پیش‌نمایش جلد کارت", "Preview card cover") : t("پیش‌نمایش پس‌زمینهٔ برد", "Preview board background")}</summary>
                   <CelebrationCard mode={isBoard ? 'cover' : 'board'} theme={entry.theme} title={entry.title} />
                 </details>
-                {entry.premium ? <Link className="public-guide-action" href="/dashboard">{t("انتخاب در ویرایشگر جشن", "Choose in celebration editor")}</Link> : <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? t("ساخت برد با این طرح", "Create a board with this design") : t("ساخت کارت با این طرح", "Create a card with this design")}</Link>}
+                {entry.premium ? <>
+                  <p>{t('نیازمند پلن پریمیوم فعال برای جشن', 'Requires an active premium plan for the celebration')}</p>
+                  <Link className="public-guide-action" href="/dashboard">{t("انتخاب جشن", "Choose a celebration")}</Link>
+                </> : <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? t("ساخت برد با این طرح", "Create a board with this design") : t("ساخت کارت با این طرح", "Create a card with this design")}</Link>}
               </div>
             </article>)}
           </div>
