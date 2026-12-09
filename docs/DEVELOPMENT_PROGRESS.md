@@ -167,6 +167,8 @@ The admin templates tab supports listing, draft creation, editing, publishing, a
 
 Stage H tasks 66–69 add audited account blocking and reactivation, celebration suspension and restoration, report filters and reviewer notes, and admin transaction and premium pricing views alongside the existing refund queue. Blocking revokes active sessions. Suspension preserves the previous celebration state and suppresses participant access. Premium price changes apply to new quotes and leave existing purchase amounts intact. Apply both Stage H migrations before starting the updated API.
 
+Stage H tasks 70–74 add catalog controls for existing design assets and occasion categories, an admin audit log and public registration switch, celebration-specific premium access, and template gallery metadata. The gallery counts successful tracked uses and retains historical counts where the stored celebration design identifies a template. Publication dates are shown when recorded by the seed or audit history. The management workspace can print a recipient keepsake with the published design and all recipient-visible messages, including their available images. The browser provides Save as PDF.
+
 ## Epic 08 — Occasion Categories
 
 GP-105–GP-122 are defined in the shared catalog. GP-123 adds parent and child categories. The preference migration was applied to local PostgreSQL, and the catalog seed completed twice.
@@ -176,11 +178,11 @@ GP-105–GP-122 are defined in the shared catalog. GP-123 adds parent and child 
 | IDs | Status | Evidence |
 |---|---|---|
 | GP-124–GP-133 | Implemented | Occasion pages, previews, category sidebar, search, category and subcategory filters, and sorting. |
-| GP-134, GP-135 | Pending | Publication dates and usage metrics are not available. |
+| GP-134, GP-135 | Implemented | Publication dates and recorded uses appear in the gallery. Historical dates without a source record remain unknown. |
 | GP-136 | Implemented | Gallery can filter the available free themes. |
-| GP-137 | Partial | Premium filter has an empty state until premium templates are available. |
+| GP-137 | Implemented | Published premium templates appear with a plan requirement, and the editor checks eligibility for the selected celebration. |
 | GP-138–GP-140 | Implemented | Preview, selection carried into the current creation form, and pagination. |
-| GP-141 | Pending | Current previews render with CSS. Image lazy loading remains for thumbnail assets. |
+| GP-141 | Implemented | Gallery thumbnail images use native lazy loading and async decoding. |
 | GP-142, GP-143 | Implemented | Occasion FAQ and page metadata. |
 
 ## Epic 06 — Authentication

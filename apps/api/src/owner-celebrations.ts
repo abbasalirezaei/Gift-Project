@@ -10,6 +10,8 @@ import { collectedGiftStatuses, giftSettings, giftSummary, refundedGiftAmount } 
 import { defaultOptions, optionFlags, optionSettings, validOptions } from './creation-options';
 import { findCreationQuote, purchaseKey, simulatedCheckoutEnabled, verifyCreationCheckout, type Checkout } from './creation-billing';
 import { appearanceField, displayModeField, listPresentationMessages, managedCelebrationScope, managementMembership, ownedCelebrationScope, readDisplayMode, withDisplayMode } from './celebration-presentation';
+import { visibleBoard } from './design-publication';
+import { readCardDocument } from './card-document';
 
 const fields = {
   slug: true,
@@ -129,12 +131,17 @@ export class OwnerCelebrationsController {
       select: {
         ...fields, ...appearanceField, coverId: true, expiresAt: true, archivedAt: true, createdAt: true, updatedAt: true,
         goalAmount: true, currency: true, settings: { select: giftSettings },
+        cardDocument: { select: { publishedDocument: true } }, boardDocument: { select: { publishedDocument: true } },
         members: { where: { userId: user.id }, select: { role: true } },
         _count: { select: { contributions: { where: { status: 'CONFIRMED' } } } },
       },
     });
     if (!celebration) throw new NotFoundException();
-    const { settings, currency, goalAmount, members, _count, ...card } = celebration;
+    const { settings, currency, goalAmount, members, _count, cardDocument, boardDocument, ...card } = celebration;
+    const presentation = withDisplayMode(card);
+    const publishedDesign = presentation.displayMode === 'BOARD'
+      ? boardDocument?.publishedDocument && { kind: 'BOARD', document: visibleBoard(boardDocument.publishedDocument) }
+      : cardDocument?.publishedDocument && { kind: 'CARD', document: readCardDocument(cardDocument.publishedDocument) };
     const [messagePage, messageCount, gifts, recipientMessages, recipientGifts] = await Promise.all([
       listPresentationMessages(scope, 'owner'),
       prisma.contribution.count({ where: { celebration: scope, status: 'CONFIRMED', message: { is: { moderationStatus: 'VISIBLE', removedByHostAt: null } } } }),
@@ -142,9 +149,9 @@ export class OwnerCelebrationsController {
       listPresentationMessages(scope, 'public'),
       giftSummary(scope, settings, currency, goalAmount),
     ]);
-    return { ...withDisplayMode(card), messagePage, messageCount, gifts,
+    return { ...presentation, messagePage, messageCount, gifts,
       managementRole: members[0]?.role, contributionCount: _count.contributions,
-      recipientPreview: { messagePage: recipientMessages, gifts: recipientGifts } };
+      recipientPreview: { messagePage: recipientMessages, gifts: recipientGifts, publishedDesign: publishedDesign ?? null } };
   }
 
   @Get(':slug/messages')

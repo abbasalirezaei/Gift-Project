@@ -20,6 +20,15 @@ const management = {
   managementRole: 'OWNER', beneficiary: null, displayMode: 'CARD',
   messageCount: 2, contributionCount: 3, expiresAt: null, archivedAt: null,
   createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-02T10:00:00.000Z',
+  messagePage: { items: [{ id: 'private-note', author: 'میزبان', body: 'Private host note' }], nextCursor: null },
+  recipientPreview: {
+    messagePage: { items: [{ id: 'recipient-one', author: 'آوا', body: 'بهترین‌ها برای تو' }], nextCursor: 'recipient-next' },
+    publishedDesign: { kind: 'CARD', document: { schemaVersion: 1, pages: [{
+      id: 'published-page', background: '#eee8f9', layers: [{
+        id: 'published-title', type: 'text', text: 'جشن تولدت مبارک', color: '#173c32', font: 'sans', size: 36, x: 50, y: 50,
+      }],
+    }] } },
+  },
 };
 const organizerMessage = { id: 'a4d64c7b-72e0-477b-9ba7-04db433f7cd9', body: 'پیام مدیریتی آزمایشی',
   author: 'ناشناس', visibility: 'PUBLIC', moderationStatus: 'VISIBLE', hiddenByHost: false, pinnedAt: null,
@@ -559,6 +568,10 @@ createServer(async (request, response) => {
   const managedPath = '/api/owner/celebrations/managed-fixture';
   if (request.method === 'GET' && url.pathname === managedPath) return send(200, management);
   if (request.method === 'GET' && url.pathname === managedPath + '/checkout') return send(200, { purchase: null });
+  if (request.method === 'GET' && url.pathname === managedPath + '/messages' &&
+    url.searchParams.get('audience') === 'recipient' && url.searchParams.get('cursor') === 'recipient-next') {
+    return send(200, { items: [{ id: 'recipient-two', author: 'سارا', body: 'Second recipient message' }], nextCursor: null });
+  }
   if (request.method === 'POST' && [managedPath + '/close', managedPath + '/archive'].includes(url.pathname)) {
     let raw = '';
     for await (const chunk of request) raw += chunk;

@@ -5,6 +5,10 @@ import { messageColors, messageFonts, messageStyle } from '@gift/shared';
 import type { Celebration, CelebrationMessagePage } from '../../../data';
 import { CelebrationCard } from '../../../celebrations/card';
 import { DesignViewer } from '../../../celebrations/design-viewer';
+import { BoardPresentation } from '../../../celebrations/board-presentation';
+import { CardPagePresentation } from '../../../celebrations/card-page-presentation';
+import { mediaImageUrl } from '../../../media/urls';
+import { translator } from '../../../account/language';
 import { formatCreationAmount } from '../../../create/quote';
 import { Modal } from '../../../ui';
 
@@ -33,9 +37,10 @@ function Gifts({ item }: { item: Celebration }) {
   );
 }
 
-export function PanelPreview({ host, recipient, loadMore }: {
+export function PanelPreview({ host, recipient, loadMore, locale }: {
   host: Celebration;
   recipient: Celebration;
+  locale: string;
   loadMore: (audience: Audience, cursor: string) => Promise<CelebrationMessagePage | null>;
 }) {
   const [audience, setAudience] = useState<Audience>('host');
@@ -48,6 +53,9 @@ export function PanelPreview({ host, recipient, loadMore }: {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const [printNotes, setPrintNotes] = useState<Message[] | null>(null);
+  const printRef = useRef<HTMLDivElement>(null);
+  const exportPending = useRef(false);
+  const t = translator(locale);
   const pendingRef = useRef(false);
   const record = audience === 'host' ? host : recipient;
   const page = loaded[audience] ?? record.messagePage;
@@ -64,12 +72,32 @@ export function PanelPreview({ host, recipient, loadMore }: {
 
   useEffect(() => {
     if (printNotes === null) return;
-    const frame = window.requestAnimationFrame(() => {
-      window.print();
+    let active = true;
+    const reset = () => {
+      exportPending.current = false;
       setPrintNotes(null);
+    };
+    window.addEventListener('afterprint', reset, { once: true });
+    const images = Array.from(printRef.current?.querySelectorAll('img') ?? []);
+    let timer: number;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error('Print assets did not load')), 10_000);
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, [printNotes]);
+    void Promise.race([Promise.all([document.fonts.ready, ...images.map(image => image.decode())]), deadline])
+      .then(() => { if (active) window.print(); })
+      .catch(() => {
+        if (!active) return;
+        reset();
+        setExportError(translator(locale)('تصاویر یا فونت‌های نسخهٔ یادگاری آماده نشدند. دوباره تلاش کنید.',
+          'Keepsake images or fonts could not be prepared. Try again.'));
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', reset);
+    };
+  }, [printNotes, locale]);
 
   function selectAudience(next: Audience) {
     setAudience(next);
@@ -96,7 +124,8 @@ export function PanelPreview({ host, recipient, loadMore }: {
   }
 
   async function printRecipientView() {
-    if (exporting) return;
+    if (exportPending.current) return;
+    exportPending.current = true;
     setExporting(true);
     setExportError('');
     try {
@@ -114,17 +143,20 @@ export function PanelPreview({ host, recipient, loadMore }: {
       }
       setPrintNotes([...all.values()]);
     } catch {
-      setExportError('همهٔ پیام‌های گیرنده دریافت نشد. دوباره تلاش کنید.');
+      exportPending.current = false;
+      setExportError(t('همهٔ پیام‌های گیرنده دریافت نشد. دوباره تلاش کنید.', 'Could not load all recipient messages. Try again.'));
     } finally {
       setExporting(false);
     }
   }
 
-  const noteCard = ({ id, author, body, color, font }: Message) => {
+  const noteCard = ({ id, author, body, color, font, mediaId, isSignature }: Message, includeMedia = false) => {
     const style = messageStyle(color, font);
     return <blockquote key={id}>
       <p dir="auto" style={style ? { color: messageColors[style.color], fontFamily: messageFonts[style.font] } : undefined}>{body}</p>
-      <footer><bdi>{author}</bdi></footer>
+      {includeMedia && mediaId && <img src={mediaImageUrl(mediaId, recipient.slug)}
+        alt={t('پیوست پیام', 'Message attachment')} referrerPolicy="no-referrer" />}
+      <footer>{includeMedia && isSignature && t('امضا · ', 'Signature · ')}<bdi>{author}</bdi></footer>
     </blockquote>;
   };
   return (
@@ -147,19 +179,33 @@ export function PanelPreview({ host, recipient, loadMore }: {
         <div className="manage-section-heading"><h2 id="manage-messages-title">پیام‌ها</h2>
           <div className="manage-toggle">
             <button type="button" disabled={!notes.length} onClick={() => { setIndex(0); setSlideshow(true); }}>نمایش اسلایدی</button>
-            <button type="button" disabled={exporting || printNotes !== null} onClick={printRecipientView}>{exporting ? 'در حال آماده‌سازی…' : 'چاپ یا ذخیرهٔ PDF نمای گیرنده'}</button>
+            <button type="button" disabled={exporting || printNotes !== null} onClick={printRecipientView}>
+              {exporting || printNotes !== null ? t('در حال آماده‌سازی…', 'Preparing…') : t('چاپ یا ذخیرهٔ PDF نمای گیرنده', 'Print or save recipient PDF')}
+            </button>
           </div>
         </div>
-        {notes.length ? <div className="manage-messages">{notes.map(noteCard)}</div> : <p className="manage-empty">پیامی برای نمایش وجود ندارد.</p>}
+        {notes.length ? <div className="manage-messages">{notes.map(note => noteCard(note))}</div> : <p className="manage-empty">پیامی برای نمایش وجود ندارد.</p>}
         {nextCursor && <button className="manage-more" type="button" disabled={pending} onClick={getMore}>{pending ? 'در حال بارگذاری…' : 'پیام‌های بیشتر'}</button>}
         {error && <p role="alert">{error}</p>}
         {exportError && <p role="alert">{exportError}</p>}
       </section>
-      <div className="manage-print" aria-hidden="true">
-        <Card item={recipient} />
-        <div className="manage-messages">{(printNotes ?? recipient.messagePage?.items ?? []).map(noteCard)}</div>
-        <Gifts item={recipient} />
-      </div>
+      {printNotes !== null && <div className="manage-print" ref={printRef} aria-hidden="true">
+        <h1 dir="auto">{recipient.appearance?.title || recipient.title}</h1>
+        {recipient.publishedDesign?.kind === 'CARD'
+          ? recipient.publishedDesign.document.pages.map((page, index) => <div className="manage-print-card" key={page.id}>
+            <CardPagePresentation page={page} celebration={recipient} preview={false}
+              cover={index === 0 ? <Card item={recipient} /> : undefined} />
+          </div>)
+          : recipient.publishedDesign?.kind === 'BOARD'
+            ? <BoardPresentation document={recipient.publishedDesign.document} title={recipient.title}
+              description={recipient.description} locale={locale} />
+            : <Card item={recipient} />}
+        {recipient.coverId && <img className="manage-print-cover" src={mediaImageUrl(recipient.coverId, recipient.slug)}
+          alt={t('تصویر جلد جشن', 'Celebration cover')} referrerPolicy="no-referrer" />}
+        {printNotes.length > 0 && <section><h2>{t('پیام‌ها', 'Messages')}</h2>
+          <div className="manage-messages">{printNotes.map(note => noteCard(note, true))}</div>
+        </section>}
+      </div>}
       <Modal open={slideshow} title="نمایش اسلایدی پیام‌ها" onOpenChange={(open) => { setSlideshow(open); if (!open) setPlaying(false); }}>
         {slideshow && active && <div className="manage-slide">
           {noteCard(active)}

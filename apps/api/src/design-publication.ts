@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { requireUser } from './auth';
+import { cookieToken, requireUser } from './auth';
 import { readBoardDocument } from './board-document';
 import { cardMediaIds, readCardDocument } from './card-document';
 import { displayModeField, managementMembership, ownedCelebrationScope, publicCelebrationScope } from './celebration-presentation';
@@ -95,15 +95,27 @@ export class PublishedCardMediaController {
   @Get(':assetId')
   @Header('Cache-Control', 'no-store')
   @Header('Cross-Origin-Resource-Policy', 'cross-origin')
-  async media(@Param('slug') slug: string, @Param('assetId', ParseUUIDPipe) assetId: string) {
-    const asset = await prisma.mediaAsset.findFirst({
-      where: { id: assetId, status: 'READY', storageProvider: 'S3', deletedAt: null, cardLayers: { some: {
+  async media(@Param('slug') slug: string, @Param('assetId', ParseUUIDPipe) assetId: string,
+    @Req() request: Parameters<typeof requireUser>[0]) {
+    const base = { id: assetId, status: 'READY' as const, storageProvider: 'S3', deletedAt: null };
+    const select = { storageKey: true, contentType: true, sizeBytes: true } as const;
+    let asset = await prisma.mediaAsset.findFirst({
+      where: { ...base, cardLayers: { some: {
         published: true, cardDocument: { celebration: {
           ...publicCelebrationScope(slug), AND: { OR: [{ design: null }, { design: { displayMode: 'CARD' } }] },
         } },
       } } },
-      select: { storageKey: true, contentType: true, sizeBytes: true },
+      select,
     });
+    if (!asset && cookieToken(request)) {
+      const { id } = await requireUser(request);
+      asset = await prisma.mediaAsset.findFirst({
+        where: { ...base, cardLayers: { some: { published: true, cardDocument: {
+          celebration: { slug, ...managementMembership(id) },
+        } } } },
+        select,
+      });
+    }
     return streamCardImage(asset);
   }
 }

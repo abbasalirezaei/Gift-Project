@@ -31,7 +31,7 @@ type ManagedCelebration = Celebration & {
   updatedAt: string;
   expiresAt: string | null;
   archivedAt: string | null;
-  recipientPreview: Pick<Celebration, 'messagePage' | 'gifts'>;
+  recipientPreview: Pick<Celebration, 'messagePage' | 'gifts' | 'publishedDesign'>;
 };
 type Purchase = { plan: { name: string }; amount: string; currency: string; status: string; testCheckout: boolean };
 export default async function ManageCard({ params, searchParams }: {
@@ -66,7 +66,7 @@ export default async function ManageCard({ params, searchParams }: {
     ? `/celebrations/${encoded}` : null;
   const displayStatus = record.archivedAt ? 'ARCHIVED' : status;
   const recipientName = host.appearance?.recipient || host.beneficiary?.displayName;
-  const recipient: Celebration = { ...host, messagePage: recipientPreview?.messagePage, gifts: recipientPreview?.gifts };
+  const recipient: Celebration = { ...host, ...recipientPreview, messagePage: recipientPreview?.messagePage, gifts: recipientPreview?.gifts };
 
   async function settle() {
     'use server';
@@ -131,7 +131,7 @@ export default async function ManageCard({ params, searchParams }: {
             </nav>
             <ManagementTools slug={slug} locale={locale} owner={owner} closed={closed} />
           </section>
-          <PanelPreview host={host} recipient={recipient} loadMore={loadMore} />
+          <PanelPreview host={host} recipient={recipient} locale={locale} loadMore={loadMore} />
           <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">
             <h2 id="manage-design-title"> {t("طرح و جلد", "Design and cover")} </h2>
             {!closed && <details><summary> {t("بارگذاری تصویر جلد", "Upload cover image")} </summary><MediaAttachment slug={slug} /></details>}

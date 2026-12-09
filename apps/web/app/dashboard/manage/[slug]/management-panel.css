@@ -3,9 +3,16 @@
 .manage-sidebar nav, .manage-content { display: grid; align-content: start; gap: 1rem; }
 .manage-section { padding: 1rem; border: 1px solid var(--line); border-radius: 12px; }
 .manage-links, .manage-toggle, .manage-stats { display: flex; flex-wrap: wrap; gap: 1rem; }
-.manage-print { display: none; }
+.manage-print {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: min(100%, 180mm);
+  visibility: hidden;
+  pointer-events: none;
+}
+.manage-print img { max-inline-size: 100%; }
 @media (max-width: 680px) { .manage-layout { grid-template-columns: minmax(0, 1fr); } }
-@media print { .manage-screen { display: none; } .manage-print, .manage-layout { display: block; } }
 
 .manage-panel.manage-workspace {
   inline-size: min(100% - 2rem, 68rem);
@@ -145,5 +152,22 @@
 }
 
 @media print {
-  .manage-workspace > .manage-header, .manage-workspace > .manage-page-nav { display: none; }
+  @page keepsake { size: A4; margin: 14mm; }
+  body:before, .ds-toast-region, .manage-workspace > .workspace-nav, .manage-workspace .manage-screen,
+  .manage-workspace dialog { display: none !important; }
+  .manage-panel.manage-workspace { inline-size: 100%; margin: 0; padding: 0; }
+  .manage-workspace .manage-layout, .manage-workspace .manage-content { display: block; }
+  .manage-print {
+    page: keepsake;
+    position: static;
+    inline-size: auto;
+    visibility: visible;
+    print-color-adjust: exact;
+  }
+  .manage-print > h1 { margin-block: 0 1rem; text-align: center; overflow-wrap: anywhere; }
+  .manage-print-card { break-inside: avoid; margin-block-end: 1rem; }
+  .manage-print .manage-messages { display: block; }
+  .manage-print .manage-messages blockquote { break-inside: avoid; margin-block: 0 1rem; }
+  .manage-print-cover, .manage-print blockquote img { display: block; max-block-size: 85mm; object-fit: contain; margin-inline: auto; }
+  .manage-print section h2 { break-after: avoid; }
 }
