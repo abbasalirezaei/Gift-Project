@@ -10,6 +10,7 @@ import { cardThemes } from '../celebrations/card';
 import { Celebrations, Plans, Transactions, type CelebrationRow, type PlanRow, type TransactionRow } from './operations';
 import { AdminShell, adminSections } from './admin-shell';
 import { AdminCatalog } from './catalog';
+import { AdminAudit, AdminSystemSettings } from './system';
 import './style.css';
 
 export async function generateMetadata() {
@@ -136,7 +137,7 @@ function Reports({ rows, page, locale, filters }: { rows: ReportRow[]; page: num
 }
 
 export default async function Admin({ searchParams }: {
-  searchParams: Promise<{ tab?: string; page?: string; result?: string; status?: string; type?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string; result?: string; status?: string; type?: string; action?: string }>;
 }) {
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
@@ -147,6 +148,8 @@ export default async function Admin({ searchParams }: {
   const tab = query.tab && Object.hasOwn(sections, query.tab) ? query.tab as keyof typeof sections : 'users';
   if (tab === 'catalog') return <AdminCatalog locale={locale} headers={headers} result={query.result} />;
   const page = /^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1;
+  if (tab === 'audit-logs') return <AdminAudit locale={locale} headers={headers} page={page} action={query.action} />;
+  if (tab === 'system-settings') return <AdminSystemSettings locale={locale} headers={headers} result={query.result} />;
   const states = reportStates(t);
   const types = reportTypes(t);
   const filters = new URLSearchParams();

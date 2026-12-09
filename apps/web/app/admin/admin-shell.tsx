@@ -10,6 +10,8 @@ export function adminSections(locale: string) {
     templates: t('قالب‌ها', 'Templates'), celebrations: t('جشن‌ها', 'Celebrations'),
     transactions: t('تراکنش‌ها', 'Transactions'), plans: t('تعرفه‌ها', 'Pricing'),
     catalog: t('دارایی‌ها و مناسبت‌ها', 'Assets and occasions'),
+    'audit-logs': t('سوابق مدیریت', 'Audit logs'),
+    'system-settings': t('تنظیمات سیستم', 'System settings'),
   };
 }
 

@@ -109,6 +109,13 @@ export async function deliverCode(email: string, code: string, purpose: 'login' 
   return 'email' as const;
 }
 
+export const registrationSettingKey = 'publicRegistration';
+
+export async function publicRegistrationEnabled() {
+  const setting = await prisma.systemSetting.findUnique({ where: { key: registrationSettingKey } });
+  return setting?.enabled ?? true;
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
@@ -122,6 +129,9 @@ export class AuthController {
     }
     await throttle('issue-ip', request.ip ?? '', 60);
     await throttle('register', email, 3);
+    if (!await publicRegistrationEnabled()) {
+      throw new ServiceUnavailableException('ثبت‌نام حساب جدید موقتاً متوقف است.');
+    }
     await prisma.emailAuthChallenge.deleteMany({ where: { expiresAt: { lt: new Date() }, purpose: 'REGISTER' } });
     const id = randomUUID();
     const code = randomInt(100000, 1000000).toString();

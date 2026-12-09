@@ -532,6 +532,12 @@ model AdminAuditLog {
 
   @@index([targetType, targetId, createdAt])
   @@index([actorId, createdAt])
+  @@index([createdAt, id])
+}
+
+model SystemSetting {
+  key     String  @id
+  enabled Boolean
 }
 
 model MediaAsset {

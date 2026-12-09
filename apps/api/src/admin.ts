@@ -35,6 +35,19 @@ export function checkWriteHeader(marker: string | undefined) {
 @Controller('admin')
 @RequiresSession()
 export class AdminController {
+  @Get('audit-logs')
+  @Header('Cache-Control', 'private, no-store')
+  async auditLogs(@Req() request: SessionRequest, @Query('page') page?: string, @Query('action') action?: string) {
+    await requireAdmin(request);
+    if (action !== undefined && (typeof action !== 'string' || !/^[A-Z_]{1,80}$/.test(action))) throw new BadRequestException();
+    return pageResult(await prisma.adminAuditLog.findMany({
+      where: action ? { action } : undefined,
+      skip: pageOffset(page), take: pageSize + 1, orderBy: [...recentFirst],
+      select: { id: true, action: true, targetType: true, targetId: true, requestId: true, metadata: true, createdAt: true,
+        actor: { select: { displayName: true } } },
+    }));
+  }
+
   @Get('access')
   @Header('Cache-Control', 'private, no-store')
   async access(@Req() request: SessionRequest) {

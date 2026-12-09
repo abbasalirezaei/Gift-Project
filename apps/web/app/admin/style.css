@@ -40,3 +40,4 @@
   .admin-page form label { inline-size: 100%; }
   .admin-tabs a { font-size: var(--type-label); }
 }
+.admin-audit-data { overflow-wrap: anywhere; }
