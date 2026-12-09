@@ -1,5 +1,5 @@
+import { ManagementNotice, ManagementPagination } from '../management-records';
 import { translator } from '../../../../account/language';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { giftApi } from '../../../../data';
 import { mediaImageUrl } from '../../../../media/urls';
@@ -30,9 +30,9 @@ export default async function ManageMedia({ params, searchParams }: {
   return <ManagementPage current="media" locale={locale} slug={slug} title={t("مدیریت رسانه‌های جشن", "Manage celebration media")}>
     {result === 'saved' && <p role="status"> {t("تصویر از جشن برداشته شد.", "Image detached from the celebration.")} </p>}
     {result === 'error' && <p role="alert"> {t("برداشتن تصویر انجام نشد.", "Could not detach the image.")} </p>}
-    {!page && <p role="alert"> {t("بارگیری رسانه‌ها انجام نشد.", "Could not load media.")} </p>}
-    {page?.items.length === 0 && <p> {t("تصویری به جشن پیوست نشده است.", "There are no images attached to this celebration.")} </p>}
-    <div className="manage-content">{page?.items.map(asset => <article className="manage-section" key={asset.id}>
+    {!page && <ManagementNotice error>{t("بارگیری رسانه‌ها انجام نشد.", "Could not load media.")}</ManagementNotice>}
+    {page?.items.length === 0 && <ManagementNotice> {t("تصویری به جشن پیوست نشده است.", "There are no images attached to this celebration.")} </ManagementNotice>}
+    <div className="manage-media-grid">{page?.items.map(asset => <article className="manage-section" key={asset.id}>
       <img src={mediaImageUrl(asset.id, slug)} alt={t("تصویر پیوست‌شده به جشن", "Image attached to the celebration")} loading="lazy"
         style={{ maxWidth: '100%', maxHeight: '16rem', objectFit: 'contain' }} />
       {page.status !== 'CLOSED' && <details><summary> {t("برداشتن تصویر از جشن", "Detach image from the celebration")} </summary>
@@ -42,7 +42,7 @@ export default async function ManageMedia({ params, searchParams }: {
         </form>
       </details>}
     </article>)}</div>
-    {cursor && <Link href={path}> {t("ابتدای فهرست", "First page")} </Link>}
-    {page?.nextCursor && <Link href={`${path}?cursor=${encodeURIComponent(page.nextCursor)}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
+    <ManagementPagination locale={locale} first={cursor ? path : undefined}
+        next={page?.nextCursor ? `${path}?cursor=${encodeURIComponent(page.nextCursor)}` : undefined} />
   </ManagementPage>;
 }

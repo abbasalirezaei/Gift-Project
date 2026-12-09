@@ -108,6 +108,32 @@
 .manage-subpage-tools { margin-block: var(--space-3); }
 .manage-subpage-tools .manage-tools { background: var(--surface-panel); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }
 .manage-subpage-content { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.manage-record-list { display: grid; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
+.manage-record-list > li, .manage-filter, .manage-settings-form, .manage-record-notice {
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+  overflow-wrap: anywhere;
+}
+.manage-record-notice { margin: 0; }
+.manage-record-notice.form-error { background: var(--error-surface); border-color: var(--error-text); }
+.manage-record-list > li { display: grid; gap: var(--space-2); }
+.manage-filter { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; }
+.manage-filter .button-primary { width: 100%; }
+.manage-record-pagination { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.manage-media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-3); }
+.manage-media-grid > article > img { inline-size: 100%; block-size: 12rem; background: var(--surface-canvas); border-radius: var(--radius-control); }
+.manage-confirm summary { min-block-size: var(--control-size); padding-block: .5rem; cursor: pointer; }
+.manage-confirm form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.manage-confirm label { display: flex; align-items: center; gap: var(--space-2); }
+.manage-workspace .dashboard-form input:is([type="checkbox"], [type="radio"]) { inline-size: 1rem; accent-color: var(--focus-ring); }
+.manage-analytics-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+  .manage-filter { grid-template-columns: minmax(0, 1fr); }
+  .manage-metrics.manage-analytics-metrics > :last-child { grid-column: auto; }
+}
 .manage-workspace #preview .design-viewer { max-inline-size: 48rem; margin-inline: auto; }
 .manage-empty { margin: 0; padding: 1.5rem; border-radius: var(--radius-control); background: var(--surface-canvas); text-align: center; color: var(--text-muted); }
 

@@ -39,7 +39,7 @@ export default async function SettingsPage({ params, searchParams }: {
     {!page ? <p role="alert">بارگیری تنظیمات انجام نشد.</p> : <>
       <p>{page.title}</p>
       {page.status === 'CLOSED' && <p>تنظیمات جشن بسته قابل ویرایش نیست.</p>}
-      <form className="dashboard-form" action={save}>
+      <form className="dashboard-form manage-settings-form" action={save}>
         <fieldset disabled={page.status === 'CLOSED'}>
           <legend>دسترسی و نمایش مشارکت‌ها</legend>
           {(Object.keys(labels) as (keyof Settings)[]).map(key => <label key={key}>

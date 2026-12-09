@@ -13,7 +13,11 @@ export function InvitationControls({ slug, id, disabled }: { slug: string; id?: 
     {!disabled && <form action={submit} className="dashboard-form">
       {id ? <div className="manage-links">
         <button className="button" name="action" value="resend" disabled={pending}>ارسال مجدد</button>
-        <button className="button" name="action" value="revoke" disabled={pending}>لغو دعوت</button>
+        <details className="manage-confirm">
+          <summary>لغو دعوت</summary>
+          <label><input type="checkbox" name="confirmed" /> لغو این دعوت را تأیید می‌کنم</label>
+          <button className="button button-secondary" name="action" value="revoke" disabled={pending}>تأیید لغو دعوت</button>
+        </details>
       </div> : <>
         <input name="requestId" type="hidden" value={requestId} />
         <label>ایمیل هم‌مدیر<input name="email" type="email" dir="ltr" maxLength={254} required /></label>

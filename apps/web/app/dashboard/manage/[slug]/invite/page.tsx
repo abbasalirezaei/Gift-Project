@@ -12,7 +12,7 @@ export default async function HostInvitationsPage({ params }: { params: Promise<
     {open && <InvitationControls slug={slug} />}
     {!page && <p role="alert">بارگیری دعوت‌نامه‌ها ممکن نشد.</p>}
     {page?.invitations.length === 0 && <p>دعوت‌نامه‌ای ثبت نشده است.</p>}
-    <ul className="dashboard-list">{page?.invitations.map(invite => {
+    <ul className="manage-record-list">{page?.invitations.map(invite => {
       const expired = new Date(invite.expiresAt) <= new Date();
       const label = invite.acceptedAt ? 'پذیرفته‌شده' : invite.revokedAt ? 'غیرفعال' : expired ? 'منقضی' : 'در انتظار پاسخ';
       return <li key={invite.id}>

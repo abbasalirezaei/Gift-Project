@@ -22,13 +22,13 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ slug
       <p>{page.title}</p>
       <section className="manage-section">
         <h2> {t("بازدید صفحهٔ عمومی", "Public page views")} </h2>
-        <dl className="manage-stats">
+        <dl className="manage-metrics manage-analytics-metrics">
           <div><dt> {t("کل بازدیدها", "Total views")} </dt><dd>{number.format(BigInt(page.views?.total ?? '0'))}</dd></div>
           <div><dt> {t("مرورگرهای یکتا", "Unique browsers")} </dt><dd>{number.format(BigInt(page.views?.uniqueBrowsers ?? '0'))}</dd></div>
         </dl>
         <p> {t("شمارش از زمان فعال‌شدن این قابلیت آغاز شده است. هر مرورگر با فضای ذخیره‌سازی جداگانه یک بازدیدکننده محسوب می‌شود.", "Counts start from when tracking was enabled. Each browser with separate storage counts as one visitor.")} </p>
       </section>
-      <dl className="manage-stats">
+      <dl className="manage-metrics manage-analytics-metrics">
         <div><dt> {t("اعضای مدیریت", "Management team")} </dt><dd>{number.format(page.participants)}</dd></div>
         <div><dt> {t("مبلغ مشارکت‌های مالی تأییدشده", "Confirmed contribution amount")} </dt><dd>{formatCreationAmount(total, page.currency, locale)}</dd></div>
       </dl>

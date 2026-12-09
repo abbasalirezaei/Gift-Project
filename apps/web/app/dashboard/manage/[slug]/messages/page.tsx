@@ -1,3 +1,4 @@
+import { ManagementNotice, ManagementPagination } from '../management-records';
 import { translator } from '../../../../account/language';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -42,7 +43,7 @@ export default async function ModerationPage({ params, searchParams }: {
     {result === 'error' && <p role="alert"> {t("تغییر پیام انجام نشد.", "Could not update the message.")} </p>}
     {!page ? <p role="alert"> {t("بارگیری پیام‌ها انجام نشد.", "Could not load messages.")} <Link href={path}> {t("ابتدای فهرست", "First page")} </Link></p> : <>
       <p>{page.title}</p>
-      {!page.items.length && <p> {t("پیامی در این صفحه نیست.", "There are no messages on this page.")} </p>}
+      {!page.items.length && <ManagementNotice> {t("پیامی در این صفحه نیست.", "There are no messages on this page.")} </ManagementNotice>}
       <div className="manage-content">{page.items.map(note => {
         const editable = page.status !== 'CLOSED' && note.moderationStatus === 'VISIBLE' && !note.removedByHostAt;
         return <article className="manage-section" key={note.id}>
@@ -68,8 +69,8 @@ export default async function ModerationPage({ params, searchParams }: {
           </div>}
         </article>;
       })}</div>
-      {cursor && <Link href={path}> {t("ابتدای فهرست", "First page")} </Link>}
-      {page.nextCursor && <Link href={`${path}?cursor=${encodeURIComponent(page.nextCursor)}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
+      <ManagementPagination locale={locale} first={cursor ? path : undefined}
+        next={page.nextCursor ? `${path}?cursor=${encodeURIComponent(page.nextCursor)}` : undefined} />
     </>}
   </ManagementPage>;
 }

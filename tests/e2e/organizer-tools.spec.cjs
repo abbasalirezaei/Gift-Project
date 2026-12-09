@@ -15,7 +15,9 @@ test('the owner detaches media, controls a share link and updates participation 
   await share.click();
   await expect(page).toHaveURL(/\/celebrations\/card-fixture$/);
   await page.goto(base + '/share');
-  await page.getByRole('button', { name: 'لغو پیوند' }).click();
+  await page.getByText('لغو پیوند', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'لغو این پیوند را تأیید می‌کنم' }).check();
+  await page.getByRole('button', { name: 'تأیید لغو پیوند' }).click();
   await expect(page.getByText('پیوند لغو شد.')).toBeVisible();
   await page.goto(base + '/activity');
   await expect(page.getByText(/جشن ساخته شد/)).toBeVisible();

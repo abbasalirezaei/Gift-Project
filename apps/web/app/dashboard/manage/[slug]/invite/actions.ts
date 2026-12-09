@@ -11,6 +11,7 @@ export async function changeInvitation(slug: string, id: string | null, _state: 
   if (!headers) return { message: 'دوباره وارد حساب شوید.' };
   const action = form.get('action');
   if (id && action !== 'resend' && action !== 'revoke') return { message: 'درخواست معتبر نیست.' };
+  if (id && action === 'revoke' && !form.has('confirmed')) return { message: 'برای لغو، دعوت‌نامه را تأیید کنید.' };
   const encoded = encodeURIComponent(slug);
   const endpoint = `owner/celebrations/${encoded}/invitations${id ? `/${encodeURIComponent(id)}/${action}` : ''}`;
   const response = await giftApi(endpoint, {

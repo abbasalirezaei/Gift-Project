@@ -17,7 +17,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
   return <ManagementPage current="participants" locale={locale} slug={slug} title={t("اعضای جشن", "Celebration members")}>
     {page ? <>
       <p>{page.title}</p>
-      <ul className="dashboard-list">{page.participants.map(member => <li key={member.id}>
+      <ul className="manage-record-list">{page.participants.map(member => <li key={member.id}>
         <bdi>{member.displayName}</bdi> · {member.role === 'OWNER' ? t("میزبان", "Host") : t("هم‌مدیر", "Co-admin")}
       </li>)}</ul>
       {page.owner && <>
