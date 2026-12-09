@@ -1,9 +1,10 @@
+import { WorkspaceNav } from './workspace-nav';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { Brand, occasionLabels } from '../components';
+import { occasionLabels } from '../components';
 import { giftApi, type Celebration } from '../data';
-import { changeDisplayMode, editDraft, logout } from './actions';
+import { changeDisplayMode, editDraft } from './actions';
 import { CardPicker } from './card-picker';
 import { InviteLink } from './invite-link';
 import { SaveButton } from './save-button';
@@ -53,15 +54,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="dashboard container" lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
-      <header className="dashboard-header">
-        <Link href="/"><Brand /></Link>
-        <Link className="text-link" href="/">{t("صفحهٔ اصلی","Home")}</Link>
-        {adminAccess?.ok && <Link className="text-link" href="/admin">{t("مدیریت سایت","Site administration")}</Link>}
-        <Link className="text-link" href="/settings">{t("تنظیمات حساب","Account settings")}</Link>
-        <Link className="text-link" href="/dashboard/notifications">{t("اعلان‌ها","Notifications")}</Link>
-        <Link className="text-link" href="/dashboard/calendar">{t("تقویم مناسبت‌ها","Occasion calendar")}</Link>
-        <form action={logout}><button className="button button-small" type="submit">{t("خروج","Sign out")}</button></form>
-      </header>
+      <WorkspaceNav locale={locale} current="dashboard" admin={adminAccess?.ok} />
       <main>
         <h1>{t("جشن‌های من","My celebrations")}</h1>
         {result === 'edit' && <p className="form-message" role="status">{t("تغییرات پیش‌نویس ذخیره شد.","Draft changes saved.")}</p>}

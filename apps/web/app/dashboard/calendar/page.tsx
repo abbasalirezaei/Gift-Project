@@ -1,6 +1,7 @@
+import { WorkspaceNav } from '../workspace-nav';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Brand, occasionLabels } from '../../components';
+import { occasionLabels } from '../../components';
 import { giftApi } from '../../data';
 import { sessionHeaders } from '../../session';
 import { interfaceLanguage } from '../../interface-language';
@@ -55,10 +56,7 @@ export default async function CalendarPage({ searchParams }: {
   const scheduledDays = month.days.filter(day => byDay.has(day.key));
 
   return <main className={`dashboard container ${styles.page}`} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
-    <header className="dashboard-header">
-      <Brand />
-      <Link className="text-link" href="/dashboard">{t("بازگشت به داشبورد","Back to dashboard")}</Link>
-    </header>
+    <WorkspaceNav locale={locale} current="calendar" />
     <h1>{t("تقویم مناسبت‌ها","Occasion calendar")}</h1>
     <section className={styles.calendar} aria-labelledby="calendar-month">
       <div className={styles.monthbar}>

@@ -1,6 +1,6 @@
+import { WorkspaceNav } from '../dashboard/workspace-nav';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Brand } from '../components';
 import { translator } from './language';
 import './account.css';
 
@@ -16,8 +16,8 @@ export function AccountShell({ locale, area, title, children }: {
     { key: 'media', href: '/me/media', label: t('رسانه‌های من', 'My media') },
   ];
   return <main className="account" lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
+    <WorkspaceNav locale={locale} current="account" />
     <header className="account-heading">
-      <Link href="/" aria-label={t('صفحهٔ اصلی هم‌هدیه', 'Hamhediyeh home')}><Brand /></Link>
       <Link className="text-link" href="/dashboard">{t('بازگشت به داشبورد', 'Back to dashboard')}</Link>
       <h1>{title}</h1>
     </header>

@@ -1,3 +1,4 @@
+import { WorkspaceNav } from '../../workspace-nav';
 import { translator } from '../../../account/language';
 import { browserLanguage, interfaceLanguage } from '../../../interface-language';
 import Link from 'next/link';
@@ -85,7 +86,8 @@ export default async function ManageCard({ params, searchParams }: {
 
   return (
     <main className="manage-panel manage-workspace" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
-      <header className="manage-header manage-screen">
+      <WorkspaceNav locale={locale} />
+    <header className="manage-header manage-screen">
         <div className="manage-header-identity">
           <Link className="manage-back" href="/dashboard"><span aria-hidden="true">{locale === 'en-US' ? '←' : '→'}</span> {t("همهٔ جشن‌های من", "All my celebrations")}</Link>
           <div className="manage-title-row">

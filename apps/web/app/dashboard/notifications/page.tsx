@@ -1,6 +1,6 @@
+import { WorkspaceNav } from '../workspace-nav';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Brand } from '../../components';
 import { giftApi } from '../../data';
 import { sessionHeaders } from '../../session';
 import { interfaceLanguage } from '../../interface-language';
@@ -45,10 +45,7 @@ export default async function NotificationsPage({ searchParams }: {
   const inbox: Inbox | null = response?.ok ? await response.json().catch(() => null) : null;
 
   return <main className={`dashboard container ${styles.page}`} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
-    <header className="dashboard-header">
-      <Brand />
-      <Link className="text-link" href="/dashboard">{t('بازگشت به داشبورد', 'Back to dashboard')}</Link>
-    </header>
+    <WorkspaceNav locale={locale} current="notifications" unread={inbox?.unread} />
     <div className={styles.title}>
       <h1>{t('اعلان‌ها', 'Notifications')}</h1>
       {inbox && <p role="status">{inbox.unread.toLocaleString(locale)} {t('اعلان خوانده‌نشده', inbox.unread === 1 ? 'unread notification' : 'unread notifications')}</p>}

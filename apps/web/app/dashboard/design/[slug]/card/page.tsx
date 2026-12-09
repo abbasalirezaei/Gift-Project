@@ -1,3 +1,4 @@
+import { WorkspaceNav } from '../../../workspace-nav';
 import { browserLanguage, interfaceLanguage } from '../../../../interface-language';
 import { translator } from '../../../../account/language';
 import Link from 'next/link';
@@ -60,6 +61,7 @@ export default async function CardEditorPage({ params }: { params: Promise<{ slu
   const record = detail?.ok ? await detail.json() as Celebration & { status?: string } : null;
   const initial = card?.ok ? await card.json() as CardRecord : null;
   return <main className="card-studio" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
+    <WorkspaceNav locale={locale} />
     <nav className="card-studio-nav" aria-label={t("ناوبری ویرایشگر کارت", "Card editor navigation")}>
       <Link className="text-link" href={`/dashboard/design/${encoded}`}> {t("بازگشت به ویرایش طرح", "Back to design")} </Link>
       <Link className="text-link" href={`/dashboard/preview/${encoded}`}> {t("پیش‌نمایش و انتشار", "Preview and publish")} </Link>

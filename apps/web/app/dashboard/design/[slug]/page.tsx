@@ -3,6 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import { giftApi, type Celebration } from '../../../data';
 import { sessionHeaders } from '../../../session';
 import { AppearanceEditor } from './appearance-editor';
+import { interfaceLanguage } from '../../../interface-language';
+import { WorkspaceNav } from '../../workspace-nav';
 import './editor.css';
 
 export const metadata = { title: 'ویرایش طرح | هم‌هدیه', robots: { index: false } };
@@ -17,6 +19,7 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
   if (response?.status === 404) notFound();
   if (!response?.ok) return <main><Link href="/dashboard">بازگشت به داشبورد</Link><p role="status">ویرایش طرح موقتاً در دسترس نیست.</p></main>;
   const record: Celebration = await response.json();
+  const locale = await interfaceLanguage(headers);
   const { title, description, cardTheme, beneficiary, displayMode, appearance } = record;
   const result = (await searchParams).templateResult;
   const premiumResponse = await giftApi(`templates?kind=${displayMode ?? 'CARD'}&access=PREMIUM`).catch(() => null);
@@ -66,6 +69,7 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
 
   return (
     <main className="appearance-page" dir="rtl">
+      <div lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}><WorkspaceNav locale={locale} /></div>
       <nav aria-label="ناوبری ویرایش طرح">
         <Link className="text-link" href="/dashboard">داشبورد</Link>
         <Link className="text-link" href={`/dashboard/preview/${encodeURIComponent(slug)}`}>نمای جشن</Link>

@@ -1,3 +1,4 @@
+import { WorkspaceNav } from '../../workspace-nav';
 import { translator } from '../../../account/language';
 import { browserLanguage, interfaceLanguage } from '../../../interface-language';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ export function managementDate(locale: string) {
 export function ManagementPage({ slug, title, children, locale = 'fa-IR' }: { slug: string; title: string; children: ReactNode; locale?: string }) {
   const t = translator(locale);
   return <main className="manage-panel" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
+    <WorkspaceNav locale={locale} />
     <nav className="manage-links" aria-label={t("ناوبری مدیریت", "Management navigation")}>
       <Link href={`/dashboard/manage/${encodeURIComponent(slug)}`}>{t("بازگشت به مدیریت جشن", "Back to celebration management")}</Link>
     </nav>
