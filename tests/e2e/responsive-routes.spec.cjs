@@ -23,6 +23,27 @@ const signedInRoutes = [
   ...['users', 'reports', 'templates', 'celebrations', 'transactions', 'plans'].map(tab => '/admin?tab=' + tab),
 ];
 
+const visualEvidence = new Map([
+  ['/', 'public-home'],
+  ['/login', 'login'],
+  ['/dashboard', 'dashboard'],
+  ['/dashboard/manage/managed-fixture', 'management'],
+  ['/admin', 'admin'],
+]);
+
+async function captureLayout(page, route, testInfo) {
+  const name = visualEvidence.get(route);
+  if (!name) return;
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    const path = testInfo.outputPath(name + '-' + width + '.png');
+    await page.screenshot({
+      path, caret: 'initial', style: 'nextjs-portal { display: none !important; }',
+    });
+    await testInfo.attach(name + ' at ' + width + 'px', { path, contentType: 'image/png' });
+  }
+}
+
 async function checkLayout(page, route) {
   await expect.soft(page.getByRole('main'), route).toHaveCount(1, { timeout: 1500 });
   await expect.soft(page.getByRole('heading', { level: 1 }), route).toHaveCount(1, { timeout: 1500 });
@@ -39,7 +60,7 @@ async function checkLayout(page, route) {
 }
 
 for (const locale of ['fa-IR', 'en-US']) {
-  test('route layouts at desktop, tablet and mobile widths in ' + locale, async ({ page, context, baseURL }) => {
+  test('route layouts at desktop, tablet and mobile widths in ' + locale, async ({ page, context, baseURL }, testInfo) => {
     test.setTimeout(240_000);
     await context.addCookies([{ name: 'gift_locale', value: locale, url: baseURL }]);
 
@@ -53,6 +74,7 @@ for (const locale of ['fa-IR', 'en-US']) {
       }
       expect.soft(new URL(page.url()).pathname, route).toBe(route.split('?')[0]);
       await test.step(route, async () => checkLayout(page, route));
+      await captureLayout(page, route, testInfo);
     }
 
     const english = locale === 'en-US';
@@ -71,6 +93,7 @@ for (const locale of ['fa-IR', 'en-US']) {
       expect.soft(response.status(), route).toBe(200);
       expect.soft(new URL(page.url()).pathname, route).toBe(route.split('?')[0]);
       await test.step(route, async () => checkLayout(page, route));
+      await captureLayout(page, route, testInfo);
     }
   });
 }
