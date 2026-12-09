@@ -593,6 +593,14 @@ createServer(async (request, response) => {
     return JSON.parse(raw).token === inviteToken ? send(200, { ok: true }) : send(404, {});
   }
   if (url.pathname === '/api/auth/me') return send(200, { user });
+  if (request.method === 'GET' && url.pathname === '/api/owner/celebrations') {
+    const item = { slug: 'managed-fixture', title: 'جشن نمونه برای بررسی داشبورد', status: 'DRAFT',
+      occasion: 'BIRTHDAY', visibility: 'PRIVATE', managementRole: 'OWNER', displayMode: 'CARD',
+      cardTheme: 'TAZHIB', contributionCount: 0, collected: null, currency: 'IRR' };
+    const q = url.searchParams.get('q');
+    const status = url.searchParams.get('status');
+    return send(200, { items: (!q || item.title.includes(q)) && (!status || item.status === status) ? [item] : [], hasMore: false });
+  }
   if (url.pathname === '/api/owner/celebrations/finalisation/quote') {
     const code = url.searchParams.get('plan');
     return send(200, { quote: { code, amount: code === 'PREMIUM' ? '10000' : '0', currency: 'IRR' } });

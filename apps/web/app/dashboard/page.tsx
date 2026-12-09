@@ -53,10 +53,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const occasions = locale === 'en-US' ? englishOccasion : occasionLabels;
 
   return (
-    <div className="dashboard container" lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
+    <div className="dashboard dashboard-home container" lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
       <WorkspaceNav locale={locale} current="dashboard" admin={adminAccess?.ok} />
       <main>
-        <h1>{t("جشن‌های من","My celebrations")}</h1>
+        <header className="dashboard-home-heading">
+          <h1>{t("جشن‌های من","My celebrations")}</h1>
+          <Link className="button button-primary" href="/create">{t("ساخت کارت","Create a card")}</Link>
+        </header>
         {result === 'edit' && <p className="form-message" role="status">{t("تغییرات پیش‌نویس ذخیره شد.","Draft changes saved.")}</p>}
         {result === 'display-mode' && <p className="form-message" role="status">{t("حالت نمایش ذخیره شد.","Display mode saved.")}</p>}
         {result === 'publish' && <p className="form-message" role="status">{t("جشن با سطح دسترسی انتخاب‌شده فعال شد.","The celebration is active with the selected visibility.")}</p>}
@@ -77,16 +80,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </form>
             {celebrations === null ? <p role="status">{t("فعلاً فهرست جشن‌ها در دسترس نیست. صفحه را دوباره بارگذاری کنید.","The celebration list is unavailable. Reload the page.")}</p> :
               celebrations.length === 0 ? <p>{search || filter || index > 1 ? t("جشنی با این مشخصات پیدا نشد.","No celebrations match.") : t("هنوز جشنی نساخته‌اید.","You have not created a celebration yet.")}</p> :
-              <ul className="dashboard-list">{celebrations.map((item) => (
+              <><dl className="dashboard-results-summary">
+                <div><dt>{t('جشن‌ها در این صفحه', 'Celebrations on this page')}</dt><dd>{celebrations.length.toLocaleString(locale)}</dd></div>
+                <div><dt>{t('فعال در این صفحه', 'Active on this page')}</dt><dd>{celebrations.filter(item => item.status === 'ACTIVE').length.toLocaleString(locale)}</dd></div>
+                <div><dt>{t('پیش‌نویس در این صفحه', 'Drafts on this page')}</dt><dd>{celebrations.filter(item => item.status === 'DRAFT').length.toLocaleString(locale)}</dd></div>
+              </dl><ul className="dashboard-list dashboard-celebrations">{celebrations.map((item) => (
                 <li key={item.slug}>
-                  <span className="eyebrow">{statuses[item.status]} · {occasions[item.occasion ?? 'OTHER']}{item.managementRole === 'CO_ADMIN' && t(' · هم‌مدیر', ' · Co-organizer')}</span>
-                  <h3>{item.title}</h3>
+                  <div className="dashboard-celebration-heading">
+                    <div>
+                      <h3 dir="auto">{item.title}</h3>
+                      <div className="dashboard-celebration-badges">
+                        <span className="ds-badge" data-tone={item.status === 'ACTIVE' ? 'success' : item.status === 'DRAFT' ? 'warning' : undefined}>{statuses[item.status] ?? item.status}</span>
+                        <span>{occasions[item.occasion ?? 'OTHER']}{item.managementRole === 'CO_ADMIN' && t(' · هم‌مدیر', ' · Co-organizer')}</span>
+                        {item.scheduledDelivery && statuses[item.scheduledDelivery.status] && <span className="ds-badge">{statuses[item.scheduledDelivery.status]}</span>}
+                      </div>
+                    </div>
+                    <Link className="button button-secondary" href={`/dashboard/manage/${encodeURIComponent(item.slug)}`}>{t("مدیریت جشن","Manage celebration")}</Link>
+                  </div>
                   <p>{item.contributionCount.toLocaleString(locale)} {t('مشارکت تأییدشده', 'confirmed contributions')}
-                    {item.collected !== null && <> · <bdi>{formatGiftAmount(item.collected, item.currency)}</bdi></>}
-                    {item.scheduledDelivery && statuses[item.scheduledDelivery.status] && ' · ' + statuses[item.scheduledDelivery.status]}</p>
-                  <Link className="text-link" href={`/dashboard/manage/${encodeURIComponent(item.slug)}`}>{t("مدیریت جشن","Manage celebration")}</Link>
+                    {item.collected !== null && <> · <bdi>{formatGiftAmount(item.collected, item.currency, locale)}</bdi></>}</p>
                   {item.beneficiary && <p>{t("برای ","For ")}{item.beneficiary.displayName}</p>}
-                  {item.description && <p>{item.description}</p>}
+                  {item.description && <p dir="auto">{item.description}</p>}
+                  <details className="dashboard-celebration-actions">
+                    <summary>{t('گزینه‌های جشن', 'Celebration options')}</summary>
                   {(item.status === 'DRAFT' || item.status === 'ACTIVE') && (
                     <form className="dashboard-form" action={changeDisplayMode.bind(null, item.slug)}>
                       <label>{t("حالت نمایش","Display mode")}<select name="displayMode" defaultValue={item.displayMode ?? 'CARD'}>
@@ -126,19 +142,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       <SaveButton />
                     </form>
                   </details>}
+                  </details>
                 </li>
-              ))}</ul>}
+              ))}</ul></>}
             {(index > 1 || (payload?.hasMore && index < 99999)) && <nav aria-label={t("صفحه‌های جشن‌ها","Celebration pages")}>
               {index > 1 && <Link href={'/dashboard?' + query(index - 1)}>{t("صفحهٔ قبل","Previous page")}</Link>}
               <span aria-current="page">{t('صفحهٔ ', 'Page ')}{index.toLocaleString(locale)} </span>
               {payload?.hasMore && index < 99999 && <Link href={'/dashboard?' + query(index + 1)}>{t("صفحهٔ بعد","Next page")}</Link>}
             </nav>}
           </section>
-          <section aria-labelledby="new-celebration">
-            <h2 id="new-celebration">{t("ساخت کارت","Create a card")}</h2>
-            <p>{t("طرح و متن کارت را انتخاب کنید و پیش‌نویس را در حساب ذخیره کنید.","Choose a design and message, then save a draft in your account.")}</p>
-            <Link className="button button-primary" href="/create">{t("ساخت کارت","Create a card")}</Link>
-            <h2>{t("مناسبت‌های پیش رو","Upcoming occasions")}</h2>
+          <section aria-labelledby="upcoming-celebrations">
+            <h2 id="upcoming-celebrations">{t("مناسبت‌های پیش رو","Upcoming occasions")}</h2>
             {upcoming === null ? <p>{t("دریافت یادآورها ممکن نشد.","Could not load reminders.")}</p> : upcoming.length === 0 ? <p>{t("یادآور آینده‌ای ثبت نشده است.","There are no upcoming reminders.")}</p> :
               <ul>{upcoming.map(row => <li key={row.id}>{occasions[row.occasion]} · {row.recipientName} · {t('یادآوری در', 'Reminder on')} {new Date(row.remindAt).toLocaleDateString(locale, { timeZone: 'Asia/Tehran' })}</li>)}</ul>}
           </section>

@@ -58,3 +58,46 @@
 @media (max-width: 720px) {
   .dashboard-grid { grid-template-columns: 1fr; }
 }
+
+.dashboard-home-heading, .dashboard-celebration-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dashboard-home-heading { margin-block: var(--space-5); }
+.dashboard-home-heading h1 { margin: 0; font-size: clamp(1.65rem, 3.75vw, 2.45rem); }
+.dashboard-home .dashboard-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: var(--space-4); }
+.dashboard-home .dashboard-grid section { padding: clamp(1rem, 2vw, 1.5rem); }
+.dashboard-home .dashboard-grid h2 { font-size: 1.15rem; }
+.dashboard-home form[action="/dashboard"] {
+  grid-template-columns: minmax(0, 2fr) minmax(7rem, 1fr) auto;
+  align-items: end;
+}
+.dashboard-home form[action="/dashboard"] button {
+  min-block-size: var(--control-size);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+  color: var(--text-strong);
+  font: inherit;
+}
+.dashboard-results-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.dashboard-results-summary > div { background: var(--surface-canvas); padding: var(--space-2); border-radius: var(--radius-control); }
+.dashboard-results-summary dt, .dashboard-celebration-badges { color: var(--text-muted); font-size: var(--type-label); }
+.dashboard-results-summary dd { margin: 0; font-weight: 700; font-size: 1.2rem; }
+.dashboard-celebration-badges { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-1); }
+.dashboard-celebrations > li { display: grid; gap: var(--space-1); }
+.dashboard-celebration-heading > div { min-inline-size: 0; }
+.dashboard-celebration-actions > summary { min-block-size: var(--control-size); padding-block: .5rem; }
+.dashboard-celebration-actions > .text-link { display: inline-flex; align-items: center; min-block-size: var(--control-size); margin-inline-end: var(--space-3); }
+.dashboard-celebration-actions > .dashboard-form { margin-block-end: var(--space-3); }
+
+@media (max-width: 820px) {
+  .dashboard-home .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .dashboard-home form[action="/dashboard"] { grid-template-columns: minmax(0, 1fr); }
+}

@@ -4,6 +4,7 @@ test('the organizer moderates gift proposals, controls the poll and confirms the
   await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/dashboard/manage/poll-fixture');
+  await page.getByText('ابزارهای مدیریت جشن', { exact: true }).click();
   await page.getByRole('link', { name: 'پیشنهادهای هدیه', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'پیشنهادهای هدیه' })).toBeVisible();
   const screenshot = { fullPage: true, style: 'nextjs-portal { display: none !important; }' };
