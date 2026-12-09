@@ -24,7 +24,7 @@ async function markRead(id: string | null, after: string | undefined) {
   if (response?.status === 401) redirect('/login');
   const query = new URLSearchParams();
   if (after && uuid.test(after)) query.set('after', after);
-  if (!response?.ok) query.set('result', 'error');
+  query.set('result', response?.ok ? (id === null ? 'read-all' : 'read') : 'error');
   redirect(query.size ? `${path}?${query}` : path);
 }
 
@@ -51,6 +51,8 @@ export default async function NotificationsPage({ searchParams }: {
       {inbox && <p role="status">{inbox.unread.toLocaleString(locale)} {t('اعلان خوانده‌نشده', inbox.unread === 1 ? 'unread notification' : 'unread notifications')}</p>}
     </div>
     {query.result === 'error' && <p className="form-error" role="alert">{t('به‌روزرسانی اعلان انجام نشد. دوباره تلاش کنید.', 'Could not update notifications. Try again.')}</p>}
+    {query.result === 'read-all' && <p className="form-message" role="status">{t('همهٔ اعلان‌ها خوانده شدند.', 'All notifications were marked as read.')}</p>}
+    {query.result === 'read' && <p className="form-message" role="status">{t('اعلان خوانده شد.', 'Notification marked as read.')}</p>}
     {!inbox ? <div className={styles.panel}>
       <p role="alert">{t('اعلان‌ها در دسترس نیستند.', 'Notifications are unavailable.')}</p>
       <Link className="text-link" href={path}>{t('بارگیری دوبارهٔ اعلان‌ها', 'Reload notifications')}</Link>
@@ -66,6 +68,9 @@ export default async function NotificationsPage({ searchParams }: {
             <p dir="auto">{item.body}</p>
           </div>
           <div className={styles.detail}>
+            <span className="ds-badge" data-tone={item.readAt === null ? 'warning' : 'success'}>
+              {item.readAt === null ? t('جدید', 'Unread') : t('خوانده‌شده', 'Read')}
+            </span>
             <time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time>
             {item.readAt === null && <form action={markRead.bind(null, item.id, after)}>
               <button type="submit" className="button button-small button-secondary">{t('خواندن اعلان', 'Mark as read')}</button>

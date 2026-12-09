@@ -11,6 +11,8 @@ test('a calendar shows the Persian month and lets the user navigate to an empty 
   await expect(page.getByText(/آذر/).first()).toBeVisible();
   const options = { fullPage: true, style: 'nextjs-portal { display: none !important; }' };
   await page.screenshot({ ...options, path: testInfo.outputPath('calendar-desktop.png') });
+  await page.setViewportSize({ width: 768, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ ...options, path: testInfo.outputPath('calendar-mobile.png') });

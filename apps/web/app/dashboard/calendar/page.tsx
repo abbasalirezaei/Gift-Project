@@ -23,7 +23,13 @@ const path = '/dashboard/calendar';
 const weekdays = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
 const shortWeekdays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 const kindLabels = { REMINDER: 'یادآوری', DELIVERY: 'تحویل جشن' };
-const statusLabels: Record<string, string> = { SCHEDULED: 'زمان‌بندی‌شده', SENT: 'انجام‌شده', PROCESSING: 'در حال انجام' };
+const statusLabels: Record<string, [string, string, string]> = {
+  SCHEDULED: ['زمان‌بندی‌شده', 'Scheduled', 'warning'],
+  SENT: ['انجام‌شده', 'Sent', 'success'],
+  PROCESSING: ['در حال انجام', 'In progress', 'warning'],
+  FAILED: ['ناموفق', 'Failed', 'error'],
+  CANCELLED: ['لغوشده', 'Cancelled', ''],
+};
 
 export const metadata = { title: 'تقویم مناسبت‌ها | هم‌هدیه', robots: { index: false, follow: false } };
 
@@ -58,6 +64,7 @@ export default async function CalendarPage({ searchParams }: {
   return <main className={`dashboard container ${styles.page}`} lang={locale} dir={locale === 'en-US' ? 'ltr' : 'rtl'}>
     <WorkspaceNav locale={locale} current="calendar" />
     <h1>{t("تقویم مناسبت‌ها","Occasion calendar")}</h1>
+    <div className={styles.calendarLayout}>
     <section className={styles.calendar} aria-labelledby="calendar-month">
       <div className={styles.monthbar}>
         <h2 id="calendar-month">{month.title}</h2>
@@ -75,13 +82,13 @@ export default async function CalendarPage({ searchParams }: {
       <ol className={styles.days} aria-label={t("روزهای ماه","Days of the month")}>
         {month.days.map((day, index) => {
           const count = byDay.get(day.key)?.length ?? 0;
-          const label = count ? `${day.label}، ${number.format(count)} برنامه` : day.label;
+          const label = count ? `${day.label}${t('، ', ', ')}${number.format(count)} ${t('برنامه', count === 1 ? 'event' : 'events')}` : day.label;
           const dayNumber = <time dateTime={day.key} aria-current={day.key === month.today ? 'date' : undefined}>
             {number.format(day.number)}
           </time>;
           return <li key={day.key} className={styles.day} data-today={day.key === month.today}
             style={index === 0 ? { gridColumnStart: month.leading + 1 } : undefined}>
-            {count ? <a href={`#agenda-${day.key}`} aria-label={label}>{dayNumber}<span className={styles.mark} aria-hidden="true" /></a>
+            {count ? <a href={`#agenda-${day.key}`} aria-label={label}>{dayNumber}<span className={styles.mark} aria-hidden="true">{number.format(count)}</span></a>
               : <span aria-label={label}>{dayNumber}</span>}
           </li>;
         })}
@@ -92,7 +99,7 @@ export default async function CalendarPage({ searchParams }: {
       {!calendar ? <p role="alert">{t("بارگیری برنامه‌ها ممکن نشد.","Could not load events.")}<Link className="text-link" href={`${path}?date=${month.start}`}>{t("تلاش دوباره","Try again")}</Link></p>
         : !scheduledDays.length ? <p>{t("در این ماه برنامه‌ای ثبت نشده است.","There are no events this month.")}</p> : null}
       {calendar?.truncated && <p role="status">{t("فقط بخشی از برنامه‌های این ماه نمایش داده می‌شود.","Only some events are shown for this month.")}</p>}
-      {scheduledDays.map(day => <section key={day.key} id={`agenda-${day.key}`} className={styles.agendaDay}>
+      {scheduledDays.map(day => <section key={day.key} id={`agenda-${day.key}`} tabIndex={-1} className={styles.agendaDay}>
         <h3>{day.label}</h3>
         <ul className={styles.events}>
           {byDay.get(day.key)?.map(event => <li key={`${event.kind}-${event.id}`} className={styles.event} data-kind={event.kind}>
@@ -101,10 +108,13 @@ export default async function CalendarPage({ searchParams }: {
               <strong dir="auto">{event.title}</strong>
               <span>{t(kindLabels[event.kind], event.kind === 'REMINDER' ? 'Reminder' : 'Celebration delivery')} · {t(occasionLabels[event.occasion] ?? occasionLabels.OTHER, event.occasion.toLowerCase())}</span>
             </div>
-            {statusLabels[event.status] && <span className={styles.status}>{t(statusLabels[event.status], event.status.toLowerCase())}</span>}
+            {statusLabels[event.status] && <span className={`ds-badge ${styles.status}`} data-tone={statusLabels[event.status][2]}>
+              {t(statusLabels[event.status][0], statusLabels[event.status][1])}
+            </span>}
           </li>)}
         </ul>
       </section>)}
     </section>
+    </div>
   </main>;
 }

@@ -1,9 +1,16 @@
 .page {
   display: grid;
   gap: clamp(1rem, 3vw, 2rem);
-  max-inline-size: 58rem;
+  max-inline-size: 68rem;
   padding-block-end: 3rem;
 }
+.calendarLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.page h1 { font-size: clamp(1.65rem, 3.75vw, 2.45rem); }
 
 .page h1, .calendar h2, .agenda h2 {
   margin: 0;
@@ -12,9 +19,9 @@
 .calendar, .agenda {
   min-inline-size: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--light);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-panel);
 }
 
 .monthbar {
@@ -24,8 +31,9 @@
   justify-content: space-between;
   gap: .75rem 1rem;
   padding: clamp(.85rem, 3vw, 1.35rem);
-  color: var(--light);
-  background: var(--ink);
+  color: var(--text-strong);
+  background: var(--surface-panel);
+  border-block-end: 1px solid var(--border-subtle);
 }
 
 .monthbar h2 {
@@ -40,9 +48,8 @@
 }
 
 .monthbar .navigation a {
-  color: var(--light);
-  border-color: var(--light);
-  background: transparent;
+  color: var(--text-strong);
+  border-color: var(--border-control);
 }
 
 .monthbar .navigation a:hover {
@@ -109,10 +116,13 @@
 }
 
 .mark {
-  inline-size: .34rem;
-  block-size: .34rem;
-  border-radius: 50%;
-  background: var(--coral);
+  min-inline-size: 1rem;
+  padding-inline: .2rem;
+  border-radius: 1rem;
+  background: var(--success-surface);
+  color: var(--success-text);
+  font-size: .68rem;
+  line-height: 1.3;
 }
 
 .agenda {
@@ -124,6 +134,7 @@
   color: var(--soft);
   font-size: .9rem;
 }
+.agendaDay { scroll-margin-block-start: var(--space-4); }
 
 .events {
   margin: 0;
@@ -150,9 +161,13 @@
   overflow-wrap: anywhere;
 }
 
-.eventCopy span, .status {
+.eventCopy span {
   color: var(--soft);
   font-size: .83rem;
+}
+
+@media (max-width: 860px) {
+  .calendarLayout { grid-template-columns: minmax(0, 1fr); }
 }
 
 .event time {
