@@ -1,9 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable, UseGuards } from '@nestjs/common';
+import { Inject, CanActivate, ExecutionContext, Injectable, UseGuards } from '@nestjs/common';
 import { AuthService, type SessionRequest } from './auth.service';
 
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(private readonly auth: AuthService) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
   async canActivate(context: ExecutionContext) {
     const http = context.switchToHttp();

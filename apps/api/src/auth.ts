@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpException, HttpStatus, Post, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { Inject, BadRequestException, Body, Controller, Get, HttpException, HttpStatus, Post, Req, Res, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { createHash, createHmac, randomInt, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { prisma } from './db';
@@ -111,7 +111,7 @@ export async function deliverCode(email: string, code: string, purpose: 'login' 
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(@Inject(AuthService) private readonly authService: AuthService) {}
   @Post('register/request')
   async register(@Body() body: RegistrationRequestDto, @Req() request: RequestLike) {
     const email = normalizeEmail(body?.email);

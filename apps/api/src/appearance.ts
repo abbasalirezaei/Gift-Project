@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { cardFonts } from '@gift/shared';
 
 const themes = ['TAZHIB', 'HAFT_RANG', 'GOL_MORGH', 'HELLO_BABY'];
 const icons = ['', '✦', '♥', '❀', '☀', '★'];
@@ -90,7 +91,7 @@ export function readAppearance(value: unknown) {
     recipient: readString(input.recipient, 100),
     sender: readString(input.sender, 100),
     ...(input.dedication === undefined ? {} : { dedication: readString(input.dedication, 240) }),
-    font: choice(input.font, ['sans', 'serif'] as const),
+    font: choice(input.font, Object.keys(cardFonts) as (keyof typeof cardFonts)[]),
     color,
     size,
     position: choice(input.position, ['top', 'center', 'bottom'] as const),

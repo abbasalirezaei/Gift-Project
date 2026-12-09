@@ -1,4 +1,5 @@
 import { templateArtwork } from './template-artwork';
+import type { cardFonts } from '@gift/shared';
 
 export type Appearance = {
   background: string;
@@ -10,7 +11,7 @@ export type Appearance = {
   recipient: string;
   sender: string;
   dedication?: string;
-  font: 'sans' | 'serif';
+  font: keyof typeof cardFonts;
   color: string;
   size: number;
   position: 'top' | 'center' | 'bottom';

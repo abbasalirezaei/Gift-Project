@@ -1,28 +1,49 @@
 import Link from 'next/link';
-import { ArrowIcon, Brand } from './components';
+import { translator } from './account/language';
+import { Brand } from './components';
 import { HomeMenu } from './home-menu';
 import './homepage.css';
 
-const links = [
-  ['#occasions', 'مناسبت‌ها'],
-  ['#how', 'روند ساخت'],
-  ['#cards', 'طرح‌ها'],
-  ['#faq', 'پرسش‌ها'],
-] as const;
-
-export function HomeHeader({ accountHref, accountLabel }: { accountHref: string; accountLabel: string }) {
-  return <header className="site-header home-header">
-    <nav className="home-nav container" aria-label="ناوبری اصلی">
-      <Link href="/" className="brand-link" aria-label="هم‌هدیه، صفحهٔ اصلی"><Brand /></Link>
-      <ul className="home-desktop-links">
-        {links.map(([href, label]) => <li key={label}><Link href={href}>{label}</Link></li>)}
-      </ul>
-      <HomeMenu>
-        <div className="home-menu-panel"><ul className="home-menu-links">
-          {links.map(([href, label]) => <li key={label}><Link href={href}>{label}</Link></li>)}
-        </ul></div>
-      </HomeMenu>
-      <Link className="home-account" href={accountHref}>{accountLabel}<ArrowIcon /></Link>
+export function PublicHeader({ locale = 'fa-IR', pathname, accountHref = '/login', accountLabel }: {
+  locale?: string;
+  pathname: string;
+  accountHref?: string;
+  accountLabel?: string;
+}) {
+  const t = translator(locale);
+  const links = [
+    ['/cards', t('طرح‌های کارت', 'Card designs')],
+    ['/how-it-works', t('روند ساخت', 'How it works')],
+    ['/help', t('راهنما', 'Help')],
+  ] as const;
+  const items = links.map(([href, label]) => (
+    <li key={href}>
+      <Link href={href} aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}>{label}</Link>
+    </li>
+  ));
+  return <header className="public-shell-header">
+    <nav className="public-shell-width public-shell-nav" aria-label={t('ناوبری اصلی', 'Main navigation')}>
+      <Link href="/" className="brand-link" aria-label={t('هم‌هدیه، صفحهٔ اصلی', 'Hamhediyeh home')}><Brand /></Link>
+      <ul className="home-desktop-links">{items}</ul>
+      <HomeMenu label={t('منو', 'Menu')}><ul className="home-menu-links">{items}</ul></HomeMenu>
+      <Link className="public-shell-account button button-secondary" href={accountHref}>{accountLabel ?? t('ورود', 'Sign in')}</Link>
     </nav>
   </header>;
+}
+
+export function PublicFooter({ locale = 'fa-IR' }: { locale?: string }) {
+  const t = translator(locale);
+  const links = [
+    ['/help', t('راهنما', 'Help')], ['/about', t('دربارهٔ ما', 'About us')],
+    ['/contact', t('تماس', 'Contact')], ['/privacy', t('حریم خصوصی', 'Privacy')],
+    ['/terms', t('شرایط استفاده', 'Terms of use')],
+  ] as const;
+  return <footer className="public-shell-footer">
+    <div className="public-shell-width public-shell-footer-inner">
+      <Link href="/" className="brand-link" aria-label={t('هم‌هدیه، صفحهٔ اصلی', 'Hamhediyeh home')}><Brand /></Link>
+      <nav aria-label={t('پیوندهای پایین صفحه', 'Footer links')}>
+        {links.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+      </nav>
+    </div>
+  </footer>;
 }

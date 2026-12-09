@@ -1,34 +1,33 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 
-export function HomeMenu({ children }: { children: ReactNode }) {
-  const summary = useRef<HTMLElement>(null);
+export function HomeMenu({ children, label }: { children: ReactNode; label: string }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useId();
 
   return (
-    <details
+    <div
       className="home-menu"
       onClick={(event) => {
-        if (event.target instanceof Element && event.target.closest('a[href^="#"]')) {
-          const destination = event.target.closest('a')?.getAttribute('href')?.slice(1);
-          const section = destination && document.getElementById(destination);
-          event.currentTarget.open = false;
-          if (section) {
-            section.setAttribute('tabindex', '-1');
-            section.focus({ preventScroll: true });
-          }
+        const href = event.target instanceof Element ? event.target.closest('a')?.getAttribute('href') : null;
+        if (href) {
+          setOpen(false);
+          trigger.current?.focus();
         }
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && event.currentTarget.open) {
-          event.currentTarget.open = false;
-          summary.current?.focus();
+        if (event.key === 'Escape' && open) {
+          setOpen(false);
+          trigger.current?.focus();
         }
       }}
     >
-      <summary ref={summary}>منو</summary>
-      {children}
-    </details>
+      <button ref={trigger} type="button" className="home-menu-trigger" aria-expanded={open} aria-controls={panel}
+        onClick={() => setOpen(current => !current)}>{label}</button>
+      <div id={panel} className="home-menu-panel" hidden={!open}>{children}</div>
+    </div>
   );
 }

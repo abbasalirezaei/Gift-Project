@@ -1,7 +1,7 @@
 import { translator } from '../account/language';
 import { occasionLabels } from '../components';
 import { selectedCardTheme } from '../template-selection';
-import { creationOptionsSchema, defaultOptions, type CreationOptions } from '@gift/shared';
+import { cardFonts, creationOptionsSchema, defaultOptions, type CreationOptions } from '@gift/shared';
 
 const validOptions = creationOptionsSchema.is;
 
@@ -18,6 +18,7 @@ export type WizardDraft = {
   beneficiaryName: string;
   occasion: string;
   cardTheme: string;
+  coverFont?: keyof typeof cardFonts;
   displayMode?: 'CARD' | 'BOARD';
   visibility: keyof typeof wizardVisibilityLabels;
   step: 0 | 1 | 2;
@@ -41,6 +42,7 @@ export function isWizardDraft(value: unknown): value is WizardDraft {
     typeof draft.beneficiaryName === 'string' && draft.beneficiaryName.length <= 100 &&
     typeof draft.occasion === 'string' && (draft.occasion === '' || Object.hasOwn(occasionLabels, draft.occasion)) &&
     !!selectedCardTheme(draft.cardTheme) &&
+    (draft.coverFont === undefined || (typeof draft.coverFont === 'string' && Object.hasOwn(cardFonts, draft.coverFont))) &&
     validOptions(draft.options) &&
     (draft.displayMode === undefined || draft.displayMode === 'CARD' || draft.displayMode === 'BOARD') &&
     typeof draft.visibility === 'string' && Object.hasOwn(wizardVisibilityLabels, draft.visibility) &&

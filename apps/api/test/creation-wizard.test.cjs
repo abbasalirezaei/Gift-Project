@@ -43,29 +43,32 @@ test('wizard refuses to save under a different account or with invalid options',
   assert.equal(create.mock.callCount(), 0);
 });
 
-test('wizard persists a board choice and verifies it on retry', async (t) => {
+test('wizard persists the board and cover font choices and verifies them on retry', async (t) => {
   t.mock.method(auth, 'requireUser', async () => ({ id: accountId }));
   const saved = {
     slug: input.requestId, title: input.title, description: null, beneficiary: null, status: 'DRAFT',
     occasion: input.occasion, cardTheme: input.cardTheme, visibility: input.visibility,
   };
-  let created = false;
+  let design;
   stubCelebration(t, {
     create: async ({ data }) => {
-      if (created) throw new Prisma.PrismaClientKnownRequestError('Duplicate', { code: 'P2002', clientVersion: Prisma.prismaVersion.client });
-      assert.deepEqual(data.design.create, { displayMode: 'BOARD', design: {} });
-      created = true;
+      if (design) throw new Prisma.PrismaClientKnownRequestError('Duplicate', { code: 'P2002', clientVersion: Prisma.prismaVersion.client });
+      design = data.design.create;
+      assert.equal(design.displayMode, 'BOARD');
+      assert.equal(design.design.appearance.font, 'nazanin');
       return saved;
     },
     findFirst: async ({ select }) => {
-      assert.deepEqual(select.design, { select: { displayMode: true } });
-      return { ...saved, design: { displayMode: 'BOARD' } };
+      assert.deepEqual(select.design, { select: { displayMode: true, design: true } });
+      return { ...saved, design };
     },
   });
-  const board = { ...input, displayMode: 'BOARD' };
+  const board = { ...input, displayMode: 'BOARD', coverFont: 'nazanin' };
   assert.deepEqual(await controller.create(request, board), saved);
   assert.deepEqual(await controller.create(request, board), saved);
   await assert.rejects(controller.create(request, input), { status: 409 });
+  await assert.rejects(controller.create(request, { ...board, coverFont: 'mitra' }), { status: 409 });
+  await assert.rejects(controller.create(request, { ...board, coverFont: '__proto__' }), { status: 400 });
 });
 
 test('wizard retries return the same draft and detect conflicting content', async (t) => {

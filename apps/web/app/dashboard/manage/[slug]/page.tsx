@@ -84,41 +84,51 @@ export default async function ManageCard({ params, searchParams }: {
   const query = await searchParams;
 
   return (
-    <main className="manage-panel" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
+    <main className="manage-panel manage-workspace" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
       <header className="manage-header manage-screen">
-        <Link className="text-link" href="/dashboard"> {t("همهٔ جشن‌های من", "All my celebrations")} </Link>
-        <div><h1 dir="auto">{host.appearance?.title || host.title}</h1>
-          <p>{statusText[displayStatus] ?? displayStatus} · {visibilityText[visibility]} · {owner ? t("میزبان", "Host") : t("هم‌مدیر", "Co-admin")}</p>
+        <div className="manage-header-identity">
+          <Link className="manage-back" href="/dashboard"><span aria-hidden="true">{locale === 'en-US' ? '←' : '→'}</span> {t("همهٔ جشن‌های من", "All my celebrations")}</Link>
+          <div className="manage-title-row">
+            <h1 dir="auto">{host.appearance?.title || host.title}</h1>
+            <p className="manage-status" data-status={displayStatus}>{statusText[displayStatus] ?? displayStatus} · {visibilityText[visibility]} · {owner ? t("میزبان", "Host") : t("هم‌مدیر", "Co-admin")}</p>
+          </div>
         </div>
+        {!closed && <Link className="button button-primary" href={`/dashboard/preview/${encoded}`}>
+          {status === 'DRAFT' ? t('پیش‌نمایش و انتشار', 'Preview and publish') : t('پیش‌نمایش کارت', 'Preview card')}
+        </Link>}
       </header>
+      <nav className="manage-page-nav manage-screen" aria-label={t("بخش‌های مدیریت جشن", "Celebration management sections")}>
+        <a href="#overview">{t("نمای کلی", "Overview")}</a>
+        <a href="#preview">{t("پیش‌نمایش", "Preview")}</a>
+        <a href="#messages">{t("پیام‌ها", "Messages")}</a>
+        <a href="#design">{t("طرح و جلد", "Design and cover")}</a>
+        <a href="#recipient">{t("گیرنده", "Recipient")}</a>
+        {(!closed || (owner && !record.archivedAt)) && <a href="#controls">{t("تنظیمات جشن", "Celebration settings")}</a>}
+        {owner && <a href="#team">{t("تیم مدیریت", "Management team")}</a>}
+        {owner && <a href="#plan">{t("وضعیت پلن", "Plan status")}</a>}
+      </nav>
       <div className="manage-layout">
-        <aside className="manage-sidebar manage-screen">
-          <nav aria-label={t("بخش‌های مدیریت جشن", "Celebration management sections")}>
-            <a href="#overview"> {t("نمای کلی", "Overview")} </a>
-            <a href="#preview"> {t("پیش‌نمایش", "Preview")} </a>
-            <a href="#design"> {t("طرح و جلد", "Design and cover")} </a>
-            <a href="#recipient"> {t("گیرنده", "Recipient")} </a>
-            <a href="#messages"> {t("پیام‌ها و دریافت نسخه", "Messages and downloads")} </a>
-            {(!closed || (owner && !record.archivedAt)) && <a href="#controls"> {t("تنظیمات جشن", "Celebration settings")} </a>}
-            {owner && <a href="#team"> {t("تیم مدیریت", "Management team")} </a>}
-            {owner && <a href="#plan"> {t("وضعیت پلن", "Plan status")} </a>}
-          </nav>
-        </aside>
         <div className="manage-content">
           <section className="manage-section manage-screen" id="overview" aria-labelledby="manage-overview-title">
             <h2 id="manage-overview-title"> {t("نمای کلی", "Overview")} </h2>
-            <dl className="manage-stats">
+            <dl className="manage-metrics">
               <div><dt> {t("پیام قابل مشاهده برای میزبان", "Messages visible to the host")} </dt><dd>{quantity.format(messageCount)}</dd></div>
               <div><dt> {t("مشارکت تأییدشده", "Confirmed contributions")} </dt><dd>{quantity.format(contributionCount)}</dd></div>
+              <div><dt> {t("پایان خودکار", "Automatic close")} </dt><dd>{localDate(record.expiresAt)}</dd></div>
+            </dl>
+            <dl className="manage-overview-dates">
               <div><dt> {t("ایجاد جشن", "Created")} </dt><dd>{localDate(record.createdAt)}</dd></div>
               <div><dt> {t("آخرین تغییر جشن", "Last updated")} </dt><dd>{localDate(record.updatedAt)}</dd></div>
-              <div><dt> {t("پایان خودکار", "Automatic close")} </dt><dd>{localDate(record.expiresAt)}</dd></div>
               {record.archivedAt && <div><dt> {t("زمان بایگانی", "Archived on")} </dt><dd>{localDate(record.archivedAt)}</dd></div>}
             </dl>
             <nav className="manage-links" aria-label={t("دسترسی سریع", "Quick links")}>
               {!closed && <Link href={designHref}> {t("ویرایش طرح", "Edit design")} </Link>}
               {publicHref && <Link href={publicHref}> {t("مشاهدهٔ صفحهٔ عمومی", "View public page")} </Link>}
               <Link href={`/dashboard/manage/${encoded}/messages`}> {t("مدیریت پیام‌ها", "Manage messages")} </Link>
+            </nav>
+            <details className="manage-tools">
+              <summary>{t('ابزارهای مدیریت جشن', 'Celebration tools')}</summary>
+              <nav className="manage-links" aria-label={t('ابزارهای مدیریت جشن', 'Celebration tools')}>
               <Link href={`/dashboard/manage/${encoded}/participants`}> {t("اعضای جشن", "Celebration members")} </Link>
               <Link href={`/dashboard/manage/${encoded}/contributions`}> {t("مشارکت‌ها", "Contributions")} </Link>
               <Link href={`/dashboard/manage/${encoded}/finances`}> {t("خلاصهٔ مالی", "Financial summary")} </Link>
@@ -131,9 +141,10 @@ export default async function ManageCard({ params, searchParams }: {
               <Link href={`/dashboard/manage/${encoded}/activity`}> {t("فعالیت اخیر", "Recent activity")} </Link>
               <Link href={`/dashboard/manage/${encoded}/analytics`}> {t("آمار جشن", "Celebration analytics")} </Link>
               {owner && <Link href={`/dashboard/manage/${encoded}/settings`}> {t("تنظیمات مشارکت", "Participation settings")} </Link>}
-            </nav>
+              </nav>
+            </details>
           </section>
-          <PanelPreview host={host} recipient={recipient} messageCount={messageCount} contributionCount={contributionCount} loadMore={loadMore} />
+          <PanelPreview host={host} recipient={recipient} loadMore={loadMore} />
           <section className="manage-section manage-screen" id="design" aria-labelledby="manage-design-title">
             <h2 id="manage-design-title"> {t("طرح و جلد", "Design and cover")} </h2>
             {!closed && <details><summary> {t("بارگذاری تصویر جلد", "Upload cover image")} </summary><MediaAttachment slug={slug} /></details>}
@@ -155,7 +166,7 @@ export default async function ManageCard({ params, searchParams }: {
             {query.result === 'lifecycle-error' && <p role="alert"> {t("تغییر وضعیت جشن انجام نشد.", "Could not change the celebration status.")} </p>}
             <ManagementControls slug={slug} mode={host.displayMode ?? 'CARD'} status={status} owner={owner} archived={!!record.archivedAt} />
           </div>}
-          {owner && <div className="manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
+          {owner && <div className="manage-team manage-screen" id="team"><TeamControls slug={slug} status={status} /></div>}
           {owner && <section className="manage-section manage-screen" id="plan" aria-labelledby="manage-plan-title">
             <h2 id="manage-plan-title"> {t("وضعیت پلن", "Plan status")} </h2>
             {checkoutData ? <p>{purchase ? `${purchase.plan.name} · ${formatCreationAmount(purchase.amount, purchase.currency, locale)}` : t("کلاسیک · رایگان", "Classic · Free")}</p>

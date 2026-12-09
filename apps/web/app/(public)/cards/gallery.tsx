@@ -3,7 +3,7 @@ import { browserLanguage } from '../../interface-language';
 import Link from 'next/link';
 import { templateArtwork } from '../../celebrations/template-artwork';
 import { localizedOccasion, occasionCatalog } from '../../occasion-catalog';
-import { Brand } from '../../components';
+import { PublicFooter, PublicHeader } from '../../homepage';
 import { cardThemes, CelebrationCard } from '../../celebrations/card';
 import { giftApi } from '../../data';
 import { selectedCardTheme, selectedDisplayMode } from '../../template-selection';
@@ -80,13 +80,12 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
   }
 
   return <div className="public-guide illustrated-gallery" dir={locale === 'en-US' ? 'ltr' : 'rtl'} lang={locale}>
-    <header className="public-guide-header">
-      <nav className="public-guide-width" aria-label={t("ناوبری گالری", "Gallery navigation")}>
-        <Link href="/" aria-label={t("هم‌هدیه، صفحهٔ اصلی", "Hamhediyeh home")}><Brand /></Link>
-        <Link href={categoryLink()}>{t("همهٔ طرح‌ها", "All designs")}</Link>
-      </nav>
-    </header>
+    <PublicHeader pathname={path} locale={locale} />
     <main className="public-guide-width public-guide-main">
+      {occasion && <nav className="gallery-breadcrumb" aria-label={t('مسیر صفحه', 'Breadcrumb')}>
+        <Link href={categoryLink()}>{t('همهٔ طرح‌ها', 'All designs')}</Link>
+        <span aria-current="page">{occasion.title}</span>
+      </nav>}
       <div className="illustrated-gallery-intro">
         <h1>{occasion ? t(`کارت ${occasion.title}`, `${occasion.title} cards`) : t("گالری کارت‌های گروهی", "Group card gallery")}</h1>
         <p className="public-guide-intro">{occasion?.description ?? t("طرحی برای مناسبت خود انتخاب کنید و با متن دلخواه‌تان آن را شخصی کنید.", "Choose a design for your occasion and personalize it with your own text.")}</p>
@@ -113,8 +112,14 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
             </select></label>
             <button type="submit">{t("اعمال فیلتر", "Apply filters")}</button>
           </form>
-          <p>{number.format(results.length)} {t("نتیجه", results.length === 1 ? "result" : "results")}</p>
-          {results.length === 0 && <p>{access === 'premium' ? t("هنوز طرح پریمیومی منتشر نشده است.", "No premium designs have been published yet.") : t("طرحی با این جستجو پیدا نشد.", "No designs match your search.")} <Link className="text-link" href={path}>{t("پاک کردن فیلترها", "Clear filters")}</Link></p>}
+          {published === null && <p role="status" className="gallery-notice">
+            {access === 'premium'
+              ? t('طرح‌های پریمیوم فعلاً در دسترس نیستند.', 'Premium designs could not be loaded.')
+              : t('گالری کامل موقتاً در دسترس نیست. طرح‌های پایه در ادامه آمده‌اند.', 'The full gallery could not be loaded. Basic designs are available below.')}
+            {' '}<a className="text-link" href={pageLink(page).split('#')[0]}>{t('تلاش دوباره', 'Try again')}</a>
+          </p>}
+          {(published !== null || entries.length > 0) && <p className="gallery-results-count">{number.format(results.length)} {t("نتیجه", results.length === 1 ? "result" : "results")}</p>}
+          {results.length === 0 && (published !== null || entries.length > 0) && <p className="gallery-empty">{access === 'premium' && !q ? t("هنوز طرح پریمیومی منتشر نشده است.", "No premium designs have been published yet.") : t("طرحی با این جستجو پیدا نشد.", "No designs match your search.")} <Link className="text-link" href={path}>{t("پاک کردن فیلترها", "Clear filters")}</Link></p>}
           <div className="occasion-gallery-grid">
             {results.slice((page - 1) * pageSize, page * pageSize).map((entry) => <article className="occasion-gallery-card" key={`${entry.occasionSlug}:${entry.slug}`}>
               <div className="gallery-thumbnail" aria-hidden="true" data-mode={mode} data-theme={entry.theme}>
@@ -122,7 +127,8 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
                 <strong dir="auto">{entry.title}</strong>
               </div>
               <div className="occasion-gallery-card-body">
-                <h2><Link href={categoryLink(entry.occasionSlug)}>{entry.title}</Link></h2>
+                <h2 dir="auto"><Link href={categoryLink(entry.occasionSlug)}>{entry.title}</Link></h2>
+                {entry.description && <p className="gallery-design-description" dir="auto">{entry.description}</p>}
                 <p>{themeName(entry)} · {entry.premium ? t("پریمیوم", "Premium") : t("رایگان", "Free")}</p>
                 <details>
                   <summary>{isBoard ? t("پیش‌نمایش جلد کارت", "Preview card cover") : t("پیش‌نمایش پس‌زمینهٔ برد", "Preview board background")}</summary>
@@ -144,12 +150,6 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
         </section>
       </div>
     </main>
-    <footer className="public-guide-footer">
-      <nav className="public-guide-width public-guide-links" aria-label={t("پیوندهای پایین صفحه", "Footer links")}>
-        <Link href="/help">{t("راهنما", "Help")}</Link>
-        <Link href="/privacy">{t("حریم خصوصی", "Privacy")}</Link>
-        <Link href="/terms">{t("شرایط استفاده", "Terms of use")}</Link>
-      </nav>
-    </footer>
+    <PublicFooter locale={locale} />
   </div>;
 }

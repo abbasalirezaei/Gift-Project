@@ -1,5 +1,6 @@
 import './card.css';
 import type { CSSProperties } from 'react';
+import { cardFonts } from '@gift/shared';
 import { appearanceBackground, type Appearance } from './appearance';
 
 export const cardThemes = [
@@ -27,7 +28,7 @@ export function CelebrationCard({ theme, title, description, beneficiary, appear
     '--card-ink': appearance.color,
     '--card-title-size': `${appearance.size}px`,
     '--card-size-ratio': appearance.size / 30,
-    fontFamily: appearance.font === 'serif' ? 'Georgia, "Times New Roman", serif' : undefined,
+    fontFamily: appearance.font !== 'sans' && Object.hasOwn(cardFonts, appearance.font) ? cardFonts[appearance.font] : undefined,
     alignItems: printedGreeting && mode === 'cover' ? 'end' : { top: 'start', center: 'center', bottom: 'end' }[appearance.position],
   } : {};
   return (

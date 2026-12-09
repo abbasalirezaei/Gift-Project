@@ -1,6 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
 import { Occasion, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { cardFonts } from '@gift/shared';
 import { readAppearance } from './appearance';
 import { requireUser } from './auth';
 import { prisma } from './db';
@@ -327,7 +328,7 @@ export class OwnerCelebrationsController {
     @Req() request: Parameters<typeof requireUser>[0],
     @Body() body: {
       title?: unknown; description?: unknown; beneficiaryName?: unknown; occasion?: unknown;
-      cardTheme?: unknown; visibility?: unknown; requestId?: unknown; accountId?: unknown; displayMode?: unknown;
+      cardTheme?: unknown; visibility?: unknown; requestId?: unknown; accountId?: unknown; displayMode?: unknown; coverFont?: unknown;
       options?: unknown; checkout?: unknown; quotedAmount?: unknown; quotedCurrency?: unknown;
     },
   ) {
@@ -339,6 +340,12 @@ export class OwnerCelebrationsController {
     const occasion = Object.values(Occasion).find((value) => value === body?.occasion);
     if (!title || !occasion) throw new BadRequestException('عنوان و مناسبت جشن را وارد کنید.');
     const cardTheme = readCardTheme(body.cardTheme);
+    const coverFont = body.coverFont ?? 'sans';
+    if (typeof coverFont !== 'string' || !Object.hasOwn(cardFonts, coverFont)) throw new BadRequestException();
+    const design = coverFont === 'sans' ? {} : { appearance: readAppearance({
+      background: '', fit: 'cover', upload: null, icon: '', title: '', recipient: '', sender: '',
+      font: coverFont, color: '#173c32', size: 30, position: 'center',
+    }) };
     const options = body.options === undefined ? defaultOptions : body.options;
     if (!validOptions(options)) throw new BadRequestException('تنظیمات ساخت جشن معتبر نیست.');
     const checkout = body.checkout;
@@ -373,17 +380,18 @@ export class OwnerCelebrationsController {
           members: { create: { userId: user.id, role: 'OWNER' } },
           beneficiary: beneficiaryName ? { create: { displayName: beneficiaryName } } : undefined,
           settings: { create: optionSettings(options) },
-      ...(displayMode === 'BOARD' ? { design: { create: { displayMode, design: {} } } } : {}),
+      ...(displayMode === 'BOARD' || coverFont !== 'sans' ? { design: { create: { displayMode, design } } } : {}),
     };
     try {
       if (!finalisation) return await prisma.celebration.create({ data, select: fields });
       return await prisma.$transaction(async (tx) => {
         const draft = await tx.celebration.create({
-          data: { ...data, design: { create: { displayMode, design: {} } } },
+          data: { ...data, design: { create: { displayMode, design } } },
           select: fields,
         });
         const quote = await verifyCreationCheckout(tx, options.plan, finalisation);
         await tx.celebrationDesign.updateMany({ where: { celebration: { slug } }, data: { design: {
+          ...design,
           finalisation: { plan: options.plan, checkout: finalisation.checkout, amount: quote.amount, currency: quote.currency },
         } } });
         if (quote.id) {
@@ -401,18 +409,20 @@ export class OwnerCelebrationsController {
       const saved = await prisma.celebration.findFirst({
         where: { slug, members: { some: { userId: user.id, role: 'OWNER' } } },
         select: { ...fields, currency: true, goalAmount: true, settings: true,
-          design: { select: { displayMode: true, ...(finalisation ? { design: true } : {}) } } },
+          design: { select: { displayMode: true, design: true } } },
       });
       if (!saved) throw new BadRequestException('شناسهٔ درخواست معتبر نیست.');
       const document = saved.design?.design;
       const snapshot = document && typeof document === 'object' && !Array.isArray(document) ? document.finalisation : null;
+      const savedAppearance = document && typeof document === 'object' && !Array.isArray(document) ? document.appearance : null;
+      const savedFont = savedAppearance && typeof savedAppearance === 'object' && !Array.isArray(savedAppearance) ? savedAppearance.font : null;
       const matchesCheckout = !finalisation || (!!snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) &&
         snapshot.plan === finalisation.plan && snapshot.checkout === finalisation.checkout &&
         snapshot.amount === finalisation.amount && snapshot.currency === finalisation.currency);
       if (saved.status !== 'DRAFT' || saved.title !== title || saved.description !== (description || null) ||
         saved.occasion !== occasion || saved.cardTheme !== (cardTheme ?? 'TAZHIB') ||
         (saved.currency ?? 'IRR') !== options.currency || (saved.goalAmount?.toString() ?? '') !== options.goalAmount ||
-        !matchesCheckout || optionFlags.some(key => (saved.settings?.[key] ?? defaultOptions[key]) !== options[key]) ||
+        !matchesCheckout || (savedFont ?? 'sans') !== coverFont || optionFlags.some(key => (saved.settings?.[key] ?? defaultOptions[key]) !== options[key]) ||
         (saved.design?.displayMode ?? 'CARD') !== displayMode ||
         saved.visibility !== visibility || (saved.beneficiary?.displayName ?? '') !== beneficiaryName) {
         throw new ConflictException('نسخهٔ دیگری از این کارت قبلاً ذخیره شده است.');

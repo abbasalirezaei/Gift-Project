@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { designAssets } from '@gift/shared';
 import type { Celebration } from '../../../data';
 import { defaultAppearance, type Appearance } from '../../../celebrations/appearance';
 import { CelebrationCard } from '../../../celebrations/card';
@@ -164,7 +165,7 @@ export function AppearanceEditor({ celebration, save, templates, storeTemplate, 
               {icons.map(([symbol, label]) => <option key={symbol} value={symbol}>{symbol && `${symbol} `}{label}</option>)}
             </select></label>
             <label>قلم<select value={draft.font} onChange={(event) => update('font', event.target.value as Appearance['font'])}>
-              <option value="sans">ساده</option><option value="serif">کلاسیک</option>
+              {designAssets.font.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
             </select></label>
             <label>رنگ متن<input type="color" value={draft.color} onChange={(event) => update('color', event.target.value)} /></label>
             <label>اندازهٔ متن<input type="range" min={16} max={48} value={draft.size} onChange={(event) => update('size', event.target.valueAsNumber)} /></label>

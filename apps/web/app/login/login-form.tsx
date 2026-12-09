@@ -42,6 +42,7 @@ export function LoginForm({ destination = '/dashboard', locale = 'fa-IR' }: { de
   }
 
   async function requestCode(event: FormEvent) {
+    if (busy) { event.preventDefault(); return; }
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       const response = await fetch(`${apiOrigin}/api/auth/email/request`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
@@ -55,6 +56,7 @@ export function LoginForm({ destination = '/dashboard', locale = 'fa-IR' }: { de
   }
 
   async function verifyCode(event: FormEvent) {
+    if (busy) { event.preventDefault(); return; }
     event.preventDefault(); setBusy(true); setError('');
     try {
       const response = await fetch(`${apiOrigin}/api/auth/email/verify`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, code }) });
@@ -65,7 +67,7 @@ export function LoginForm({ destination = '/dashboard', locale = 'fa-IR' }: { de
     finally { setBusy(false); }
   }
 
-  return <form className="auth-form" onSubmit={step === 'email' ? requestCode : verifyCode}>
+  return <form className="auth-form" onSubmit={step === 'email' ? requestCode : verifyCode} aria-busy={busy}>
     <TextInput ref={emailInput} label={english ? 'Email' : 'ایمیل'} id="email" type="email" dir="ltr" autoComplete="email" required disabled={step === 'code' || busy} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
     {step === 'code' && <><div className="code-label"><label htmlFor="code">{english ? "Sign-in code" : "کد ورود"}</label><button type="button" disabled={busy} onClick={editEmail}>{english ? "Change email" : "تغییر ایمیل"}</button></div><input id="code" className="code-input" dir="ltr" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9۰-۹]{6}" maxLength={6} required autoFocus disabled={busy} value={code} onChange={(event) => setCode(event.target.value.replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g, ''))} placeholder="••••••" /></>}
     {message && <p className="form-message" role="status">{message}</p>}

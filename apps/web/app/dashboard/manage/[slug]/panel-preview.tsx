@@ -33,11 +33,9 @@ function Gifts({ item }: { item: Celebration }) {
   );
 }
 
-export function PanelPreview({ host, recipient, messageCount, contributionCount, loadMore }: {
+export function PanelPreview({ host, recipient, loadMore }: {
   host: Celebration;
   recipient: Celebration;
-  messageCount: number;
-  contributionCount: number;
   loadMore: (audience: Audience, cursor: string) => Promise<CelebrationMessagePage | null>;
 }) {
   const [audience, setAudience] = useState<Audience>('host');
@@ -139,10 +137,8 @@ export function PanelPreview({ host, recipient, messageCount, contributionCount,
             <button type="button" aria-pressed={audience === 'recipient'} onClick={() => selectAudience('recipient')}>نمای گیرنده</button>
           </div>
         </div>
-        {audience === 'host' && <dl className="manage-stats">
-          <div><dt>پیام‌ها</dt><dd>{number.format(messageCount)}</dd></div>
-          <div><dt>مشارکت‌های تأییدشده</dt><dd>{number.format(contributionCount)}</dd></div>
-          {record.gifts?.total != null && <div><dt>مجموع هدیه‌ها</dt><dd><bdi>{formatCreationAmount(record.gifts.total, record.gifts.currency)}</bdi></dd></div>}
+        {audience === 'host' && record.gifts?.total != null && <dl className="manage-stats">
+          <div><dt>مجموع هدیه‌ها</dt><dd><bdi>{formatCreationAmount(record.gifts.total, record.gifts.currency)}</bdi></dd></div>
         </dl>}
         <DesignViewer key={audience} compact celebration={{ ...record, messagePage: { items: notes, nextCursor: null } }} />
         <Gifts item={record} />
@@ -154,7 +150,7 @@ export function PanelPreview({ host, recipient, messageCount, contributionCount,
             <button type="button" disabled={exporting || printNotes !== null} onClick={printRecipientView}>{exporting ? 'در حال آماده‌سازی…' : 'چاپ یا ذخیرهٔ PDF نمای گیرنده'}</button>
           </div>
         </div>
-        {notes.length ? <div className="manage-messages">{notes.map(noteCard)}</div> : <p>پیامی برای نمایش وجود ندارد.</p>}
+        {notes.length ? <div className="manage-messages">{notes.map(noteCard)}</div> : <p className="manage-empty">پیامی برای نمایش وجود ندارد.</p>}
         {nextCursor && <button className="manage-more" type="button" disabled={pending} onClick={getMore}>{pending ? 'در حال بارگذاری…' : 'پیام‌های بیشتر'}</button>}
         {error && <p role="alert">{error}</p>}
         {exportError && <p role="alert">{exportError}</p>}

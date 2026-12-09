@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { translator } from '../account/language';
+import { PasswordField } from './password-field';
 
 const apiOrigin = process.env.NEXT_PUBLIC_GIFT_API_ORIGIN ?? 'http://127.0.0.1:4000';
 
@@ -75,8 +76,7 @@ export function AccountForm({ register = false, destination = '/dashboard', loca
         </>}
         <label htmlFor="account-email">{t('ایمیل', 'Email')}</label>
         <input id="account-email" name="email" type="email" dir="ltr" autoComplete="email" required maxLength={254} />
-        <label htmlFor="account-password">{t('رمز عبور', 'Password')}</label>
-        <input id="account-password" name="password" type="password" dir="auto" required
+        <PasswordField id="account-password" label={t('رمز عبور', 'Password')} locale={locale} name="password" dir="ltr" required
           minLength={register ? 12 : undefined} maxLength={128} aria-describedby={register ? 'password-help' : undefined}
           autoComplete={register ? 'new-password' : 'current-password'} />
         {register && <small id="password-help">رمز عبور باید بین ۱۲ تا ۱۲۸ نویسه باشد.</small>}

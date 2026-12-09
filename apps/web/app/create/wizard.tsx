@@ -5,6 +5,9 @@ import { useInterfaceLanguage } from '../interface-language-context';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { cardThemes, CelebrationCard } from '../celebrations/card';
+import { templateArtwork } from '../celebrations/template-artwork';
+import { designAssets } from '@gift/shared';
+import { defaultAppearance } from '../celebrations/appearance';
 import { ArrowIcon, occasionLabels } from '../components';
 import { saveWizardDraft } from './actions';
 import { draftStepError, isWizardDraft, newWizardDraft, type WizardDraft } from './draft';
@@ -43,6 +46,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
   const key = `gift:creation-draft:v1:${accountId}`;
   const [editor, setEditor] = useState<Editor | null>(null);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const [restoredDraft, setRestoredDraft] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [checkout, setCheckout] = useState<'NOW' | 'LATER'>('LATER');
@@ -74,8 +78,9 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
     const url = new URL(window.location.href);
     const galleryTheme = url.searchParams.get('theme') === initialTheme ? initialTheme : undefined;
     const galleryMode = url.searchParams.get('mode') === initialMode ? initialMode : undefined;
-    const base = isWizardDraft(restored)
-      ? { ...restored, cardTheme: galleryTheme ?? restored.cardTheme }
+    const savedDraft = isWizardDraft(restored) ? restored : null;
+    const base = savedDraft
+      ? { ...savedDraft, cardTheme: galleryTheme ?? savedDraft.cardTheme }
       : newWizardDraft(window.crypto.randomUUID(), galleryTheme);
     const ready = galleryMode ? { ...base, displayMode: galleryMode } : base;
     if (galleryTheme || galleryMode) {
@@ -89,6 +94,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
       }
     }
     setEditor({ key, initialTheme, initialMode, draft: ready });
+    setRestoredDraft(savedDraft !== null);
     setError('');
   }, [key, initialTheme, initialMode]);
 
@@ -162,20 +168,31 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
 
   if (!draft) return <p className="wizard-loading" role="status">{t("در حال آماده‌سازی فرم ساخت کارت…", "Preparing the creation form…")}</p>;
   const displayMode = draft.displayMode ?? 'CARD';
+  const coverFont = designAssets.font.find(option => option.id === draft.coverFont) ?? designAssets.font[0];
 
   return (
     <div className="creation-wizard">
       <ol className="wizard-progress" aria-label={t("مراحل ساخت کارت", "Card creation steps")}>
-        {wizardSteps.map((label, index) => (
-          <li key={label} aria-current={index === draft.step ? 'step' : undefined}>
-            <span className="wizard-progress-number" aria-hidden="true">{number.format(index + 1)}</span>
-            {label}
+        {([0, 1, 2] as const).map(index => (
+          <li key={index} aria-current={index === draft.step ? 'step' : undefined} data-completed={index < draft.step}>
+            {index < draft.step ? <button type="button" disabled={busy} onClick={() => moveTo(index)}
+              aria-label={`${wizardSteps[index]} · ${t('تکمیل‌شده', 'Completed')}`}>
+              <span className="wizard-progress-number" aria-hidden="true">✓</span>
+              {wizardSteps[index]}
+            </button> : <>
+              <span className="wizard-progress-number" aria-hidden="true">{number.format(index + 1)}</span>
+              {wizardSteps[index]}
+            </>}
           </li>
         ))}
       </ol>
+      {restoredDraft && <p className="wizard-recovery" role="status">{t('پیش‌نویس این دستگاه بازیابی شد.', 'Your draft was restored from this device.')}</p>}
       <div className="wizard-columns">
-        <form className="wizard-form" onSubmit={continueWizard} noValidate aria-labelledby="wizard-step-title">
-          <h2 id="wizard-step-title" tabIndex={-1} ref={heading}>{wizardSteps[draft.step]}</h2>
+        <form className="wizard-form" onSubmit={continueWizard} noValidate aria-labelledby="wizard-step-title" aria-busy={busy}>
+          <div className="wizard-form-heading">
+            <h2 id="wizard-step-title" tabIndex={-1} ref={heading}>{wizardSteps[draft.step]}</h2>
+            <a className="wizard-preview-link" href="#wizard-preview-title">{t('دیدن پیش‌نمایش', 'View preview')}</a>
+          </div>
           {draft.step === 0 && (
             <div className="wizard-fields">
               <label>
@@ -200,11 +217,26 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
                     <label className="wizard-choice" key={value}>
                       <input type="radio" name="cardTheme" value={value} checked={draft.cardTheme === value}
                         onChange={() => update('cardTheme', value)} />
-                      {themes[value]}
+                      <img src={templateArtwork(value, displayMode === 'BOARD' ? 'board' : 'cover', true)} alt="" />
+                      <span>{themes[value]}</span>
                     </label>
                   ))}
                 </div>
               </fieldset>
+              <label>
+                {t('قلم متن روی کارت', 'Cover font')}
+                <select value={coverFont.id} onChange={(event) => {
+                  const font = designAssets.font.find(option => option.id === event.target.value);
+                  update('coverFont', font?.id === 'sans' ? undefined : font?.id);
+                }}>
+                  {designAssets.font.map(option => <option key={option.id} value={option.id}>
+                    {t(option.label, option.englishLabel)}
+                  </option>)}
+                </select>
+                <span className="wizard-font-sample" style={coverFont.id !== 'sans' ? { fontFamily: coverFont.family } : undefined} dir="auto">
+                  {draft.title.trim() || t('جشنت مبارک!', 'Time to celebrate!')}
+                </span>
+              </label>
               <label>
                 {t("توضیحات کارت", "Card description")} <span>{t("(اختیاری)", "(optional)")}</span>
                 <textarea dir="auto" rows={3} value={draft.description} onChange={(event) => update('description', event.target.value)} maxLength={2000} />
@@ -228,12 +260,17 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
           )}
           {draft.step === 2 && (
             <>
+              <div className="wizard-review-actions" aria-label={t('ویرایش جزئیات کارت', 'Edit card details')} role="group">
+                <button type="button" className="button button-secondary" disabled={busy} onClick={() => moveTo(0)}>{t('ویرایش طرح', 'Edit design')}</button>
+                <button type="button" className="button button-secondary" disabled={busy} onClick={() => moveTo(1)}>{t('ویرایش تنظیمات', 'Edit settings')}</button>
+              </div>
               <dl className="wizard-summary">
                 <div><dt>{t("عنوان", "Title")}</dt><dd>{draft.title.trim()}</dd></div>
                 {draft.description.trim() && <div><dt>{t("توضیحات", "Description")}</dt><dd dir="auto">{draft.description.trim()}</dd></div>}
                 {draft.beneficiaryName.trim() && <div><dt>{t("گیرنده", "Recipient")}</dt><dd>{draft.beneficiaryName.trim()}</dd></div>}
                 <div><dt>{t("مناسبت", "Occasion")}</dt><dd>{occasions[draft.occasion]}</dd></div>
                 <div><dt>{t("طرح", "Design")}</dt><dd>{themes[draft.cardTheme]}</dd></div>
+                <div><dt>{t('قلم متن روی کارت', 'Cover font')}</dt><dd>{t(coverFont.label, coverFont.englishLabel)}</dd></div>
                 <div><dt>{t("حالت نمایش", "Display mode")}</dt><dd>{displayMode === 'BOARD' ? t("برد پیام‌ها", "Message board") : t("کارت", "Card")}</dd></div>
                 <div><dt>{t("دسترسی پس از انتشار", "Visibility after publication")}</dt><dd>{visibilityOptions.find(([value]) => value === draft.visibility)?.[1]}</dd></div>
                 <div><dt>{t("پلن", "Plan")}</dt><dd>{draft.options.plan === 'CLASSIC' ? t("کلاسیک", "Classic") : t("پریمیوم", "Premium")}</dd></div>
@@ -282,12 +319,13 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
           </p>
         </form>
         <aside className="wizard-preview" aria-labelledby="wizard-preview-title">
-          <h2 id="wizard-preview-title">{t("پیش‌نمایش طرح", "Design preview")}</h2>
+          <h2 id="wizard-preview-title" tabIndex={-1}>{t("پیش‌نمایش طرح", "Design preview")}</h2>
           <div className="wizard-preview-formats" role="group" aria-label={t("حالت نمایش طرح", "Preview display mode")}>
             <button type="button" disabled={busy} aria-pressed={displayMode === 'CARD'} onClick={() => update('displayMode', 'CARD')}>{t("کارت", "Card")}</button>
             <button type="button" disabled={busy} aria-pressed={displayMode === 'BOARD'} onClick={() => update('displayMode', 'BOARD')}>{t("برد پیام‌ها", "Message board")}</button>
           </div>
           <CelebrationCard mode={displayMode === 'BOARD' ? 'board' : 'cover'} theme={draft.cardTheme} title={draft.title.trim() || t("عنوان کارت شما", "Your card title")}
+            appearance={draft.coverFont ? { ...defaultAppearance, font: draft.coverFont } : undefined}
             beneficiary={draft.beneficiaryName.trim()} description={draft.description.trim()} />
         </aside>
       </div>

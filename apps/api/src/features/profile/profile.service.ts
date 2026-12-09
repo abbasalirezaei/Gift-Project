@@ -1,11 +1,11 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthService, type SessionRequest } from '../auth/auth.service';
 import { prisma } from '../../db';
 import { invalidDisplayName } from './profile.dto';
 
 @Injectable()
 export class ProfileService {
-  constructor(private readonly auth: AuthService) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
   requireUser(request: SessionRequest) { return this.auth.requireUser(request); }
 
   async updateDisplayName(request: SessionRequest, displayName: unknown) {

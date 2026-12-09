@@ -1,6 +1,6 @@
 .dashboard {
   max-width: 1080px;
-  padding-block: 24px 64px;
+  padding-block: var(--space-5) calc(2 * var(--space-6));
 }
 
 .dashboard-header {
@@ -8,8 +8,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 20px;
 }
 

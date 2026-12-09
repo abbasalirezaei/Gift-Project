@@ -12,10 +12,12 @@ export function OptionsForm({ value = defaultOptions, change, quotes = [] }: {
     change({ ...value, [key]: next, ...(key === 'financialEnabled' && !next ? { goalAmount: '' } : {}) });
   }
   function toggle(key: 'showAmounts' | 'anonymousEnabled' | 'privateMessagesEnabled' | 'guestMessagesEnabled' | 'financialEnabled', label: string) {
-    return <label className="wizard-choice"><input type="checkbox" checked={value[key]}
-      onChange={e => set(key, e.target.checked)} />{label}</label>;
+    return <label className="wizard-choice wizard-toggle">
+      <input type="checkbox" checked={value[key]} onChange={e => set(key, e.target.checked)} />
+      <span>{label}</span>
+    </label>;
   }
-  return <div className="wizard-fields">
+  return <div className="wizard-fields wizard-options">
     <fieldset><legend>{t("هدیهٔ گروهی", "Group gift")}</legend>
       {toggle('financialEnabled', t("جمع‌آوری هدیهٔ نقدی", "Collect cash gifts"))}
       {value.financialEnabled && <>

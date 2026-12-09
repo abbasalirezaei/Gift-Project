@@ -1,7 +1,7 @@
 .public-guide {
-  --guide-page: #fafaf7;
-  --guide-line: #dce5dd;
-  --guide-ink: #223c34;
+  --guide-page: var(--surface-panel);
+  --guide-line: var(--border-subtle);
+  --guide-ink: var(--text-strong);
   min-block-size: 100svh;
   display: flex;
   flex-direction: column;
@@ -12,39 +12,6 @@
 .public-guide-width {
   inline-size: min(100% - 32px, 960px);
   margin-inline: auto;
-}
-
-.public-guide-header {
-  background: #fff;
-  border-block-end: 1px solid var(--guide-line);
-}
-
-.public-guide-header nav,
-.public-guide-links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-}
-
-.public-guide-header nav {
-  min-block-size: 64px;
-  padding-block: 10px;
-  justify-content: space-between;
-}
-
-.public-guide .brand-mark {
-  color: white;
-  background: var(--guide-ink);
-  box-shadow: none;
-  transform: none;
-}
-
-.public-guide .brand-mark span { transform: none; }
-
-.public-guide-links a {
-  padding-block: 8px;
-  font-size: .85rem;
 }
 
 .public-guide a:hover { text-decoration: underline; }
@@ -84,25 +51,14 @@
 .public-guide-resources { padding-inline-start: 24px; }
 .public-guide-resources a { text-decoration: underline; }
 
-.public-guide-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 16px;
-}
-
 .public-guide-action {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-block-size: 44px;
+  min-block-size: var(--control-size);
   margin-block-start: 24px;
   padding: 8px 16px;
-  border-radius: 8px;
-  color: white;
-  background: var(--guide-ink);
-}
-
-.public-guide-footer {
-  padding-block: 14px;
-  border-block-start: 1px solid var(--guide-line);
+  border-radius: var(--radius-control);
+  color: var(--surface-panel);
+  background: var(--accent-action);
 }

@@ -174,7 +174,7 @@ export function RegisterForm({ successHref = '/login?registered=1', locale = 'fa
     return (
       <form className="auth-form register-form" onSubmit={verify} aria-busy={busy}>
         <div className="register-steps" aria-label={t("مرحله ثبت‌نام", "Registration step")}>
-          <span className="complete"><b>{number.format(1)}</b> {t("اطلاعات", "Details")} </span><i /><span className="active"><b>{number.format(2)}</b> {t("تأیید ایمیل", "Verify email")} </span>
+          <span className="complete"><b>{number.format(1)}</b> {t("اطلاعات", "Details")} </span><i /><span className="active" aria-current="step"><b>{number.format(2)}</b> {t("تأیید ایمیل", "Verify email")} </span>
         </div>
         <p className="otp-copy">{t('کد شش‌رقمی ارسال‌شده به', 'Enter the six-digit code sent to')} <bdi dir="ltr">{registration.email}</bdi>{t(' را وارد کن.', '.')}</p>
         <fieldset className="otp-fieldset">
@@ -213,12 +213,14 @@ export function RegisterForm({ successHref = '/login?registered=1', locale = 'fa
   return (
     <form className="auth-form register-form" onSubmit={requestRegistration} aria-busy={busy}>
       <div className="register-steps" aria-label={t("مرحله ثبت‌نام", "Registration step")}>
-        <span className="active"><b>{number.format(1)}</b> {t("اطلاعات", "Details")} </span><i /><span><b>{number.format(2)}</b> {t("تأیید ایمیل", "Verify email")} </span>
+        <span className="active" aria-current="step"><b>{number.format(1)}</b> {t("اطلاعات", "Details")} </span><i /><span><b>{number.format(2)}</b> {t("تأیید ایمیل", "Verify email")} </span>
       </div>
       <label htmlFor="registration-name"> {t("نام نمایشی", "Display name")} </label>
-      <input id="registration-name" name="displayName" autoComplete="name" required maxLength={100} placeholder={t("مثلاً سارا احمدی", "For example, Sara Ahmadi")} />
+      <input id="registration-name" name="displayName" autoComplete="name" required maxLength={100}
+        defaultValue={registration?.displayName} placeholder={t("مثلاً سارا احمدی", "For example, Sara Ahmadi")} />
       <label htmlFor="registration-email"> {t("ایمیل", "Email")} </label>
-      <input id="registration-email" name="email" type="email" dir="ltr" autoComplete="email" required maxLength={254} placeholder="you@example.com" />
+      <input id="registration-email" name="email" type="email" dir="ltr" autoComplete="email" required maxLength={254}
+        defaultValue={registration?.email} placeholder="you@example.com" />
       <label htmlFor="registration-password"> {t("رمز عبور", "Password")} </label>
       <div className="password-control">
         <input id="registration-password" name="password" type={showPassword ? 'text' : 'password'} dir="ltr"
@@ -236,12 +238,13 @@ export function RegisterForm({ successHref = '/login?registered=1', locale = 'fa
       <div className="password-control">
         <input id="registration-confirmation" name="confirmation" type={showConfirmation ? 'text' : 'password'} dir="ltr"
           required minLength={12} maxLength={128} value={confirmation} onChange={event => setConfirmation(event.target.value)}
-          autoComplete="new-password" aria-invalid={confirmation.length > 0 && confirmation !== password} />
+          autoComplete="new-password" aria-invalid={confirmation.length > 0 && confirmation !== password}
+          aria-describedby={confirmation && confirmation !== password ? 'register-password-mismatch' : undefined} />
         <button type="button" onClick={() => setShowConfirmation(value => !value)} aria-label={showConfirmation ? t("پنهان کردن تأیید رمز", "Hide password confirmation") : t("نمایش تأیید رمز", "Show password confirmation")}>
           {showConfirmation ? t("پنهان", "Hide") : t("نمایش", "Show")}
         </button>
       </div>
-      {confirmation && confirmation !== password && <small className="field-error"> {t("رمزها یکسان نیستند.", "The passwords do not match.")} </small>}
+      {confirmation && confirmation !== password && <small id="register-password-mismatch" className="field-error"> {t("رمزها یکسان نیستند.", "The passwords do not match.")} </small>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button button-primary auth-submit" type="submit" disabled={busy}>
         {busy ? t("در حال ارسال…", "Sending…") : t("دریافت کد تأیید", "Get verification code")}

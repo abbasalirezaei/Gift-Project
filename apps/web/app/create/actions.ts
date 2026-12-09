@@ -27,7 +27,7 @@ export async function saveWizardDraft(accountId: string, draft: WizardDraft, che
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({
-      accountId, requestId, title, description, beneficiaryName, occasion, cardTheme, visibility, displayMode,
+      accountId, requestId, title, description, beneficiaryName, occasion, cardTheme, visibility, displayMode, coverFont: draft.coverFont,
       options: draft.options, checkout, quotedAmount: quote?.amount, quotedCurrency: quote?.currency,
     }),
   }).catch(() => null);

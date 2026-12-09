@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Req, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { Inject, BadRequestException, Body, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Post, Req, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { codeLifetimeMs, cookieToken, deliverCode, hashCode, normalizeEmail, passwordMatches, requireUser, throttle, validateCode } from './auth';
@@ -15,7 +15,7 @@ const accountVersion = (email: string | null, passwordHash: string) => createHas
 @Controller('account')
 @RequiresSession()
 export class ProfileController {
-  constructor(private readonly profileService: ProfileService) {}
+  constructor(@Inject(ProfileService) private readonly profileService: ProfileService) {}
 
   @Get()
   @Header('Cache-Control', 'private, no-store')

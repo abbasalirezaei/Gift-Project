@@ -1,7 +1,7 @@
 .creation-page {
   min-block-size: 100svh;
   padding-block-end: 48px;
-  background: #fafbf8;
+  background: var(--surface-canvas);
 }
 
 .creation-header {
@@ -30,10 +30,10 @@
 }
 
 .creation-wizard {
-  --wizard-surface: #fff;
-  --wizard-border: #dce3dc;
-  --wizard-muted: #516459;
-  --wizard-accent: #315c46;
+  --wizard-surface: var(--surface-panel);
+  --wizard-border: var(--border-subtle);
+  --wizard-muted: var(--text-muted);
+  --wizard-accent: var(--focus-ring);
   color: var(--ink);
 }
 
@@ -61,6 +61,33 @@
   color: var(--wizard-accent);
   border-color: var(--wizard-accent);
   font-weight: 700;
+}
+
+.wizard-progress button {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: var(--control-size);
+  padding: 0;
+  text-align: start;
+  color: var(--success-text);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wizard-progress li { min-block-size: 4.25rem; padding-block: 0; }
+.wizard-progress [data-completed="true"] { border-color: var(--success-text); }
+.wizard-progress [data-completed="true"] .wizard-progress-number { background: var(--success-surface); }
+
+.wizard-recovery {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--success-text);
+  background: var(--success-surface);
+  font-size: var(--type-label);
 }
 
 .wizard-progress-number {
@@ -98,6 +125,25 @@
   line-height: 1.6;
 }
 
+.wizard-form {
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--wizard-border);
+  border-radius: var(--radius-panel);
+  background: var(--wizard-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.wizard-form-heading, .wizard-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wizard-review-actions { justify-content: flex-start; }
+.wizard-preview-link { display: none; }
+
 .wizard-form h2:focus-visible,
 .wizard-error:focus-visible {
   outline-offset: 5px;
@@ -115,14 +161,14 @@
   font-weight: 400;
 }
 
-.wizard-fields :is(input:not([type="radio"]), select, textarea) {
+.wizard-fields :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
   display: block;
   width: 100%;
   min-height: 44px;
   margin-block-start: 5px;
   padding: 8px 11px;
-  border: 1px solid #a8b7ad;
-  border-radius: 7px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
   background: var(--wizard-surface);
   color: var(--ink);
   font: inherit;
@@ -130,6 +176,14 @@
 }
 
 .wizard-fields textarea { resize: vertical; }
+
+.wizard-fields > label .wizard-font-sample {
+  display: block;
+  margin-block-start: var(--space-2);
+  color: var(--text-strong);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
 
 .wizard-form fieldset {
   min-inline-size: 0;
@@ -145,10 +199,37 @@
   font-weight: 700;
 }
 
+.wizard-options fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.wizard-options fieldset + fieldset {
+  margin-block-start: var(--space-2);
+}
+
+.wizard-options legend { margin-block-end: var(--space-3); }
+.wizard-options label:not(.wizard-choice) { font-size: var(--type-label); font-weight: 700; }
+
 .wizard-theme-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.wizard-theme-options .wizard-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.wizard-theme-options img {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  inline-size: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-control);
 }
 
 .wizard-choice {
@@ -173,6 +254,21 @@
   flex: 0 0 auto;
   margin: 0;
   accent-color: var(--wizard-accent);
+}
+
+.wizard-toggle {
+  align-items: center;
+  min-block-size: var(--control-size);
+}
+
+.wizard-toggle input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.wizard-toggle span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .wizard-choice small {
@@ -223,28 +319,29 @@
 
 .wizard-actions button:disabled { opacity: .6; cursor: wait; }
 .wizard-actions .wizard-back { background: var(--wizard-surface); border-color: #a8b7ad; color: var(--ink); }
-.wizard-actions .wizard-primary { background: var(--wizard-accent); color: white; }
+.wizard-actions .wizard-primary { background: var(--accent-action); color: white; }
 .wizard-primary .icon { width: 16px; height: 16px; }
 
 .wizard-note,
 .wizard-error,
 .wizard-loading { margin: 0; font-size: .8rem; line-height: 1.8; }
 .wizard-note { color: var(--wizard-muted); }
-.wizard-error { padding: 9px 12px; border-inline-start: 2px solid #a13728; background: #fff1ed; color: #8d2920; }
+.wizard-error { padding: 9px 12px; border-inline-start: 2px solid var(--error-text); background: var(--error-surface); color: var(--error-text); }
 
 .wizard-preview {
   display: grid;
   gap: 12px;
   padding: clamp(14px, 2.4vw, 24px);
   border: 1px solid var(--wizard-border);
-  border-radius: 12px;
-  background: #f7f8f5;
+  border-radius: var(--radius-panel);
+  background: var(--wizard-surface);
 }
 
 .wizard-preview .celebration-card-paper { padding: clamp(18px, 2.5vw, 34px) 12px; }
 .wizard-preview .celebration-card-title { font-size: clamp(1.15rem, 2.2vw, 1.7rem); }
 .wizard-preview .celebration-card-copy { font-size: .86rem; }
 .wizard-preview .celebration-card { overflow-wrap: anywhere; }
+.wizard-preview h2 { scroll-margin-block-start: var(--space-4); }
 .wizard-preview-formats { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 12px; }
 .wizard-preview-formats button {
   min-block-size: 42px;
@@ -258,7 +355,14 @@
 }
 .wizard-preview-formats button[aria-pressed="true"] { background: var(--ink); color: var(--light); }
 
+@media (min-width: 701px) and (min-height: 740px) {
+  .wizard-preview { position: sticky; inset-block-start: var(--space-4); }
+}
+
 @media (max-width: 700px) {
   .wizard-columns { grid-template-columns: minmax(0, 1fr); }
   .wizard-progress { margin-block-end: 18px; }
+  .wizard-preview-link { display: inline-flex; align-items: center; min-block-size: var(--control-size); text-decoration: underline; }
+  .wizard-progress li, .wizard-progress button { overflow-wrap: anywhere; }
+  .wizard-progress li { font-size: .75rem; }
 }

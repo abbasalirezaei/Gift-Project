@@ -40,6 +40,9 @@ export function MediaUpload({ onUploaded, onBusyChange }: { onUploaded: (id: str
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => { setReady(true); }, []);
 
   useEffect(() => {
     if (!file) return;
@@ -83,7 +86,7 @@ export function MediaUpload({ onUploaded, onBusyChange }: { onUploaded: (id: str
   }
 
   return <section className="ds-card auth-form" aria-label="بارگذاری رسانه" aria-busy={busy}>
-    <TextInput label="انتخاب تصویر" hint="JPEG، PNG یا WebP تا ۵ مگابایت" type="file" accept={accept} disabled={busy}
+    <TextInput label="انتخاب تصویر" hint="JPEG، PNG یا WebP تا ۵ مگابایت" type="file" accept={accept} disabled={!ready || busy}
       onChange={event => {
         const next = event.target.files?.[0] ?? null;
         const valid = next && accept.split(',').includes(next.type) && next.size > 0 && next.size <= 5 * 1024 * 1024 && next.name.length <= 200;

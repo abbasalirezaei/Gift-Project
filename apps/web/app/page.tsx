@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { hasActiveSession } from './session';
 import { giftApi, type Celebration } from './data';
 import { ArrowIcon, OccasionIcon, occasionLabels } from './components';
-import { HomeHeader } from './homepage';
+import { PublicFooter, PublicHeader } from './homepage';
 import { CelebrationCard, cardThemes } from './celebrations/card';
 
 export const dynamic = 'force-dynamic';
@@ -17,11 +17,9 @@ async function listCelebrations(): Promise<Celebration[] | null> {
 }
 
 const occasions = [
-  ['BIRTHDAY', 'تولد'], ['WEDDING', 'عروسی'], ['ANNIVERSARY', 'سالگرد'],
-  ['GRADUATION', 'فارغ‌التحصیلی'], ['OTHER', 'مناسبت‌های دیگر'],
+  ['BIRTHDAY', 'تولد', 'birthday'], ['WEDDING', 'عروسی', 'wedding'], ['ANNIVERSARY', 'سالگرد', 'anniversary'],
+  ['GRADUATION', 'فارغ‌التحصیلی', 'graduation'], ['OTHER', 'مناسبت‌های دیگر', 'other'],
 ] as const;
-
-const faNumber = (value: number) => new Intl.NumberFormat('fa-IR').format(value);
 
 export default async function Home() {
   const [celebrations, signedIn] = await Promise.all([listCelebrations(), hasActiveSession()]);
@@ -29,14 +27,13 @@ export default async function Home() {
   const accountLabel = signedIn ? 'داشبورد' : 'ساخت کارت';
 
   return <div className="site-shell home-minimal">
-    <HomeHeader accountHref={accountHref} accountLabel={accountLabel} />
+    <PublicHeader pathname="/" accountHref={accountHref} accountLabel={accountLabel} />
     <main>
       <section className="home-intro container" aria-labelledby="hero-title">
         <div className="home-intro-copy">
-          <p className="home-kicker">هم‌هدیه · کارت تبریک گروهی</p>
-          <h1 id="hero-title">یک کارت، از طرف همه</h1>
+          <h1 id="hero-title">کارت تبریک گروهی بسازید</h1>
           <p className="home-lead">دوستانتان را دعوت کنید تا برای یک نفر، پیام‌ها و خاطره‌هایشان را در یک کارت جمع کنند.</p>
-          <Link className="home-primary" href="/create">ساخت کارت<ArrowIcon /></Link>
+          <Link className="button button-primary home-primary" href="/create">ساخت کارت گروهی<ArrowIcon /></Link>
         </div>
         <figure className="home-preview">
           <CelebrationCard theme="HAFT_RANG" title="تولدت مبارک" beneficiary="نیلوفر" description="با مهر، از طرف دوستانت" />
@@ -50,8 +47,8 @@ export default async function Home() {
           <Link href="/cards">دیدن همهٔ مناسبت‌ها <ArrowIcon /></Link>
         </div>
         <ul className="home-occasion-list">
-          {occasions.map(([type, label]) => <li key={type}>
-            <Link href={`/cards?occasion=${type.toLowerCase()}`}><OccasionIcon type={type} /><span>{label}</span><span aria-hidden="true">←</span></Link>
+          {occasions.map(([type, label, slug]) => <li key={type}>
+            <Link href={`/cards/${slug}`}><OccasionIcon type={type} /><span>{label}</span><span aria-hidden="true">←</span></Link>
           </li>)}
         </ul>
       </section>
@@ -88,8 +85,8 @@ export default async function Home() {
           </div>
           {celebrations === null ? <p className="home-state" role="status">فهرست جشن‌های عمومی فعلاً در دسترس نیست.</p>
             : celebrations.length === 0 ? <p className="home-state">هنوز جشن عمومی‌ای برای نمایش وجود ندارد.</p>
-              : <ul className="home-celebration-list">{celebrations.map((item, index) => <li key={item.slug}>
-                <span>{faNumber(index + 1)}</span><div><small>{occasionLabels[item.occasion ?? 'OTHER']}</small><h3>{item.title}</h3>
+              : <ul className="home-celebration-list">{celebrations.map((item) => <li key={item.slug}>
+                <div><small>{occasionLabels[item.occasion ?? 'OTHER']}</small><h3 dir="auto">{item.title}</h3>
                   {item.beneficiary && <p>برای {item.beneficiary.displayName}</p>}</div>
                 <Link href={`/celebrations/${encodeURIComponent(item.slug)}`} aria-label={`دیدن جشن ${item.title}`}><ArrowIcon /></Link>
               </li>)}</ul>}
@@ -102,15 +99,6 @@ export default async function Home() {
         <details><summary>چه کسانی جشن را می‌بینند؟</summary><p>میزبان هنگام ساخت جشن، سطح دسترسی را انتخاب می‌کند.</p></details>
       </section>
     </main>
-    <footer className="home-footer">
-      <div className="container home-footer-inner">
-        <Link href="/" className="home-footer-brand">هم‌هدیه</Link>
-        <nav aria-label="پیوندهای بیشتر">
-          <Link href="/help">راهنما</Link><Link href="/about">دربارهٔ ما</Link>
-          <Link href="/contact">تماس</Link><Link href="/privacy">حریم خصوصی</Link>
-          <Link href="/terms">شرایط استفاده</Link>
-        </nav>
-      </div>
-    </footer>
+    <PublicFooter />
   </div>;
 }
