@@ -1,7 +1,6 @@
 .main {
   max-inline-size: 55rem;
   margin-inline: auto;
-  direction: rtl;
 }
 
 .navigation {
@@ -53,10 +52,10 @@
 .main h3 { font-size: 1rem; text-align: start; }
 
 .panel, .empty {
-  border: 1px solid var(--line);
-  border-radius: .75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
   padding: clamp(.85rem, 2vw, 1.3rem);
-  background: var(--light);
+  background: var(--surface-panel);
   overflow-wrap: anywhere;
 }
 

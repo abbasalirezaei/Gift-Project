@@ -28,7 +28,7 @@ export default async function GiftVotesManagement({ params, searchParams }: Gift
     {data && <>
       <section className="manage-section gift-management-poll" aria-labelledby="poll-state">
         <div>
-          <h2 id="poll-state">{data.open ? 'رأی‌گیری باز است.' : 'رأی‌گیری بسته است.'}</h2>
+          <h2 id="poll-state" className="ds-badge" data-tone={data.open ? 'success' : 'warning'}>{data.open ? 'رأی‌گیری باز است.' : 'رأی‌گیری بسته است.'}</h2>
           <p>مجموع رأی‌های گزینه‌های موجود <strong>{count.format(data.voteCount)}</strong></p>
         </div>
         {!data.selectedGift && <form action={change.bind(null, { open: !data.open })}>

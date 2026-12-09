@@ -10,7 +10,7 @@
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--line);
   margin-block: 0 1.5rem;
 }
@@ -18,7 +18,7 @@
 .summary > div {
   min-inline-size: 0;
   padding: clamp(.85rem, 3vw, 1.3rem);
-  background: var(--light);
+  background: var(--surface-panel);
 }
 
 .summary dt { color: var(--soft); }
@@ -26,8 +26,8 @@
 .summary .net {
   grid-row: span 2;
   align-content: center;
-  color: var(--light);
-  background: var(--ink);
+  color: var(--success-text);
+  background: var(--success-surface);
 }
 .net dt { color: inherit; }
 .net dd { font-size: clamp(1.35rem, 4vw, 2.2rem); }
@@ -44,10 +44,11 @@
 }
 .ledger thead th { color: var(--soft); font-size: .9rem; }
 .amount { font-weight: 700; }
-.amount[data-type="REFUND"] { color: var(--coral); }
+.amount[data-type="REFUND"] { color: var(--error-text); }
 .date { color: var(--soft); }
 .refundLink { display: block; margin-block-start: .25rem; font-size: .85rem; }
 .pagination { margin-block-start: 1rem; }
+.refundLink { min-block-size: var(--control-size); display: inline-flex; align-items: center; }
 
 @media (max-width: 42rem) {
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -13,7 +13,7 @@ export function PaymentPanel({ title, celebration, children, locale }: { locale:
       <Link className="text-link" href={celebration}> {t("بازگشت به جشن", "Back to celebration")} </Link>
     </nav>
     <header className={styles.header}>
-      <p className={styles.testNotice}> {t("شبیه‌سازی پرداخت", "Payment simulation")} </p>
+      <p className={`ds-badge ${styles.testNotice}`} data-tone="warning"> {t("شبیه‌سازی پرداخت", "Payment simulation")} </p>
       <h1>{title}</h1>
       <p> {t("در این فرایند پولی جابه‌جا نمی‌شود.", "No money is transferred during this simulation.")} </p>
     </header>

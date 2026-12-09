@@ -11,12 +11,12 @@
 .main nav { grid-column: 1 / -1; }
 .main nav a { display: inline-flex; min-block-size: 2rem; align-items: center; }
 
-.header {
+.main > .header {
   color: var(--ink);
-  background: transparent;
-  border-block-start: 2px solid var(--ink);
-  border-radius: 0;
-  padding: 1rem 0 0;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
   overflow-wrap: anywhere;
 }
 
@@ -28,14 +28,14 @@
 }
 
 .header p { margin-block: 0 .45rem; }
-.testNotice { color: var(--ink); font-size: .88rem; font-weight: 700; }
+.testNotice { font-size: var(--type-label); font-weight: 700; }
 
 .content {
   min-inline-size: 0;
   padding: clamp(1rem, 3vw, 1.55rem);
-  border: 1px solid var(--line);
-  border-radius: .75rem;
-  background: var(--light);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-panel);
   overflow-wrap: anywhere;
 }
 
@@ -81,6 +81,14 @@
 .amount dd { margin: 0; color: var(--ink); font-size: 1.5rem; font-weight: 700; }
 
 .resultActions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.resultState {
+  margin-block: 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+}
+.resultState[data-tone="success"] { color: var(--success-text); background: var(--success-surface); }
+.resultState[data-tone="warning"] { color: var(--warning-text); background: var(--warning-surface); }
+.resultState[data-tone="error"] { color: var(--error-text); background: var(--error-surface); }
 
 @media (max-width: 46rem) {
   .main { grid-template-columns: minmax(0, 1fr); gap: 1rem; }

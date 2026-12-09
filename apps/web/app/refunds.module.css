@@ -18,12 +18,13 @@
 .state {
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: .35rem;
+  border-radius: var(--radius-control);
   padding: .18rem .5rem;
   font-size: .88rem;
 }
-.state[data-status='SUCCEEDED'] { background: color-mix(in srgb, var(--ink) 9%, var(--light)); }
-.state[data-status='REQUESTED'] { background: color-mix(in srgb, var(--gold) 28%, var(--light)); }
+.state:is([data-status='SUCCEEDED'], [data-status='APPROVED']) { color: var(--success-text); background: var(--success-surface); }
+.state:is([data-status='REQUESTED'], [data-status='PROCESSING']) { color: var(--warning-text); background: var(--warning-surface); }
+.state:is([data-status='FAILED'], [data-status='CANCELLED']) { color: var(--error-text); background: var(--error-surface); }
 .reason { margin-block: .6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dates, .reference { font-size: .84rem; margin-block: .5rem 0; overflow-wrap: anywhere; }
 .reference summary { cursor: pointer; }

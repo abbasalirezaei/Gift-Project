@@ -32,7 +32,10 @@ export default async function PaymentResultPage({ params, searchParams }: {
   const paths = paymentPaths(slug, id);
   return <PaymentPanel locale={locale} title={t("نتیجهٔ پرداخت", "Payment result")} celebration={paths.celebration}>
     {payment ? <>
-      <h2 role="status">{t(results[payment.status], englishResults[payment.status])}</h2>
+      <h2 className={styles.resultState} data-tone={payment.status === 'SUCCEEDED' ? 'success' :
+        ['FAILED', 'CANCELLED', 'EXPIRED'].includes(payment.status) ? 'error' : 'warning'} role="status">
+        {t(results[payment.status], englishResults[payment.status])}
+      </h2>
       <PaymentAmount locale={locale} payment={payment} />
       <div className={styles.resultActions}>
         {payment.status === 'PENDING' && <Link className="button button-primary" href={paths.checkout}> {t("ادامهٔ پرداخت آزمایشی", "Continue test payment")} </Link>}
