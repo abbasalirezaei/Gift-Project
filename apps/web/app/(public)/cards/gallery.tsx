@@ -15,7 +15,8 @@ export type GalleryQuery = Record<string, string | string[] | undefined>;
 const first = (value: GalleryQuery[string]) => typeof value === 'string' ? value : '';
 const pageSize = 6;
 
-type GalleryEntry = { premium?: boolean; slug: string; occasionSlug: string; title: string; description: string; theme: Occasion['theme'] };
+type GalleryEntry = { published?: boolean; premium?: boolean; slug: string; occasionSlug: string; title: string;
+  description: string; theme: Occasion['theme']; publishedAt?: string; usageCount?: number };
 
 async function publishedTemplates(entries: readonly Occasion[], kind: 'CARD' | 'BOARD', access: string): Promise<GalleryEntry[] | null> {
   try {
@@ -29,7 +30,9 @@ async function publishedTemplates(entries: readonly Occasion[], kind: 'CARD' | '
       if (!occasion || row.occasionCategory.isActive !== true || row.kind !== kind || !['FREE', 'PREMIUM'].includes(row.access) ||
         !theme || typeof row.slug !== 'string' || typeof row.name !== 'string') return [];
       return [{
-        slug: row.slug, premium: row.access === 'PREMIUM',
+        slug: row.slug, published: true, premium: row.access === 'PREMIUM',
+        publishedAt: typeof row.publishedAt === 'string' && Number.isFinite(Date.parse(row.publishedAt)) ? row.publishedAt : undefined,
+        usageCount: Number.isSafeInteger(row.usageCount) && row.usageCount >= 0 ? row.usageCount : undefined,
         occasionSlug: occasion.slug,
         title: row.name,
         description: typeof row.description === 'string' ? row.description : occasion.description,
@@ -45,6 +48,7 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
   const locale = await browserLanguage();
   const t = translator(locale);
   const number = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Tehran' });
   const catalog = occasionCatalog.map(entry => localizedOccasion(entry, locale));
   if (occasion) occasion = localizedOccasion(occasion, locale);
   const q = first(query.q).trim().slice(0, 100);
@@ -130,6 +134,8 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
                 <h2 dir="auto"><Link href={categoryLink(entry.occasionSlug)}>{entry.title}</Link></h2>
                 {entry.description && <p className="gallery-design-description" dir="auto">{entry.description}</p>}
                 <p>{themeName(entry)} · {entry.premium ? t("پریمیوم", "Premium") : t("رایگان", "Free")}</p>
+                {entry.publishedAt && <p>{t('انتشار', 'Published')} <time dateTime={entry.publishedAt}>{date.format(new Date(entry.publishedAt))}</time></p>}
+                {entry.usageCount !== undefined && <p>{t('دفعات استفاده', 'Times used')} <bdi>{number.format(entry.usageCount)}</bdi></p>}
                 <details>
                   <summary>{isBoard ? t("پیش‌نمایش جلد کارت", "Preview card cover") : t("پیش‌نمایش پس‌زمینهٔ برد", "Preview board background")}</summary>
                   <CelebrationCard mode={isBoard ? 'cover' : 'board'} theme={entry.theme} title={entry.title} />
@@ -137,7 +143,9 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
                 {entry.premium ? <>
                   <p>{t('نیازمند پلن پریمیوم فعال برای جشن', 'Requires an active premium plan for the celebration')}</p>
                   <Link className="public-guide-action" href="/dashboard">{t("انتخاب جشن", "Choose a celebration")}</Link>
-                </> : <Link className="public-guide-action" href={`/create?theme=${entry.theme}&mode=${mode}`}>{isBoard ? t("ساخت برد با این طرح", "Create a board with this design") : t("ساخت کارت با این طرح", "Create a card with this design")}</Link>}
+                </> : <Link className="public-guide-action" href={`/create?${new URLSearchParams({
+                  theme: entry.theme, mode, ...(entry.published && { template: entry.slug }),
+                })}`}>{isBoard ? t("ساخت برد با این طرح", "Create a board with this design") : t("ساخت کارت با این طرح", "Create a card with this design")}</Link>}
               </div>
             </article>)}
           </div>

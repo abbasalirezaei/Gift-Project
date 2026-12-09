@@ -258,6 +258,9 @@ export class OwnerCelebrationsController {
       const design = { ...document, templateSlug, ...(appearance && { appearance }) };
       await tx.celebration.update({ where: { id: card.id }, data: { cardTheme } });
       await tx.celebrationDesign.upsert({ where: { celebrationId: card.id }, create: { celebrationId: card.id, design }, update: { design } });
+      if (document.templateSlug !== templateSlug) {
+        await tx.cardTemplate.update({ where: { id: template.id }, data: { usageCount: { increment: 1 } } });
+      }
       return { ok: true };
     }, { isolationLevel: 'Serializable' });
   }
@@ -354,7 +357,7 @@ export class OwnerCelebrationsController {
     @Body() body: {
       title?: unknown; description?: unknown; beneficiaryName?: unknown; occasion?: unknown;
       cardTheme?: unknown; visibility?: unknown; requestId?: unknown; accountId?: unknown; displayMode?: unknown; coverFont?: unknown;
-      options?: unknown; checkout?: unknown; quotedAmount?: unknown; quotedCurrency?: unknown;
+      options?: unknown; checkout?: unknown; quotedAmount?: unknown; quotedCurrency?: unknown; templateSlug?: unknown;
     },
   ) {
     const user = await requireUser(request);
@@ -377,6 +380,9 @@ export class OwnerCelebrationsController {
     if (checkout !== undefined && checkout !== 'NOW' && checkout !== 'LATER') throw new BadRequestException();
     if (!checkout && options.plan === 'PREMIUM') throw new BadRequestException('روش پرداخت را انتخاب کنید.');
     const displayMode = body.displayMode === undefined ? 'CARD' : readDisplayMode(body.displayMode);
+    const templateSlug = body.templateSlug;
+    if (templateSlug !== undefined && (typeof templateSlug !== 'string' || templateSlug.length > 80
+      || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(templateSlug))) throw new BadRequestException();
     const visibility = body.visibility ?? 'PRIVATE';
     if (visibility !== 'PRIVATE' && visibility !== 'UNLISTED' && visibility !== 'PUBLIC') {
       throw new BadRequestException('سطح دسترسی معتبر نیست.');
@@ -408,15 +414,27 @@ export class OwnerCelebrationsController {
       ...(displayMode === 'BOARD' || coverFont !== 'sans' ? { design: { create: { displayMode, design } } } : {}),
     };
     try {
-      if (!finalisation) return await prisma.celebration.create({ data, select: fields });
+      if (!finalisation && !templateSlug) return await prisma.celebration.create({ data, select: fields });
       return await prisma.$transaction(async (tx) => {
+        const draftDesign = { ...design, ...(templateSlug && { templateSlug }) };
         const draft = await tx.celebration.create({
-          data: { ...data, design: { create: { displayMode, design } } },
+          data: { ...data, design: { create: { displayMode, design: draftDesign } } },
           select: fields,
         });
+        if (templateSlug) {
+          const template = await tx.cardTemplate.updateMany({
+            where: { slug: templateSlug, status: 'PUBLISHED', access: 'FREE', kind: displayMode,
+              NOT: { slug: { startsWith: 'personal-template-' } },
+              design: { path: ['cardTheme'], equals: cardTheme ?? 'TAZHIB' },
+              OR: [{ occasionCategoryId: null }, { occasionCategory: { isActive: true } }] },
+            data: { usageCount: { increment: 1 } },
+          });
+          if (!template.count) throw new BadRequestException('قالب انتخاب‌شده دیگر در دسترس نیست.');
+        }
+        if (!finalisation) return draft;
         const quote = await verifyCreationCheckout(tx, options.plan, finalisation);
         await tx.celebrationDesign.updateMany({ where: { celebration: { slug } }, data: { design: {
-          ...design,
+          ...draftDesign,
           finalisation: { plan: options.plan, checkout: finalisation.checkout, amount: quote.amount, currency: quote.currency },
         } } });
         if (quote.id) {
@@ -439,6 +457,7 @@ export class OwnerCelebrationsController {
       if (!saved) throw new BadRequestException('شناسهٔ درخواست معتبر نیست.');
       const document = saved.design?.design;
       const snapshot = document && typeof document === 'object' && !Array.isArray(document) ? document.finalisation : null;
+      const savedTemplate = document && typeof document === 'object' && !Array.isArray(document) ? document.templateSlug : undefined;
       const savedAppearance = document && typeof document === 'object' && !Array.isArray(document) ? document.appearance : null;
       const savedFont = savedAppearance && typeof savedAppearance === 'object' && !Array.isArray(savedAppearance) ? savedAppearance.font : null;
       const matchesCheckout = !finalisation || (!!snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) &&
@@ -447,7 +466,7 @@ export class OwnerCelebrationsController {
       if (saved.status !== 'DRAFT' || saved.title !== title || saved.description !== (description || null) ||
         saved.occasion !== occasion || saved.cardTheme !== (cardTheme ?? 'TAZHIB') ||
         (saved.currency ?? 'IRR') !== options.currency || (saved.goalAmount?.toString() ?? '') !== options.goalAmount ||
-        !matchesCheckout || (savedFont ?? 'sans') !== coverFont || optionFlags.some(key => (saved.settings?.[key] ?? defaultOptions[key]) !== options[key]) ||
+        !matchesCheckout || savedTemplate !== templateSlug || (savedFont ?? 'sans') !== coverFont || optionFlags.some(key => (saved.settings?.[key] ?? defaultOptions[key]) !== options[key]) ||
         (saved.design?.displayMode ?? 'CARD') !== displayMode ||
         saved.visibility !== visibility || (saved.beneficiary?.displayName ?? '') !== beneficiaryName) {
         throw new ConflictException('نسخهٔ دیگری از این کارت قبلاً ذخیره شده است.');

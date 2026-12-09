@@ -10,9 +10,9 @@ import { AuthShell } from '../login/auth-shell';
 
 export const metadata = { title: 'ثبت‌نام | هم‌هدیه' };
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ create?: string; theme?: string; mode?: string; returnTo?: string }> }) {
-  const { create, theme, mode, returnTo } = await searchParams;
-  const intent = creationIntent(create, theme, mode);
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ create?: string; theme?: string; mode?: string; template?: string; returnTo?: string }> }) {
+  const { create, theme, mode, template, returnTo } = await searchParams;
+  const intent = creationIntent(create, theme, mode, template);
   const participation = participationReturn(returnTo);
   if (await hasActiveSession()) redirect(intent?.destination ?? participation ?? '/dashboard');
   const loginHref = intent ? `/login?${intent.authQuery}` : participationLogin(participation ?? '');

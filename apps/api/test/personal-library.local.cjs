@@ -12,7 +12,18 @@ async function run() {
   try {
     await client.$transaction(async tx => {
       db.prisma = new Proxy(tx, { get(target, key) {
-        return key === '$transaction' ? fn => fn(tx) : target[key];
+        if (key !== '$transaction') return target[key];
+        return async fn => {
+          await tx.$executeRaw`SAVEPOINT controller_transaction`;
+          try {
+            return await fn(tx);
+          } catch (error) {
+            await tx.$executeRaw`ROLLBACK TO SAVEPOINT controller_transaction`;
+            throw error;
+          } finally {
+            await tx.$executeRaw`RELEASE SAVEPOINT controller_transaction`;
+          }
+        };
       } });
       async function account() {
         const token = randomBytes(32).toString('base64url');
@@ -66,6 +77,18 @@ async function run() {
       const premium = await celebrations.detail(a.request, second);
       assert.equal(premium.cardTheme, 'HAFT_RANG');
       assert.deepEqual(premium.appearance, { ...appearance, background: 'HAFT_RANG' });
+      await apply();
+      assert.equal((await tx.cardTemplate.findUniqueOrThrow({ where: { slug: template } })).usageCount, 1);
+      const freeSlug = randomUUID();
+      const publishedAt = new Date();
+      await tx.cardTemplate.create({ data: { slug: freeSlug, name: 'قالب رایگان', occasion: 'OTHER', kind: 'CARD',
+        status: 'PUBLISHED', access: 'FREE', publishedAt, design: { cardTheme: 'TAZHIB' } } });
+      const input = { accountId: a.id, requestId: randomUUID(), title: 'آزمون گالری',
+        occasion: 'OTHER', cardTheme: 'TAZHIB', templateSlug: freeSlug };
+      assert.deepEqual(await celebrations.create(a.request, input), await celebrations.create(a.request, input));
+      const publicTemplate = await new TemplatesController().detail(freeSlug);
+      assert.equal(publicTemplate.usageCount, 1);
+      assert.deepEqual(publicTemplate.publishedAt, publishedAt);
       throw rollback;
     });
   } catch (error) {

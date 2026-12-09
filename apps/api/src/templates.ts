@@ -15,7 +15,8 @@ const editorialScope = { NOT: { slug: { startsWith: privatePrefix } } };
 
 const publicFields = {
   slug: true, name: true, description: true, occasion: true, kind: true, access: true,
-  design: true, sortOrder: true, occasionCategory: { select: { slug: true, isActive: true } },
+  design: true, sortOrder: true, publishedAt: true, usageCount: true,
+  occasionCategory: { select: { slug: true, isActive: true } },
   previewAsset: { select: { id: true, contentType: true, sizeBytes: true } },
 } satisfies Prisma.CardTemplateSelect;
 const adminFields = { ...publicFields, id: true, status: true, updatedAt: true } satisfies Prisma.CardTemplateSelect;
@@ -170,10 +171,14 @@ export class AdminTemplatesController {
     checkWriteHeader(marker);
     const status = Object.values(TemplateStatus).find((value) => value === body?.status);
     if (!status) throw new BadRequestException();
-    return this.write(actor.id, 'TEMPLATE_STATUS_CHANGED', (tx) => tx.cardTemplate.update({
-      where: { id, ...editorialScope, updatedAt: this.version(body?.version), status: { not: status } },
-      data: { status }, select: adminFields,
-    }));
+    return this.write(actor.id, 'TEMPLATE_STATUS_CHANGED', async (tx) => {
+      const where = { id, ...editorialScope, updatedAt: this.version(body?.version), status: { not: status } };
+      const current = status === 'PUBLISHED' ? await tx.cardTemplate.findFirst({ where, select: { publishedAt: true } }) : null;
+      return tx.cardTemplate.update({
+        where, data: { status, ...(status === 'PUBLISHED' && { publishedAt: current?.publishedAt ?? new Date() }) },
+        select: adminFields,
+      });
+    });
   }
 
   private version(input: unknown) {

@@ -11,9 +11,9 @@ import { AuthShell } from './auth-shell';
 
 export const metadata = { title: 'ورود | هم‌هدیه' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ registered?: string; reset?: string; create?: string; theme?: string; mode?: string; emailChanged?: string; returnTo?: string }> }) {
-  const { registered, reset, create, theme, mode, emailChanged, returnTo } = await searchParams;
-  const intent = creationIntent(create, theme, mode);
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ registered?: string; reset?: string; create?: string; theme?: string; mode?: string; template?: string; emailChanged?: string; returnTo?: string }> }) {
+  const { registered, reset, create, theme, mode, template, emailChanged, returnTo } = await searchParams;
+  const intent = creationIntent(create, theme, mode, template);
   const participation = participationReturn(returnTo);
   const destination = intent?.destination ?? participation ?? '/dashboard';
   const registrationQuery = intent?.authQuery ?? (participation ? new URLSearchParams({ returnTo: participation }).toString() : '');

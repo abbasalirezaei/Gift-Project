@@ -32,7 +32,7 @@ export async function seedCatalog(tx: Prisma.TransactionClient) {
         await tx.cardTemplate.upsert({
           where: { slug: templateSlug },
           update: {},
-          create: { ...template, slug: templateSlug, status: 'PUBLISHED', access: 'FREE' },
+          create: { ...template, slug: templateSlug, status: 'PUBLISHED', access: 'FREE', publishedAt: new Date() },
         });
       }
     }

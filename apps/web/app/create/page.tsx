@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { Brand } from '../components';
 import { giftApi } from '../data';
 import { sessionHeaders } from '../session';
-import { creationIntent, selectedCardTheme, selectedDisplayMode } from '../template-selection';
+import { creationIntent, selectedCardTheme, selectedDisplayMode, selectedTemplateSlug } from '../template-selection';
 import { CreationWizard } from './wizard';
 import type { CreationQuote } from './quote';
 
@@ -16,11 +16,12 @@ export async function generateMetadata() {
   return { title: translator(locale)('ساخت کارت | هم‌هدیه', 'Create a card | Hamhediyeh') };
 }
 
-export default async function CreatePage({ searchParams }: { searchParams: Promise<{ theme?: string; mode?: string }> }) {
-  const { theme, mode } = await searchParams;
+export default async function CreatePage({ searchParams }: { searchParams: Promise<{ theme?: string; mode?: string; template?: string }> }) {
+  const { theme, mode, template } = await searchParams;
   const selectedTheme = selectedCardTheme(theme);
   const selectedMode = selectedDisplayMode(mode);
-  const loginHref = `/login?${creationIntent('1', selectedTheme, selectedMode)?.authQuery ?? 'create=1'}`;
+  const selectedTemplate = selectedTheme ? selectedTemplateSlug(template) : undefined;
+  const loginHref = `/login?${creationIntent('1', selectedTheme, selectedMode, selectedTemplate)?.authQuery ?? 'create=1'}`;
   const headers = await sessionHeaders();
   if (!headers) redirect(loginHref);
   const locale = await interfaceLanguage(headers);
@@ -49,8 +50,9 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
       <main className="container">
         <h1>{t("ساخت کارت گروهی", "Create a group card")}</h1>
         {typeof accountId === 'string' ? (
-          <InterfaceLanguageProvider locale={locale}><CreationWizard key={`${accountId}:${selectedTheme ?? ''}:${selectedMode ?? ''}`} accountId={accountId}
-            initialTheme={selectedTheme} initialMode={selectedMode} quotes={quotes.flatMap(quote => quote ? [quote] : [])} /></InterfaceLanguageProvider>
+          <InterfaceLanguageProvider locale={locale}><CreationWizard key={`${accountId}:${selectedTheme ?? ''}:${selectedMode ?? ''}:${selectedTemplate ?? ''}`} accountId={accountId}
+            initialTheme={selectedTheme} initialMode={selectedMode} initialTemplate={selectedTemplate}
+            quotes={quotes.flatMap(quote => quote ? [quote] : [])} /></InterfaceLanguageProvider>
         ) : <p role="status">{t("فعلاً نمی‌توانیم حساب شما را بررسی کنیم. صفحه را دوباره باز کنید.", "We could not verify your account. Reload the page to try again.")}</p>}
       </main>
     </div>

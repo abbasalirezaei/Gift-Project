@@ -30,8 +30,8 @@ type Editor = {
   draft: WizardDraft;
 };
 
-export function CreationWizard({ accountId, initialTheme, initialMode, quotes }: {
-  accountId: string; initialTheme?: string; initialMode?: WizardDraft['displayMode']; quotes: CreationQuote[];
+export function CreationWizard({ accountId, initialTheme, initialMode, initialTemplate, quotes }: {
+  accountId: string; initialTheme?: string; initialMode?: WizardDraft['displayMode']; initialTemplate?: string; quotes: CreationQuote[];
 }) {
   const locale = useInterfaceLanguage();
   const t = translator(locale);
@@ -82,12 +82,16 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
     const base = savedDraft
       ? { ...savedDraft, cardTheme: galleryTheme ?? savedDraft.cardTheme }
       : newWizardDraft(window.crypto.randomUUID(), galleryTheme);
-    const ready = galleryMode ? { ...base, displayMode: galleryMode } : base;
+    const galleryDraft = galleryMode ? { ...base, displayMode: galleryMode } : base;
+    const ready = galleryTheme || galleryMode
+      ? { ...galleryDraft, templateSlug: galleryTheme ? initialTemplate : undefined }
+      : galleryDraft;
     if (galleryTheme || galleryMode) {
       try {
         window.localStorage.setItem(key, JSON.stringify(ready));
         url.searchParams.delete('theme');
         url.searchParams.delete('mode');
+        url.searchParams.delete('template');
         window.history.replaceState(null, '', url);
       } catch {
         setStorageUnavailable(true);
@@ -96,7 +100,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
     setEditor({ key, initialTheme, initialMode, draft: ready });
     setRestoredDraft(savedDraft !== null);
     setError('');
-  }, [key, initialTheme, initialMode]);
+  }, [key, initialTheme, initialMode, initialTemplate]);
 
   useEffect(() => {
     if (!draft || saving.current) return;
@@ -119,7 +123,10 @@ export function CreationWizard({ accountId, initialTheme, initialMode, quotes }:
   }, [step, error]);
 
   function update<Field extends keyof WizardDraft>(field: Field, value: WizardDraft[Field]) {
-    setEditor((current) => current && { ...current, draft: { ...current.draft, [field]: value } });
+    setEditor((current) => current && { ...current, draft: {
+      ...current.draft, [field]: value,
+      ...((field === 'cardTheme' || field === 'displayMode') && value !== current.draft[field] && { templateSlug: undefined }),
+    } });
     setError('');
   }
 
