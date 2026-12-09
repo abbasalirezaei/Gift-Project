@@ -7,6 +7,7 @@ import { RefundDetails, refundId, type RefundList } from '../../refunds';
 import styles from '../../refunds.module.css';
 import { sessionHeaders } from '../../session';
 import { DecisionControls } from './decision-controls';
+import { AdminShell } from '../admin-shell';
 import '../style.css';
 
 export async function generateMetadata() {
@@ -52,15 +53,13 @@ export default async function AdminRefunds({ searchParams }: {
     redirect(`${path}?${params}`);
   }
 
-  return <main className="admin-page" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
-    <Link href="/admin"> {t("بازگشت به مدیریت سایت", "Back to site administration")} </Link>
-    <h1> {t("رسیدگی به بازپرداخت‌ها", "Review refunds")} </h1>
+  return <AdminShell locale={locale} current="refunds" title={t("رسیدگی به بازپرداخت‌ها", "Review refunds")}>
     <p className={styles.note}> {t("رسیدگی در محیط آزمایشی انجام می‌شود و پولی جابه‌جا نمی‌شود.", "Refund decisions run in test mode without moving money.")} </p>
     {query.result === 'saved' && <p role="status"> {t("تصمیم ثبت شد.", "Decision saved.")} </p>}
     {query.result === 'conflict' && <p role="alert"> {t("وضعیت درخواست تغییر کرده است. وضعیت فعلی را بررسی کنید.", "The request status has changed. Check its current status.")} </p>}
     {query.result === 'invalid' && <p role="alert"> {t("تصمیم را انتخاب و تأیید کنید.", "Select and confirm your decision.")} </p>}
     {query.result === 'error' && <p role="alert"> {t("ثبت تصمیم تأیید نشد. دوباره تلاش کنید.", "Could not confirm the decision was saved. Try again.")} </p>}
-    <section aria-labelledby="refund-queue">
+    <section className="admin-section" aria-labelledby="refund-queue">
       <h2 id="refund-queue"> {t("درخواست‌ها", "Requests")} </h2>
       {!data ? <p role="alert"> {t("دریافت درخواست‌ها موقتاً ممکن نیست.", "Could not load requests at this time.")} </p> :
         !data.items.length ? <p> {t("در این صفحه درخواستی برای نمایش وجود ندارد.", "There are no requests on this page.")} </p> :
@@ -75,5 +74,5 @@ export default async function AdminRefunds({ searchParams }: {
       {after && <Link href={path}> {t("صفحهٔ اول", "First page")} </Link>}
       {data?.nextCursor && <Link href={`${path}?after=${encodeURIComponent(data.nextCursor)}`}> {t("درخواست‌های بعدی", "Next requests")} </Link>}
     </nav>}
-  </main>;
+  </AdminShell>;
 }

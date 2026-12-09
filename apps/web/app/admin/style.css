@@ -1,14 +1,42 @@
-.admin-page { max-width: 860px; }
-.admin-page h1 { margin-block: 24px; }
-.admin-page nav, .admin-page form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.admin-page nav a, .admin-page button { padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; }
-.admin-page nav a[aria-current], .admin-page button { background: var(--ink); color: var(--light); }
-.admin-page section { padding-block: 20px; }
-.admin-list { margin: 0; padding: 0; list-style: none; }
-.admin-list li { padding: 18px; background: var(--light); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.admin-list h3, .admin-list p { margin: 0 0 6px; }
-.admin-list form { margin-block-start: 12px; }
-.admin-list label { display: grid; gap: 4px; }
-.admin-list input, .admin-list select { max-width: 100%; padding: 8px; border: 1px solid var(--soft); border-radius: 8px; font: inherit; }
-.admin-list summary, .admin-list button { cursor: pointer; }
-.admin-list button { font: inherit; }
+﻿.admin-page {
+  inline-size: min(100% - 2rem, 68rem);
+  max-inline-size: none;
+  margin-block: clamp(1rem, 4vw, 2.5rem);
+}
+.admin-page > .admin-heading {
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  color: var(--text-strong);
+  background: var(--surface-panel);
+}
+.admin-page > .admin-heading a { color: var(--text-muted); font-size: var(--type-label); text-decoration: underline; }
+.admin-page > .admin-heading h1 { margin-block: var(--space-2) 0; font-size: clamp(1.6rem, 3.5vw, 2.35rem); }
+.admin-page nav, .admin-page form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); }
+.admin-tabs { margin-block: var(--space-3) var(--space-4); padding: var(--space-2); background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }
+.admin-page nav a, .admin-page button { min-block-size: var(--control-size); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-control); font: inherit; }
+.admin-page nav a { display: inline-flex; align-items: center; }
+.admin-page nav a[aria-current] { color: var(--success-text); background: var(--success-surface); border-color: var(--focus-ring); }
+.admin-page button { color: white; background: var(--accent-action); border-color: transparent; cursor: pointer; }
+.admin-page button:disabled { opacity: .6; cursor: not-allowed; }
+.admin-section { padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); }
+.admin-section h2 { margin: 0 0 var(--space-3); font-size: 1.18rem; }
+.admin-filters { padding-block-end: var(--space-3); }
+.admin-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.admin-list li { padding: var(--space-4); background: var(--surface-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.admin-list h3, .admin-list p { margin: 0 0 var(--space-1); }
+.admin-list form { margin-block-start: var(--space-3); }
+.admin-page label { display: grid; gap: var(--space-1); }
+.admin-list label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: var(--space-2); }
+.admin-page :is(input:not([type="checkbox"], [type="hidden"]), select, textarea) {
+  max-inline-size: 100%; min-inline-size: 0; min-block-size: var(--control-size);
+  padding: var(--space-2); border: 1px solid var(--border-control); border-radius: var(--radius-control);
+  background: var(--surface-panel); color: var(--text-strong); font: inherit;
+}
+.admin-page input[type="checkbox"] { accent-color: var(--focus-ring); }
+.admin-page summary { cursor: pointer; padding-block: var(--space-2); }
+.admin-page > nav:last-child { margin-block-start: var(--space-3); }
+@media (max-width: 550px) {
+  .admin-page form label { inline-size: 100%; }
+  .admin-tabs a { font-size: var(--type-label); }
+}

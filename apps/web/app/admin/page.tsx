@@ -8,6 +8,7 @@ import { changeTemplateStatus, changeUserStatus, rename, review, saveTemplate } 
 import { localizedOccasion, occasionCatalog } from '../occasion-catalog';
 import { cardThemes } from '../celebrations/card';
 import { Celebrations, Plans, Transactions, type CelebrationRow, type PlanRow, type TransactionRow } from './operations';
+import { AdminShell, adminSections } from './admin-shell';
 import './style.css';
 
 export async function generateMetadata() {
@@ -141,10 +142,7 @@ export default async function Admin({ searchParams }: {
   const locale = await interfaceLanguage(headers);
   const t = translator(locale);
   const query = await searchParams;
-  const sections = {
-    users: t('کاربران', 'Users'), reports: t('گزارش‌های محتوا', 'Content reports'), templates: t('قالب‌ها', 'Templates'),
-    celebrations: t('جشن‌ها', 'Celebrations'), transactions: t('تراکنش‌ها', 'Transactions'), plans: t('تعرفه‌ها', 'Pricing'),
-  };
+  const sections = adminSections(locale);
   const tab = query.tab && Object.hasOwn(sections, query.tab) ? query.tab as keyof typeof sections : 'users';
   const page = /^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1;
   const states = reportStates(t);
@@ -158,20 +156,13 @@ export default async function Admin({ searchParams }: {
   if (response?.status === 403) notFound();
   const data: PageData<UserRow | ReportRow | Template | CelebrationRow | TransactionRow | PlanRow> | null = response?.ok ? await response.json() : null;
 
-  return <main className="admin-page" lang={locale} dir={locale === "en-US" ? "ltr" : "rtl"}>
-    <Link href="/dashboard"> {t("بازگشت به داشبورد من", "Back to my dashboard")} </Link>
-    <h1> {t("مدیریت سایت", "Site administration")} </h1>
-    <nav aria-label={t("بخش‌های مدیریت", "Administration sections")}>
-      {Object.entries(sections).map(([key, label]) => <Link key={key} aria-current={tab === key ? 'page' : undefined}
-        href={key === 'users' ? '/admin' : `/admin?tab=${key}`}>{label}</Link>)}
-      <Link href="/admin/refunds"> {t("بازپرداخت‌ها", "Refunds")} </Link>
-    </nav>
+  return <AdminShell locale={locale} current={tab} title={t("مدیریت سایت", "Site administration")}>
     {query.result === 'saved' && <p role="status"> {t("تغییر ذخیره شد.", "Change saved.")} </p>}
     {query.result === 'conflict' && <p role="alert"> {t("این مورد تغییر کرده است. اطلاعات فعلی را دوباره بررسی کنید.", "This item has changed. Check the current details.")} </p>}
     {query.result === 'error' && <p role="alert"> {t("ذخیرهٔ تغییر تأیید نشد. اطلاعات فعلی را بررسی کنید.", "Could not confirm the change was saved. Check the current details.")} </p>}
-    <section>
-      <h2>{sections[tab]}</h2>
-      {tab === 'reports' && <form action="/admin">
+    <section className="admin-section" aria-labelledby="admin-section-title">
+      <h2 id="admin-section-title">{sections[tab]}</h2>
+      {tab === 'reports' && <form className="admin-filters" action="/admin">
         <input type="hidden" name="tab" value="reports" />
         <label>{t('وضعیت', 'Status')} <select name="status" defaultValue={filters.get('status') ?? ''}>
           <option value="">{t('همه', 'All')}</option>
@@ -197,5 +188,5 @@ export default async function Admin({ searchParams }: {
       {page > 1 && <Link href={`/admin?tab=${tab}&${pagination(page - 1)}`}> {t("صفحهٔ قبل", "Previous page")} </Link>}
       {data?.hasMore && <Link href={`/admin?tab=${tab}&${pagination(page + 1)}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
     </nav>}
-  </main>;
+  </AdminShell>;
 }
