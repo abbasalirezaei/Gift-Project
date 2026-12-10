@@ -5,6 +5,7 @@ import { prisma } from './db';
 import { RegistrationRequestDto, RequestEmailCodeDto } from './features/auth/auth.dto';
 import { AuthService, SESSION_COOKIE as COOKIE, cookieToken, requireUser as lookupSession } from './features/auth/auth.service';
 import { RequiresSession } from './features/auth/session.guard';
+import { claimPendingGifts } from './wallet-gifts';
 export { cookieToken };
 
 export async function requireUser(request: RequestLike) {
@@ -168,6 +169,10 @@ export class AuthController {
       // A verified legacy user can enroll a password without replacing the user or their celebrations.
       const upgraded = await tx.user.updateMany({ where: { email, passwordHash: null, deletedAt: null }, data });
       await tx.emailAuthChallenge.update({ where: { id: pending.id }, data: { pendingHash: null, pendingName: null } });
+      if (created.count === 1 || upgraded.count === 1) {
+        const account = await tx.user.findUniqueOrThrow({ where: { email }, select: { id: true, blockedAt: true } });
+        if (!account.blockedAt) await claimPendingGifts(tx, account.id, email);
+      }
       return created.count === 1 || upgraded.count === 1 ? 'registered' : 'existing';
     });
     if (result === 'invalid') throw invalidCode();

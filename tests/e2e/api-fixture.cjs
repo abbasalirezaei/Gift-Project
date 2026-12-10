@@ -8,6 +8,10 @@ const user = {
 };
 const token = 'a'.repeat(43);
 let accountLocale = 'fa-IR';
+let walletBalance = 100000n;
+const walletTransfers = new Map();
+const walletReservations = new Map();
+const calendarReminders = new Map();
 let catalogStickerActive = true;
 const accountSessions = [
   { id: '955856d5-3adb-4b93-97d9-85a03ab73886', current: true, createdAt: '2026-12-01T10:00:00Z', expiresAt: '2035-01-01T10:00:00Z' },
@@ -249,6 +253,34 @@ createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === '/api/account/preferences') {
     return send(200, { preferredLocale: localizationSession ? accountLocale : 'fa-IR', emailNotificationsEnabled: true });
   }
+  if (request.method === 'GET' && url.pathname === '/api/account/wallet') {
+    return send(200, { balanceToman: walletBalance.toString(), testCredit: true, items: [...walletTransfers.values()].reverse(),
+      reservations: [...walletReservations.values()] });
+  }
+  if (request.method === 'POST' && url.pathname === '/api/account/wallet/transfer') {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    if (!['recipient@example.test', 'new-recipient@example.test'].includes(body.recipient)) return send(404, {});
+    if (walletTransfers.has(body.requestId)) return send(201, { ok: true });
+    const amount = BigInt(body.amount);
+    if (amount > walletBalance) return send(400, { code: 'INSUFFICIENT_BALANCE' });
+    walletBalance -= amount;
+    if (body.recipient === 'new-recipient@example.test') {
+      walletReservations.set(body.requestId, { requestId: body.requestId, email: body.recipient, amountToman: body.amount,
+        expiresAt: new Date(Date.now() + 14 * 86400000).toISOString(), claimedAt: null, refundedAt: null });
+      return send(201, { ok: true, pending: true });
+    }
+    walletTransfers.set(body.requestId, { id: body.requestId, direction: 'sent', amountToman: body.amount, createdAt: new Date().toISOString() });
+    return send(201, { ok: true });
+  }
+  if (request.method === 'POST' && /^\/api\/account\/wallet\/pending\/[^/]+\/cancel$/.test(url.pathname)) {
+    const row = walletReservations.get(url.pathname.split('/').at(-2));
+    if (!row || row.refundedAt) return send(409, {});
+    row.refundedAt = new Date().toISOString();
+    walletBalance += BigInt(row.amountToman);
+    return send(201, { ok: true });
+  }
   if (request.method === 'GET' && url.pathname === '/api/account') return send(200, {
     profile: { ...user, preferredLocale: localizationSession ? accountLocale : 'fa-IR', emailNotificationsEnabled: true },
     payments: [], purchases: [], sessions: accountSessions.length,
@@ -264,20 +296,54 @@ createServer(async (request, response) => {
     accountSessions.pop();
     return send(201, { ok: true });
   }
-  if (request.method === 'GET' && url.pathname === '/api/calendar') {
+  if (request.method === 'GET' && ['/api/calendar', '/api/calendar/agenda'].includes(url.pathname)) {
     const from = Date.parse(url.searchParams.get('from'));
     const until = Date.parse(url.searchParams.get('until'));
-    if (!Number.isFinite(from) || !Number.isFinite(until) || from >= until) return send(400, {});
     const entries = [
       { id: '955856d5-3adb-4b93-97d9-85a03ab73886', kind: 'REMINDER', title: 'یادآوری نیلوفر', occasion: 'BIRTHDAY',
         at: '2026-12-07T21:15:00.000Z', status: 'SCHEDULED' },
       { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', kind: 'DELIVERY', title: 'جشن پاییزی', occasion: 'OTHER',
         at: '2026-12-09T12:00:00.000Z', status: 'SENT' },
+      { id: '1d4a2899-83eb-45bc-bb30-de3ebfbcd4ce', kind: 'REMINDER', title: 'سالگرد بهمن', occasion: 'ANNIVERSARY',
+        at: '2027-02-01T12:00:00.000Z', status: 'SCHEDULED' },
     ];
-    return send(200, { items: entries.filter(item => Date.parse(item.at) >= from && Date.parse(item.at) < until), truncated: false });
+    const all = [...entries, ...calendarReminders.values()].sort((a, b) => a.at.localeCompare(b.at));
+    if (url.pathname.endsWith('/agenda')) return send(200, { items: all, nextCursor: null });
+    if (!Number.isFinite(from) || !Number.isFinite(until) || from >= until) return send(400, {});
+    const items = all.filter(item => item.status !== 'CANCELLED' && Date.parse(item.at) >= from && Date.parse(item.at) < until);
+    return send(200, { items, truncated: false });
+  }
+  if (request.method === 'GET' && url.pathname === '/api/reminders/attachments') {
+    return send(200, { items: [
+      { id: '955856d5-3adb-4b93-97d9-85a03ab73886', title: 'کارت تولد آزمایشی', slug: 'card-fixture', displayMode: 'CARD' },
+      { id: '7d1bb3f4-865d-4046-831e-0094f9fa8286', title: 'برد خاطرات آزمایشی', slug: 'board-fixture', displayMode: 'BOARD' },
+    ] });
+  }
+  if (request.method === 'POST' && /^\/api\/reminders(?:\/[^/]+)?$/.test(url.pathname)) {
+    let raw = '';
+    for await (const chunk of request) raw += chunk;
+    const body = JSON.parse(raw);
+    const id = body.requestId ?? url.pathname.split('/').at(-1);
+    const existing = calendarReminders.get(id);
+    if (!body.requestId && (!existing || existing.updatedAt !== body.version)) return send(409, {});
+    if (body.action !== 'cancel' && !body.remindAt.endsWith('T06:10:00.000Z')) return send(400, {});
+    const item = body.action === 'cancel' ? { ...existing, status: 'CANCELLED' } : {
+      id, kind: 'REMINDER', title: body.recipientName, occasion: body.occasion, at: body.remindAt, status: 'SCHEDULED',
+      recipientEmail: body.recipientEmail, recipientMessage: body.recipientMessage,
+      attachedCelebrationId: body.attachedCelebrationId || null,
+      customAlerts: Array.isArray(body.alerts), alerts: body.alerts,
+      annualDay: body.annual ? 1 : null,
+    };
+    item.updatedAt = new Date().toISOString();
+    if (body.gift && (body.gift.recipient !== 'recipient@example.test' || body.gift.amount !== '25000')) return send(400, {});
+    calendarReminders.set(id, item);
+    return send(201, item);
   }
   if (request.method === 'GET' && url.pathname === '/api/notifications') {
     return send(200, { items: notificationFixture, unread: notificationFixture.filter(item => !item.readAt).length, nextCursor: null });
+  }
+  if (request.method === 'GET' && url.pathname === '/api/notifications/unread') {
+    return send(200, { unread: notificationFixture.filter(item => !item.readAt).length });
   }
   if (request.method === 'POST' && url.pathname === '/api/notifications/read-all') {
     for (const item of notificationFixture) item.readAt ??= '2026-12-08T11:00:00.000Z';

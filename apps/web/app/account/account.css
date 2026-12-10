@@ -183,3 +183,5 @@
   .account > .account-heading .text-link { font-size: var(--type-label); }
   .account-records li > form { flex-basis: 100%; }
 }
+.dashboard-form label.wallet-transfer-confirm { display: flex; align-items: center; gap: .5rem; }
+.dashboard-form label.wallet-transfer-confirm input { inline-size: 1rem; flex: none; }

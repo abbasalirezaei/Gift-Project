@@ -2,7 +2,23 @@ const dayMs = 86_400_000;
 const timeZone = 'Asia/Tehran';
 const civil = new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
 const persianDay = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', { timeZone, day: 'numeric' });
-export const eventTime = new Intl.DateTimeFormat('fa-IR', { timeZone, hour: 'numeric', minute: '2-digit' });
+const wallTime = new Intl.DateTimeFormat('sv-SE', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+export function tehranTime(date: Date) {
+  return wallTime.format(date);
+}
+
+export function reminderInstant(day: unknown, time: unknown) {
+  const date = anchorDate(day);
+  if (!date || typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  const [hours, minutes] = time.split(':').map(Number);
+  const instant = new Date(Date.parse(boundary(date)) + (hours * 60 + minutes) * 60_000);
+  return tehranDate(instant) === day && tehranTime(instant) === time ? instant : null;
+}
+
+export function daysUntil(today: string, target: string) {
+  return (Date.parse(target) - Date.parse(today)) / dayMs;
+}
 
 export function tehranDate(date: Date) {
   return civil.format(date);

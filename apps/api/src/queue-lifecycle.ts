@@ -4,6 +4,7 @@ import { enqueueDueDeliveries, startDeliveryWorker } from './scheduled-delivery-
 import { logger } from './logger';
 import { enqueueDueReminders } from './reminder-worker';
 import { enqueueDueEmail } from './notification-email';
+import { expirePendingGifts } from './wallet-gifts';
 
 @Injectable()
 export class QueueLifecycle implements OnModuleDestroy {
@@ -14,7 +15,7 @@ export class QueueLifecycle implements OnModuleDestroy {
   start() {
     this.worker = startDeliveryWorker();
     const run = () => {
-      if (!this.sweep) this.sweep = Promise.all([enqueueDueDeliveries(), enqueueDueReminders(), enqueueDueEmail()]).then(() => undefined)
+      if (!this.sweep) this.sweep = Promise.all([enqueueDueDeliveries(), enqueueDueReminders(), enqueueDueEmail(), expirePendingGifts()]).then(() => undefined)
         .catch(() => { logger.error('celebration delivery sweep failed'); })
         .finally(() => { this.sweep = undefined; });
     };

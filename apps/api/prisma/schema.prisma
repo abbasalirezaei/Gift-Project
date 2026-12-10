@@ -164,6 +164,7 @@ enum PlanPurchaseStatus {
   FAILED
 }
 model User {
+  wallet Wallet?
   giftSuggestions GiftSuggestion[]
   giftVotes       GiftVote[]
   id             String               @id @default(uuid()) @db.Uuid
@@ -193,6 +194,45 @@ model User {
   notifications   Notification[]
   planPurchases   PlanPurchase[]
   @@index([avatarId])
+}
+
+model Wallet {
+  userId String @id @db.Uuid
+  balanceToman BigInt
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sent WalletTransfer[] @relation("WalletSender")
+  received WalletTransfer[] @relation("WalletRecipient")
+  reserved PendingWalletGift[]
+}
+
+model PendingWalletGift {
+  senderId String @db.Uuid
+  requestId String @db.Uuid
+  email String
+  amountToman BigInt
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  claimedAt DateTime?
+  refundedAt DateTime?
+  sender Wallet @relation(fields: [senderId], references: [userId], onDelete: Restrict)
+
+  @@id([senderId, requestId])
+  @@index([email, claimedAt, refundedAt, expiresAt])
+  @@index([claimedAt, refundedAt, expiresAt])
+}
+
+model WalletTransfer {
+  senderId String @db.Uuid
+  requestId String @db.Uuid
+  recipientId String @db.Uuid
+  amountToman BigInt
+  createdAt DateTime @default(now())
+  sender Wallet @relation("WalletSender", fields: [senderId], references: [userId], onDelete: Restrict)
+  recipient Wallet @relation("WalletRecipient", fields: [recipientId], references: [userId], onDelete: Restrict)
+
+  @@id([senderId, requestId])
+  @@index([recipientId, createdAt])
+  @@index([senderId, createdAt])
 }
 
 model EmailAuthChallenge {
@@ -261,6 +301,8 @@ model Celebration {
   giftSelection   GiftSelection?
   pageViews      CelebrationPageView[]
   reminders      OccasionReminder[]
+  attachedReminders OccasionReminder[] @relation("ReminderAttachment")
+  attachedDeliveries NotificationDelivery[] @relation("DeliveryAttachment")
   scheduledDelivery ScheduledDelivery?
   contributions  Contribution[]
   coverId        String?               @db.Uuid
@@ -656,6 +698,14 @@ model OccasionReminder {
   occasion       Occasion
   recipientName  String
   remindAt       DateTime
+  advanceNotifiedFor DateTime?
+  customAlerts Boolean @default(false)
+  annualDay Int?
+  alerts OccasionAlert[]
+  recipientEmail String?
+  recipientMessage String?
+  attachedCelebrationId String? @db.Uuid
+  attachedCelebration Celebration? @relation("ReminderAttachment", fields: [attachedCelebrationId], references: [id], onDelete: SetNull)
   status         ReminderStatus @default(SCHEDULED)
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -664,6 +714,21 @@ model OccasionReminder {
 
   @@index([status, remindAt])
   @@index([userId, remindAt])
+  @@index([attachedCelebrationId])
+}
+
+model OccasionAlert {
+  id String @id @default(uuid()) @db.Uuid
+  reminderId String @db.Uuid
+  dueAt DateTime
+  inApp Boolean
+  email Boolean
+  sentAt DateTime?
+  repeat Boolean @default(true)
+  reminder OccasionReminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, dueAt])
+  @@index([sentAt, dueAt])
 }
 
 model Notification {
@@ -672,6 +737,7 @@ model Notification {
   type      NotificationType
   payload   Json
   readAt    DateTime?
+  visible Boolean @default(true)
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries NotificationDelivery[]
@@ -685,6 +751,10 @@ model NotificationDelivery {
   channel           DeliveryChannel
   status            DeliveryStatus @default(PENDING)
   providerReference String?
+  recipientEmail    String?
+  recipientMessage  String?
+  attachedCelebrationId String? @db.Uuid
+  attachedCelebration Celebration? @relation("DeliveryAttachment", fields: [attachedCelebrationId], references: [id], onDelete: SetNull)
   attempts          Int            @default(0)
   lastError         String?
   nextAttemptAt     DateTime?
@@ -695,6 +765,7 @@ model NotificationDelivery {
 
   @@unique([notificationId, channel])
   @@index([status, nextAttemptAt])
+  @@index([attachedCelebrationId])
 }
 
 model ScheduledDelivery {

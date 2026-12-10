@@ -10,6 +10,7 @@ import { AccountShell } from './account-shell';
 import { translator } from './language';
 import { browserLanguage, languageCookie } from '../interface-language';
 import { MediaAttachment } from '../media/attachment';
+import { AccountWallet } from './wallet';
 import { mediaImageUrl } from '../media/urls';
 import '../dashboard/dashboard.css';
 
@@ -133,6 +134,7 @@ export async function AccountView({ searchParams, area }: AccountPageProps & { a
   const numberFormat = new Intl.NumberFormat(locale);
   const sessionDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
   return <AccountShell locale={locale} area={area} title={t('حساب کاربری', 'Your account')}>
+    {area === 'profile' && <AccountWallet headers={headers} locale={locale} result={result} />}
     {area === 'profile' ? <section className="account-section" aria-labelledby="account-profile-title">
       <div className="account-identity">
         {user.avatarId ? <AccountImage src={mediaImageUrl(user.avatarId)} alt={t('عکس پروفایل', 'Profile picture')} locale={locale} avatar /> :

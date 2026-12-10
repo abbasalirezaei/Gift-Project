@@ -11,6 +11,11 @@ export function notificationText(type: NotificationType, payload: Prisma.JsonVal
   const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
   const recipient = typeof data.recipientName === 'string' ? data.recipientName : '';
   const celebration = typeof data.title === 'string' ? data.title : '';
+  if (type === 'REMINDER' && data.phase === 'advance') {
+    return locale === 'en-US'
+      ? { title: 'Upcoming occasion', body: `The occasion for ${recipient} is coming up soon.` }
+      : { title: 'مناسبت نزدیک است', body: `مناسبت «${recipient}» نزدیک است. حواست به تاریخش باشد.` };
+  }
   if (locale === 'en-US') {
     if (type === 'REMINDER') return { title: 'Occasion reminder', body: recipient ? `Your reminder for ${recipient} is due.` : 'Your occasion reminder is due.' };
     if (type === 'DELIVERY') return { title: 'Celebration delivery', body: `“${celebration}” is ready for its recipient.` };
@@ -26,12 +31,18 @@ export function notificationText(type: NotificationType, payload: Prisma.JsonVal
 @Controller('notifications')
 @RequiresSession()
 export class NotificationsController {
+  @Get('unread')
+  @Header('Cache-Control', 'private, no-store')
+  async unread(@Req() request: Parameters<typeof requireUser>[0]) {
+    const user = await requireUser(request);
+    return { unread: await prisma.notification.count({ where: { userId: user.id, readAt: null, visible: true } }) };
+  }
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async list(@Req() request: Parameters<typeof requireUser>[0], @Query('after') after?: string, @Query('locale') locale?: string) {
     const user = await requireUser(request);
     if (after !== undefined && (typeof after !== 'string' || !uuid.test(after))) throw new BadRequestException('صفحهٔ اعلان‌ها معتبر نیست.');
-    const scope = { userId: user.id };
+    const scope = { userId: user.id, visible: true };
     const anchor = after ? await prisma.notification.findFirst({ where: { ...scope, id: after }, select: { id: true, createdAt: true } }) : null;
     if (after && !anchor) throw new BadRequestException('صفحهٔ اعلان‌ها معتبر نیست.');
     const [rows, unread] = await Promise.all([
@@ -52,7 +63,7 @@ export class NotificationsController {
   @Header('Cache-Control', 'private, no-store')
   async readAll(@Req() request: Parameters<typeof requireUser>[0]) {
     const user = await requireUser(request);
-    const { count } = await prisma.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
+    const { count } = await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, visible: true }, data: { readAt: new Date() } });
     return { count };
   }
 
@@ -60,7 +71,7 @@ export class NotificationsController {
   @Header('Cache-Control', 'private, no-store')
   async read(@Req() request: Parameters<typeof requireUser>[0], @Param('id', ParseUUIDPipe) id: string) {
     const user = await requireUser(request);
-    const where = { id, userId: user.id };
+    const where = { id, userId: user.id, visible: true };
     const { count } = await prisma.notification.updateMany({ where: { ...where, readAt: null }, data: { readAt: new Date() } });
     if (!count && !await prisma.notification.findFirst({ where, select: { id: true } })) throw new NotFoundException('اعلان در دسترس نیست.');
     return { ok: true };
