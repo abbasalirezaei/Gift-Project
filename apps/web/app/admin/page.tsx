@@ -60,7 +60,7 @@ function TemplateForm({ row, page, locale }: { row?: Template; page: number; loc
       {cardThemes.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
     </select></label>
     <label> {t("ترتیب نمایش", "Display order")} <input name="sortOrder" type="number" min={0} max={10000} required defaultValue={row?.sortOrder ?? 0} /></label>
-    <button>{row ? t("ذخیرهٔ تغییرات", "Save changes") : t("ایجاد پیش‌نویس", "Create draft")}</button>
+    <button className="primary">{row ? t("ذخیرهٔ تغییرات", "Save changes") : t("ایجاد پیش‌نویس", "Create draft")}</button>
   </form>;
 }
 
@@ -78,7 +78,7 @@ function Templates({ rows, page, locale }: { rows: Template[]; page: number; loc
         {Object.entries(states).filter(([status]) => status !== row.status).map(([status, title]) =>
           <option key={status} value={status}>{title}</option>)}
       </select></label>
-      <button> {t("تغییر وضعیت", "Change status")} </button>
+      <button className="primary"> {t("تغییر وضعیت", "Change status")} </button>
     </form>
   </li>)}</ul>;
 }
@@ -95,7 +95,7 @@ function Users({ rows, page, locale }: { rows: UserRow[]; page: number; locale: 
       <form action={rename.bind(null, row.id, page)}>
         <input type="hidden" name="previous" value={row.displayName} />
         <label> {t("نام نمایشی", "Display name")} <input name="displayName" defaultValue={row.displayName} maxLength={100} required /></label>
-        <button> {t("ذخیرهٔ نام", "Save name")} </button>
+        <button className="primary"> {t("ذخیرهٔ نام", "Save name")} </button>
       </form>
     </details>
     <details>
@@ -103,7 +103,7 @@ function Users({ rows, page, locale }: { rows: UserRow[]; page: number; locale: 
       <form action={changeUserStatus.bind(null, row.id, page, row.blockedAt ?? null)}>
         {!row.blockedAt && <p>{t('ورودهای فعال این کاربر بسته می‌شوند.', 'This user will be signed out of all active sessions.')}</p>}
         <label><input type="checkbox" name="confirmed" required /> {t('تغییر وضعیت حساب را تأیید می‌کنم', 'I confirm the account status change')}</label>
-        <button>{t('ثبت وضعیت حساب', 'Save account status')}</button>
+        <button className="primary">{t('ثبت وضعیت حساب', 'Save account status')}</button>
       </form>
     </details></>}
   </li>)}</ul>;
@@ -130,14 +130,14 @@ function Reports({ rows, page, locale, filters }: { rows: ReportRow[]; page: num
             <option key={key} value={key}>{label}</option>)}
         </select></label>
         <label>{t('یادداشت رسیدگی', 'Review note')} <textarea name="resolutionNote" defaultValue={row.resolutionNote ?? ''} maxLength={2000} dir="auto" /></label>
-        <button> {t("ثبت وضعیت", "Save status")} </button>
+        <button className="primary"> {t("ثبت وضعیت", "Save status")} </button>
       </form>
     </details>
   </li>)}</ul>;
 }
 
 export default async function Admin({ searchParams }: {
-  searchParams: Promise<{ tab?: string; page?: string; result?: string; status?: string; type?: string; action?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string; result?: string; status?: string; type?: string; action?: string; range?: string; owner?: string }>;
 }) {
   const headers = await sessionHeaders();
   if (!headers) redirect('/login');
@@ -145,11 +145,19 @@ export default async function Admin({ searchParams }: {
   const t = translator(locale);
   const query = await searchParams;
   const sections = adminSections(locale);
-  const tab = query.tab && Object.hasOwn(sections, query.tab) ? query.tab as keyof typeof sections : 'users';
+  const tab = query.tab && Object.hasOwn(sections, query.tab) ? query.tab as keyof typeof sections : 'dashboard';
+
+  if (tab === 'dashboard') return <AdminDashboardPage range={query.range} />;
   if (tab === 'catalog') return <AdminCatalog locale={locale} headers={headers} result={query.result} />;
-  const page = /^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1;
-  if (tab === 'audit-logs') return <AdminAudit locale={locale} headers={headers} page={page} action={query.action} />;
+  if (tab === 'media') return <AdminMediaPage page={query.page} status={query.status} owner={query.owner} result={query.result} />;
+  if (tab === 'gifts') return <AdminGiftsPage page={query.page} result={query.result} />;
+  if (tab === 'wallets') return <AdminWalletsPage page={query.page} result={query.result} />;
+  if (tab === 'notifications') return <AdminNotificationsPage page={query.page} result={query.result} />;
+  if (tab === 'invitations') return <AdminInvitationsPage page={query.page} result={query.result} />;
+  if (tab === 'audit-logs') return <AdminAudit locale={locale} headers={headers} page={/^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1} action={query.action} />;
   if (tab === 'system-settings') return <AdminSystemSettings locale={locale} headers={headers} result={query.result} />;
+
+  const page = /^[1-9]\d{0,5}$/.test(query.page ?? '') ? Number(query.page) : 1;
   const states = reportStates(t);
   const types = reportTypes(t);
   const filters = new URLSearchParams();
@@ -162,9 +170,9 @@ export default async function Admin({ searchParams }: {
   const data: PageData<UserRow | ReportRow | Template | CelebrationRow | TransactionRow | PlanRow> | null = response?.ok ? await response.json() : null;
 
   return <AdminShell locale={locale} current={tab} title={t("مدیریت سایت", "Site administration")}>
-    {query.result === 'saved' && <p role="status"> {t("تغییر ذخیره شد.", "Change saved.")} </p>}
-    {query.result === 'conflict' && <p role="alert"> {t("این مورد تغییر کرده است. اطلاعات فعلی را دوباره بررسی کنید.", "This item has changed. Check the current details.")} </p>}
-    {query.result === 'error' && <p role="alert"> {t("ذخیرهٔ تغییر تأیید نشد. اطلاعات فعلی را بررسی کنید.", "Could not confirm the change was saved. Check the current details.")} </p>}
+    {query.result === 'saved' && <p role="status" className="alert">{t("تغییر ذخیره شد.", "Change saved.")} </p>}
+    {query.result === 'conflict' && <p role="alert" className="alert">{t("این مورد تغییر کرده است. اطلاعات فعلی را دوباره بررسی کنید.", "This item has changed. Check the current details.")} </p>}
+    {query.result === 'error' && <p role="alert" className="alert">{t("ذخیرهٔ تغییر تأیید نشد. اطلاعات فعلی را بررسی کنید.", "Could not confirm the change was saved. Check the current details.")} </p>}
     <section className="admin-section" aria-labelledby="admin-section-title">
       <h2 id="admin-section-title">{sections[tab]}</h2>
       {tab === 'reports' && <form className="admin-filters" action="/admin">
@@ -177,10 +185,10 @@ export default async function Admin({ searchParams }: {
           <option value="">{t('همه', 'All')}</option>
           {Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>
-        <button>{t('اعمال فیلتر', 'Apply filters')}</button>
+        <button className="primary">{t('اعمال فیلتر', 'Apply filters')}</button>
       </form>}
       {tab === 'templates' && data && <details><summary> {t("قالب جدید", "New template")} </summary><TemplateForm page={page} locale={locale} /></details>}
-      {!data ? <p role="alert"> {t("دریافت اطلاعات موقتاً ممکن نیست.", "Could not load data at this time.")} </p> :
+      {!data ? <p role="alert" className="alert"> {t("دریافت اطلاعات موقتاً ممکن نیست.", "Could not load data at this time.")} </p> :
         !data.items.length ? <p>{t("موردی در این صفحه نیست.", "There are no items on this page.")}</p> :
         tab === 'users' ? <Users rows={data.items as UserRow[]} page={page} locale={locale} /> :
           tab === 'templates' ? <Templates rows={data.items as Template[]} page={page} locale={locale} /> :
@@ -189,9 +197,39 @@ export default async function Admin({ searchParams }: {
           tab === 'plans' ? <Plans rows={data.items as PlanRow[]} page={page} locale={locale} /> :
           <Reports rows={data.items as ReportRow[]} page={page} locale={locale} filters={filters.toString()} />}
     </section>
-    {(page > 1 || data?.hasMore) && <nav aria-label={t("صفحه‌بندی", "Pagination")}>
+    {(page > 1 || data?.hasMore) && <nav className="admin-pagination" aria-label={t("صفحه‌بندی", "Pagination")}>
       {page > 1 && <Link href={`/admin?tab=${tab}&${pagination(page - 1)}`}> {t("صفحهٔ قبل", "Previous page")} </Link>}
       {data?.hasMore && <Link href={`/admin?tab=${tab}&${pagination(page + 1)}`}> {t("صفحهٔ بعد", "Next page")} </Link>}
     </nav>}
   </AdminShell>;
+}
+
+async function AdminDashboardPage({ range }: { range?: string }) {
+  const mod = await import('./dashboard/page');
+  return <mod.default searchParams={Promise.resolve({ range })} />;
+}
+
+async function AdminMediaPage({ page, status, owner, result }: { page?: string; status?: string; owner?: string; result?: string }) {
+  const mod = await import('./media/page');
+  return <mod.default searchParams={Promise.resolve({ page, status, owner, result })} />;
+}
+
+async function AdminGiftsPage({ page, result }: { page?: string; result?: string }) {
+  const mod = await import('./gifts/page');
+  return <mod.default searchParams={Promise.resolve({ page, result })} />;
+}
+
+async function AdminWalletsPage({ page, result }: { page?: string; result?: string }) {
+  const mod = await import('./wallets/page');
+  return <mod.default searchParams={Promise.resolve({ page, result })} />;
+}
+
+async function AdminNotificationsPage({ page, result }: { page?: string; result?: string }) {
+  const mod = await import('./notifications/page');
+  return <mod.default searchParams={Promise.resolve({ page, result })} />;
+}
+
+async function AdminInvitationsPage({ page, result }: { page?: string; result?: string }) {
+  const mod = await import('./invitations/page');
+  return <mod.default searchParams={Promise.resolve({ page, result })} />;
 }

@@ -338,6 +338,7 @@
 }
 
 .wizard-preview .celebration-card-paper { padding: clamp(18px, 2.5vw, 34px) 12px; }
+.wizard-preview .viewer-reader { padding: 10px; }
 .wizard-preview .celebration-card-title { font-size: clamp(1.15rem, 2.2vw, 1.7rem); }
 .wizard-preview .celebration-card-copy { font-size: .86rem; }
 .wizard-preview .celebration-card { overflow-wrap: anywhere; }

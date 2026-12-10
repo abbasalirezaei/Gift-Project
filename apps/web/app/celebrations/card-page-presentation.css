@@ -19,7 +19,6 @@
   border-radius: 0;
 }
 
-:is(.card-document-cover, .card-studio-legacy) .celebration-card[data-printed][data-mode="cover"] { padding-block-start: 55%; }
 
 .card-document-layer, .card-studio-layer {
   position: absolute;

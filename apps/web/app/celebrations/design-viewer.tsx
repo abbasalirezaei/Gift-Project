@@ -16,19 +16,23 @@ import { CardPagePresentation } from './card-page-presentation';
 import './design-viewer.css';
 
 type Note = CelebrationMessagePage['items'][number];
-type ReaderPage = { kind: 'cover' | 'back' } | { kind: 'messages'; notes: Note[] } | { kind: 'design'; page: CardPage; lead: boolean };
+type ReaderPage = { kind: 'cover' | 'inside' | 'back' } | { kind: 'messages'; notes: Note[] } | { kind: 'design'; page: CardPage; lead: boolean };
 const notesPerPage = 2;
 
-function buildPages(notes: Note[], design?: CelebrationDesignDocument | null): ReaderPage[] {
+function buildSpreads(notes: Note[], design?: CelebrationDesignDocument | null): ReaderPage[][] {
   const pages: ReaderPage[] = design?.kind === 'CARD'
     ? design.document.pages.map((page, index) => ({ kind: 'design', page, lead: index === 0 }))
     : [{ kind: 'cover' }];
+  const cover = pages.shift() ?? { kind: 'cover' as const };
+  pages.unshift({ kind: 'inside' });
   for (let index = 0; index < notes.length; index += notesPerPage) {
     pages.push({ kind: 'messages', notes: notes.slice(index, index + notesPerPage) });
   }
   if (!notes.length) pages.push({ kind: 'messages', notes: [] });
-  pages.push({ kind: 'back' });
-  return pages;
+  const spreads = [[cover]];
+  for (let index = 0; index < pages.length; index += 2) spreads.push(pages.slice(index, index + 2));
+  spreads.push([{ kind: 'back' }]);
+  return spreads;
 }
 
 function MessageNote({ note, slug }: { note: Note; slug: string }) {
@@ -65,7 +69,7 @@ function CoverImage({ celebration }: { celebration: Celebration }) {
 
 function CardReader({ celebration, pages, page, onPageChange, preview }: {
   celebration: Celebration;
-  pages: ReaderPage[];
+  pages: ReaderPage[][];
   page: number;
   onPageChange: (page: number) => void;
   preview: boolean;
@@ -117,15 +121,26 @@ function CardReader({ celebration, pages, page, onPageChange, preview }: {
     }, 130);
   }
 
-  const pageLabel = t(`صفحهٔ ${number.format(page + 1)} از ${number.format(pages.length)}`, `Page ${page + 1} of ${pages.length}`);
+  const pageLabel = page === 0 ? t('جلد کارت', 'Front cover') : page === pages.length - 1
+    ? t('پشت جلد', 'Back cover')
+    : t(`داخل کارت · ${number.format(page)} از ${number.format(pages.length - 2)}`, `Inside · ${page} of ${pages.length - 2}`);
 
   return (
     <div className="viewer-reader">
       <div className="viewer-pages" aria-label={t("صفحه‌های کارت", "Card pages")} ref={viewportRef} onScroll={updatePageAfterScroll}>
-        {pages.map((item, index) => (
-          <div className="viewer-page" key={item.kind === 'design' ? `design-${item.page.id}` : item.kind === 'messages' ? item.notes[0]?.id ?? 'empty' : item.kind}
-            aria-hidden={page !== index}>
+        {pages.map((spread, index) => (
+          <div className="viewer-page" key={index} aria-hidden={page !== index} inert={page !== index}
+            data-spread={index > 0 && index < pages.length - 1}>
+            {spread.map((item, leaf) => <div className="viewer-leaf" data-kind={item.kind} key={leaf}>
             {item.kind === 'cover' && <Cover celebration={celebration} />}
+            {item.kind === 'inside' && <section className="viewer-inside">
+              {(celebration.appearance?.recipient || celebration.beneficiary?.displayName) &&
+                <p>{t('برای', 'For')} <bdi>{celebration.appearance?.recipient || celebration.beneficiary?.displayName}</bdi></p>}
+              <h2 dir="auto">{celebration.appearance?.title || celebration.title}</h2>
+              {(celebration.appearance?.dedication || celebration.description) &&
+                <p dir="auto">{celebration.appearance?.dedication || celebration.description}</p>}
+              {celebration.appearance?.sender && <p>{t('از طرف', 'From')} <bdi>{celebration.appearance.sender}</bdi></p>}
+            </section>}
             {item.kind === 'design' && <>
               <CardPagePresentation page={item.page} celebration={celebration} preview={preview}
                 cover={item.lead ? <Cover celebration={{ ...celebration, coverId: null }} /> : undefined} />
@@ -144,6 +159,7 @@ function CardReader({ celebration, pages, page, onPageChange, preview }: {
                 <p> {t("پایان کارت", "End of card")} </p>
               </div>
             )}
+            </div>)}
           </div>
         ))}
       </div>
@@ -188,11 +204,12 @@ function Board({ celebration, design, notes, compact, preview }: {
   );
 }
 
-export function DesignViewer({ celebration, draftDesign, loadMore, compact = false }: {
+export function DesignViewer({ celebration, draftDesign, loadMore, compact = false, bookPreview = false }: {
   celebration: Celebration;
   draftDesign?: CelebrationDesignDocument | null;
   loadMore?: (cursor: string) => Promise<CelebrationMessagePage | null>;
   compact?: boolean;
+  bookPreview?: boolean;
 }) {
   const t = translator(useInterfaceLanguage());
   const initialCursor = celebration.messagePage?.nextCursor ?? null;
@@ -206,7 +223,7 @@ export function DesignViewer({ celebration, draftDesign, loadMore, compact = fal
   const cursor = loaded ? loaded.nextCursor : initialCursor;
   const design = draftDesign ?? celebration.publishedDesign;
   const preview = draftDesign != null;
-  const pages = buildPages(notes, design);
+  const pages = buildSpreads(notes, design);
   const activePage = Math.min(page, pages.length - 1);
   const isBoard = celebration.displayMode === 'BOARD';
 
@@ -234,7 +251,7 @@ export function DesignViewer({ celebration, draftDesign, loadMore, compact = fal
     return (
       <>
         {isBoard ? <Board celebration={celebration} design={design} notes={notes} compact={compact} preview={preview} /> :
-          compact && !notes.length && !design ? <Cover celebration={celebration} /> :
+          compact && !bookPreview && !notes.length && !design ? <Cover celebration={celebration} /> :
           <CardReader celebration={celebration} pages={pages} page={activePage} onPageChange={setPage} preview={preview} />}
         {loadMore && cursor && (
           <div className="viewer-more">

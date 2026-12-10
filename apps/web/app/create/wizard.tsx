@@ -4,7 +4,8 @@ import { translator } from '../account/language';
 import { useInterfaceLanguage } from '../interface-language-context';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { cardThemes, CelebrationCard } from '../celebrations/card';
+import { cardThemes, englishCardThemes, CelebrationCard } from '../celebrations/card';
+import { DesignViewer } from '../celebrations/design-viewer';
 import { templateArtwork } from '../celebrations/template-artwork';
 import { designAssets } from '@gift/shared';
 import { defaultAppearance } from '../celebrations/appearance';
@@ -40,7 +41,7 @@ export function CreationWizard({ accountId, initialTheme, initialMode, initialTe
   const number = new Intl.NumberFormat(locale);
   const occasions = locale === "en-US" ? { BIRTHDAY: "Birthday", WEDDING: "Wedding", ANNIVERSARY: "Anniversary", GRADUATION: "Graduation", OTHER: "Other" } : occasionLabels;
   const themes: Record<string, string> = locale === "en-US"
-    ? { HELLO_BABY: "Hello Baby", TAZHIB: "Coral Orbit", HAFT_RANG: "Paper Fold", GOL_MORGH: "Lilac Blossom" }
+    ? englishCardThemes
     : Object.fromEntries(cardThemes);
   const router = useRouter();
   const key = `gift:creation-draft:v1:${accountId}`;
@@ -331,9 +332,13 @@ export function CreationWizard({ accountId, initialTheme, initialMode, initialTe
             <button type="button" disabled={busy} aria-pressed={displayMode === 'CARD'} onClick={() => update('displayMode', 'CARD')}>{t("کارت", "Card")}</button>
             <button type="button" disabled={busy} aria-pressed={displayMode === 'BOARD'} onClick={() => update('displayMode', 'BOARD')}>{t("برد پیام‌ها", "Message board")}</button>
           </div>
-          <CelebrationCard mode={displayMode === 'BOARD' ? 'board' : 'cover'} theme={draft.cardTheme} title={draft.title.trim() || t("عنوان کارت شما", "Your card title")}
+          {displayMode === 'CARD' ? <DesignViewer compact bookPreview celebration={{
+            slug: '', displayMode, cardTheme: draft.cardTheme, title: draft.title.trim() || t('عنوان کارت شما', 'Your card title'),
+            description: draft.description.trim(), beneficiary: { displayName: draft.beneficiaryName.trim() },
+            appearance: draft.coverFont ? { ...defaultAppearance, font: draft.coverFont } : undefined,
+          }} /> : <CelebrationCard mode="board" theme={draft.cardTheme} title={draft.title.trim() || t("عنوان کارت شما", "Your card title")}
             appearance={draft.coverFont ? { ...defaultAppearance, font: draft.coverFont } : undefined}
-            beneficiary={draft.beneficiaryName.trim()} description={draft.description.trim()} />
+            beneficiary={draft.beneficiaryName.trim()} description={draft.description.trim()} />}
         </aside>
       </div>
     </div>

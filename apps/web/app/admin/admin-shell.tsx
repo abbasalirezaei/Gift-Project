@@ -6,10 +6,16 @@ import './style.css';
 export function adminSections(locale: string) {
   const t = translator(locale);
   return {
+    dashboard: t('داشبورد', 'Dashboard'),
     users: t('کاربران', 'Users'), reports: t('گزارش‌های محتوا', 'Content reports'),
     templates: t('قالب‌ها', 'Templates'), celebrations: t('جشن‌ها', 'Celebrations'),
     transactions: t('تراکنش‌ها', 'Transactions'), plans: t('تعرفه‌ها', 'Pricing'),
     catalog: t('دارایی‌ها و مناسبت‌ها', 'Assets and occasions'),
+    media: t('مدیا و فایل‌ها', 'Media and files'),
+    gifts: t('هدیه‌ها و پیشنهادها', 'Gifts and suggestions'),
+    wallets: t('کیف پول‌ها', 'Wallets'),
+    notifications: t('اعلانات', 'Notifications'),
+    invitations: t('دعوت‌نامه‌ها', 'Invitations'),
     'audit-logs': t('سوابق مدیریت', 'Audit logs'),
     'system-settings': t('تنظیمات سیستم', 'System settings'),
   };

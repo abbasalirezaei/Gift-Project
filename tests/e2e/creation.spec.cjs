@@ -1,5 +1,29 @@
 const { expect, test } = require('@playwright/test');
 
+test('the card preview opens to an inside spread and ends at the back cover', async ({ context, page, baseURL }, testInfo) => {
+  await context.addCookies([{ name: 'gift_session', value: 'a'.repeat(43), url: baseURL }]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/create');
+  await page.getByLabel('عنوان کارت').fill('جشن تازه');
+  const viewer = page.getByRole('region', { name: 'نمای کارت' });
+  await expect(viewer.locator('.viewer-leaf[data-kind="cover"] .celebration-card')).toHaveCSS('background-image', /card-photos\/birthday\.webp/);
+  const next = viewer.getByRole('button', { name: 'صفحهٔ بعد' });
+  await next.click();
+  await expect(viewer.getByRole('heading', { name: 'جشن تازه', exact: true })).toBeVisible();
+  await expect(viewer.getByRole('heading', { name: 'پیام‌های کارت' })).toBeVisible();
+  const spread = viewer.locator('.viewer-page[aria-hidden="false"]');
+  await expect(spread).toHaveAttribute('data-spread', 'true');
+  await expect(spread.locator('.viewer-leaf')).toHaveCount(2);
+  for (const width of [1440, 768, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await viewer.screenshot({ path: testInfo.outputPath(`card-spread-${width}.png`), caret: 'initial' });
+  }
+  await next.click();
+  await expect(viewer.getByRole('status')).toHaveText('پشت جلد');
+  await expect(next).toBeDisabled();
+});
+
 test('password login reports a failure and resumes the intended wizard', async ({ page }) => {
   await page.goto('/create');
   await expect(page).toHaveURL(/\/login\?create=1/);

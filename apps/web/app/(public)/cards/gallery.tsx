@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { templateArtwork } from '../../celebrations/template-artwork';
 import { localizedOccasion, occasionCatalog } from '../../occasion-catalog';
 import { PublicFooter, PublicHeader } from '../../homepage';
-import { cardThemes, CelebrationCard } from '../../celebrations/card';
+import { cardThemes, englishCardThemes, CelebrationCard } from '../../celebrations/card';
 import { giftApi } from '../../data';
 import { selectedCardTheme, selectedDisplayMode } from '../../template-selection';
 import '../public.css';
@@ -61,7 +61,7 @@ export async function Gallery({ query, occasion }: { query: GalleryQuery; occasi
   const categories = occasion ? [occasion, ...children] : catalog;
   const published = await publishedTemplates(categories, mode, access);
   const entries: GalleryEntry[] = published ?? (access === 'premium' ? [] : categories).map((category) => ({ ...category, occasionSlug: category.slug }));
-  const themeName = (entry: GalleryEntry) => t(cardThemes.find(([key]) => key === entry.theme)?.[1] ?? '', { HELLO_BABY: 'Hello Baby', TAZHIB: 'Coral Orbit', HAFT_RANG: 'Paper Fold', GOL_MORGH: 'Lilac Blossom' }[entry.theme]);
+  const themeName = (entry: GalleryEntry) => t(cardThemes.find(([key]) => key === entry.theme)?.[1] ?? '', englishCardThemes[entry.theme]);
   const results = entries.filter((entry) =>
     `${entry.title} ${entry.description} ${themeName(entry)}`.toLocaleLowerCase(locale).includes(q.toLocaleLowerCase(locale)));
   if (sort === 'title') results.sort((a, b) => a.title.localeCompare(b.title, locale));

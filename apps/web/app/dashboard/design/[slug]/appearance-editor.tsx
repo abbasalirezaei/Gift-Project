@@ -4,16 +4,11 @@ import { useState } from 'react';
 import { designAssets } from '@gift/shared';
 import type { Celebration } from '../../../data';
 import { defaultAppearance, type Appearance } from '../../../celebrations/appearance';
-import { CelebrationCard } from '../../../celebrations/card';
+import { cardThemes, CelebrationCard } from '../../../celebrations/card';
 import { templateArtwork } from '../../../celebrations/template-artwork';
 import { Button } from '../../../components';
 
-const backgrounds = [
-  { value: 'HELLO_BABY', label: 'سلام کوچولو', category: 'تولد نوزاد' },
-  { value: 'TAZHIB', label: 'مدار مرجانی', category: 'تزئینی' },
-  { value: 'HAFT_RANG', label: 'تای کاغذ', category: 'تزئینی' },
-  { value: 'GOL_MORGH', label: 'شکوفهٔ یاسی', category: 'طبیعت' },
-] as const;
+const backgrounds = cardThemes.map(([value, label]) => ({ value, label, category: 'عکاسی' }));
 const icons = [['', 'بدون نماد'], ['✦', 'درخشش'], ['♥', 'قلب'], ['❀', 'گل'], ['☀', 'خورشید'], ['★', 'ستاره']] as const;
 
 type LibraryItem = { id: string; name: string };

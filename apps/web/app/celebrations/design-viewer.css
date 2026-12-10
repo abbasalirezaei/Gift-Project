@@ -42,6 +42,11 @@
   display: grid;
   gap: 12px;
   min-inline-size: 0;
+  padding: clamp(10px, 3vw, 24px);
+  border: 1px solid var(--viewer-line);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 85% 12%, #f5e5c4, transparent 62%), linear-gradient(145deg, #eaf0e8, #e8dfd1);
+  container-type: inline-size;
 }
 
 .viewer-pages {
@@ -60,10 +65,63 @@
 .viewer-page {
   flex: 0 0 100%;
   min-inline-size: 0;
+  display: grid;
+  justify-items: center;
+  padding-block: 4px 10px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
 
+.viewer-leaf {
+  display: grid;
+  align-content: stretch;
+  inline-size: min(100%, 22rem);
+  min-inline-size: 0;
+}
+
+.viewer-leaf[data-kind="cover"] { gap: 8px; }
+.viewer-leaf[data-kind="cover"] .celebration-card { aspect-ratio: 5 / 7; }
+.viewer-leaf[data-kind="cover"] .celebration-card:not([data-custom]) { align-items: start; }
+.viewer-leaf[data-kind="cover"] .celebration-card:not([data-custom]) .celebration-card-paper {
+  color: #fffdf6;
+  --card-ink: #fffdf6;
+  background: #172620d9;
+  border-color: transparent;
+}
+.viewer-inside {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: .6rem;
+  min-block-size: clamp(200px, 56cqi, 25rem);
+  padding: clamp(18px, 5cqi, 38px);
+  border: 1px solid var(--viewer-line);
+  border-radius: 14px;
+  background: var(--viewer-paper);
+  border-block-start: 4px solid #c6934e;
+  overflow-wrap: anywhere;
+}
+.viewer-inside :is(h2, p) { margin: 0; }
+.viewer-inside h2 { font-size: clamp(1.1rem, 5cqi, 1.65rem); color: var(--viewer-green); }
+.viewer-inside p { color: var(--soft); white-space: pre-wrap; }
+.viewer-page[data-spread="true"] { gap: 2px; }
+@container (min-width: 335px) {
+  .viewer-page[data-spread="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: stretch;
+    max-inline-size: 100%;
+    padding-inline: max(0px, calc((100% - 44rem) / 2));
+  }
+  .viewer-page[data-spread="true"] .viewer-leaf { inline-size: 100%; }
+  .viewer-page[data-spread="true"] .viewer-leaf:first-child :is(.viewer-inside, .viewer-page-paper) {
+    border-start-end-radius: 3px;
+    border-end-end-radius: 3px;
+  }
+  .viewer-page[data-spread="true"] .viewer-leaf:nth-child(2) .viewer-page-paper {
+    border-start-start-radius: 3px;
+    border-end-start-radius: 3px;
+  }
+}
 .viewer-page .celebration-card-copy,
 .viewer-board-cover p {
   max-inline-size: 56ch;
@@ -116,6 +174,8 @@
   grid-template-columns: max-content minmax(48px, 1fr) max-content;
   align-items: center;
   gap: 8px;
+  inline-size: min(100%, 28rem);
+  justify-self: center;
 }
 
 .viewer-scrubber {
