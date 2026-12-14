@@ -22,22 +22,22 @@ export async function review(id: string, page: number, filters: string, form: Fo
   return update('reports', id, page, { previous: form.get('previous'), status: form.get('status'), resolutionNote: form.get('resolutionNote') }, 'status', filters);
 }
 
-export async function rename(id: string, page: number, form: FormData) {
-  return update('users', id, page, { previous: form.get('previous'), displayName: form.get('displayName') }, 'name');
+export async function rename(id: string, page: number, filters: string, form: FormData) {
+  return update('users', id, page, { previous: form.get('previous'), displayName: form.get('displayName') }, 'name', filters);
 }
 
-export async function changeCelebrationStatus(id: string, page: number, previous: string, suspendedAt: string | null, form: FormData) {
+export async function changeCelebrationStatus(id: string, page: number, previous: string, suspendedAt: string | null, filters: string, form: FormData) {
   if (form.get('confirmed') !== 'on') redirect(`/admin?tab=celebrations&page=${page}&result=error`);
-  return update('celebrations', id, page, { previous, suspendedAt }, 'status');
+  return update('celebrations', id, page, { previous, suspendedAt }, 'status', filters);
 }
 
 export async function changePrice(id: string, page: number, version: string, form: FormData) {
   return update('plans', id, page, { version, price: form.get('price'), currency: form.get('currency') }, 'price');
 }
 
-export async function changeUserStatus(id: string, page: number, previous: string | null, form: FormData) {
-  if (form.get('confirmed') !== 'on') redirect(`/admin?page=${page}&result=error`);
-  return update('users', id, page, { previous, blocked: previous === null }, 'status');
+export async function changeUserStatus(id: string, page: number, previous: string | null, filters: string, form: FormData) {
+  if (form.get('confirmed') !== 'on') redirect(`/admin?tab=users&page=${page}&result=error`);
+  return update('users', id, page, { previous, blocked: previous === null }, 'status', filters);
 }
 
 export async function saveTemplate(id: string | null, page: number, form: FormData) {

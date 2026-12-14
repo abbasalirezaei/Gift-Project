@@ -1,10 +1,12 @@
 import { BadRequestException, ConflictException, Controller, Delete, Get, Header, Headers, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { checkWriteHeader, requireAdmin } from './admin';
 import { prisma } from './db';
+import { downloadObjectUrl } from './object-storage';
 import { RequiresSession } from './features/auth/session.guard';
 
 type AdminRequest = Parameters<typeof requireAdmin>[0];
 const pageSize = 50;
+const previewTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function pageOffset(page: string | undefined) {
   if (page === undefined) return 0;
@@ -22,18 +24,36 @@ export class AdminMediaController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async list(@Req() request: AdminRequest, @Query('page') page?: string, @Query('status') status?: string,
-    @Query('owner') owner?: string) {
+    @Query('owner') owner?: string, @Query('q') search?: string) {
     await requireAdmin(request);
     const mediaStatus = Object.values(['UPLOADED', 'PROCESSING', 'READY', 'FAILED', 'DELETED'] as const).find(v => v === status);
     if (status && !mediaStatus) throw new BadRequestException();
-    const ownerId = owner === undefined ? undefined : owner;
-    return pageResult(await prisma.mediaAsset.findMany({
-      where: { status: mediaStatus, ...(ownerId ? { ownerId } : {}) },
-      skip: pageOffset(page), take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    if (owner !== undefined && (typeof owner !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(owner))) {
+      throw new BadRequestException();
+    }
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const skip = pageOffset(page);
+    const [rows, total, images, ready] = await Promise.all([
+      prisma.mediaAsset.findMany({
+      where: { ...(mediaStatus === 'DELETED' ? { OR: [{ status: mediaStatus }, { deletedAt: { not: null } }] }
+        : mediaStatus ? { status: mediaStatus, deletedAt: null } : {}), ownerId: owner, ...(q ? { originalName: { contains: q, mode: 'insensitive' } } : {}) },
+      skip, take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, ownerId: true, storageProvider: true, storageKey: true, originalName: true,
         contentType: true, sizeBytes: true, status: true, createdAt: true, deletedAt: true,
         owner: { select: { id: true, displayName: true, email: true } } },
-    }));
+      }),
+      prisma.mediaAsset.count({ where: { deletedAt: null } }),
+      prisma.mediaAsset.count({ where: { deletedAt: null, contentType: { startsWith: 'image/' } } }),
+      prisma.mediaAsset.count({ where: { deletedAt: null, status: 'READY' } }),
+    ]);
+    const { items, hasMore } = pageResult(rows);
+    return { hasMore, counts: { total, images, ready }, items: await Promise.all(items.map(async asset => ({
+      ...asset,
+      sizeBytes: asset.sizeBytes?.toString() ?? null,
+      previewUrl: asset.status === 'READY' && !asset.deletedAt && asset.contentType && previewTypes.has(asset.contentType)
+        ? await downloadObjectUrl(asset.storageKey, asset.contentType).catch(() => null)
+        : null,
+    }))) };
   }
 
   @Post(':id/restore')

@@ -44,3 +44,21 @@ export async function giftSummary(scope: Prisma.CelebrationWhereInput, settings:
     }) };
   }, { isolationLevel: 'RepeatableRead' });
 }
+
+export async function giftTotalsByCelebration(financialIds: string[]) {
+  return financialIds.length ? await prisma.$transaction(async tx => {
+    const totals = await tx.contribution.groupBy({ by: ['celebrationId', 'status'], where: {
+      celebrationId: { in: financialIds },
+      type: 'FINANCIAL', status: { in: [...collectedGiftStatuses] },
+    }, _sum: { amount: true } });
+    const amounts = await Promise.all(totals.map(async ({ celebrationId, status, _sum }) => {
+      const returned = status === 'PARTIALLY_REFUNDED'
+        ? await refundedGiftAmount(tx, { celebrationId, type: 'FINANCIAL', status })
+        : 0n;
+      return { celebrationId, amount: (_sum.amount ?? 0n) - returned };
+    }));
+    const totalsById = new Map<string, bigint>();
+    for (const { celebrationId, amount } of amounts) totalsById.set(celebrationId, (totalsById.get(celebrationId) ?? 0n) + amount);
+    return totalsById;
+  }, { isolationLevel: 'RepeatableRead' }) : new Map<string, bigint>();
+}

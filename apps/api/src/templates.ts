@@ -134,11 +134,16 @@ export class PersonalTemplatesController {
 export class AdminTemplatesController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async list(@Req() request: SessionRequest, @Query('page') page = '1') {
+  async list(@Req() request: SessionRequest, @Query('page') page = '1',
+    @Query('q') search?: string, @Query('category') category?: string) {
     await requireAdmin(request);
     if (!/^[1-9]\d{0,5}$/.test(page)) throw new BadRequestException();
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    if (category !== undefined && (typeof category !== 'string' || !/^[a-z0-9-]{1,80}$/.test(category))) throw new BadRequestException();
     const rows = await prisma.cardTemplate.findMany({
-      where: editorialScope, skip: (Number(page) - 1) * 30, take: 31, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: adminFields,
+      where: { ...editorialScope, ...(q ? { name: { contains: q, mode: 'insensitive' } } : {}),
+        ...(category ? { occasionCategory: { slug: category } } : {}) },
+      skip: (Number(page) - 1) * 30, take: 31, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }], select: adminFields,
     });
     return { items: rows.slice(0, 30), hasMore: rows.length > 30 };
   }

@@ -22,17 +22,30 @@ export class AdminInvitationsController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async list(@Req() request: AdminRequest, @Query('page') page?: string,
-    @Query('celebration') celebrationId?: string, @Query('accepted') accepted?: string) {
+    @Query('celebration') celebrationId?: string, @Query('accepted') accepted?: string, @Query('q') search?: string) {
     await requireAdmin(request);
     const acceptedFlag = accepted === 'true' ? true : accepted === 'false' ? false : undefined;
-    return pageResult(await prisma.invitation.findMany({
-      where: { celebrationId, ...(acceptedFlag === true ? { acceptedAt: { not: null } } : acceptedFlag === false ? { acceptedAt: null } : {}) },
-      skip: pageOffset(page), take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const skip = pageOffset(page);
+    const now = new Date();
+    const [rows, total, acceptedCount, pending, revoked] = await Promise.all([
+      prisma.invitation.findMany({
+      where: { celebrationId, ...(q ? { OR: [
+        { invitedEmail: { contains: q, mode: 'insensitive' } },
+        { celebration: { title: { contains: q, mode: 'insensitive' } } },
+      ] } : {}), ...(acceptedFlag === true ? { acceptedAt: { not: null } } : acceptedFlag === false ? { acceptedAt: null } : {}) },
+      skip, take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, celebrationId: true, invitedById: true, invitedEmail: true, role: true,
         tokenHash: true, expiresAt: true, acceptedAt: true, revokedAt: true, createdAt: true,
         invitedBy: { select: { id: true, displayName: true, email: true } },
         celebration: { select: { id: true, title: true, slug: true } } },
-    }));
+      }),
+      prisma.invitation.count(),
+      prisma.invitation.count({ where: { acceptedAt: { not: null }, revokedAt: null } }),
+      prisma.invitation.count({ where: { acceptedAt: null, revokedAt: null, expiresAt: { gt: now } } }),
+      prisma.invitation.count({ where: { revokedAt: { not: null } } }),
+    ]);
+    return { ...pageResult(rows), counts: { total, accepted: acceptedCount, pending, revoked } };
   }
 
   @Post(':id/revoke')

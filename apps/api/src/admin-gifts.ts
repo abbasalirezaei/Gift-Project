@@ -25,13 +25,15 @@ export class AdminGiftsController {
     @Query('celebration') celebrationId?: string, @Query('removed') removed?: string) {
     await requireAdmin(request);
     const onlyRemoved = removed === 'true';
-    return pageResult(await prisma.giftSuggestion.findMany({
+    const [rows, active, hidden] = await Promise.all([prisma.giftSuggestion.findMany({
       where: { celebrationId, removedAt: onlyRemoved ? { not: null } : null },
       skip: pageOffset(page), take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, celebrationId: true, authorId: true, title: true, description: true,
         createdAt: true, removedAt: true, author: { select: { id: true, displayName: true, email: true } },
         celebration: { select: { id: true, title: true, slug: true } }, votes: { select: { voterId: true } } },
-    }));
+    }), prisma.giftSuggestion.count({ where: { celebrationId, removedAt: null } }),
+      prisma.giftSuggestion.count({ where: { celebrationId, removedAt: { not: null } } })]);
+    return { ...pageResult(rows), counts: { active, hidden } };
   }
 
   @Post('suggestions/:id/restore')

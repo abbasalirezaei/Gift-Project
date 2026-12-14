@@ -51,6 +51,11 @@ function boundary(day: Date) {
   return new Date(low).toISOString();
 }
 
+export function dayBoundary(value: unknown, following = false) {
+  const day = anchorDate(value);
+  return day ? boundary(following ? shift(day, 1) : day) : undefined;
+}
+
 export function calendarMonth(value: unknown, now = new Date(), locale = 'fa-IR') {
   const monthTitle = new Intl.DateTimeFormat(locale, { calendar: 'persian', timeZone, month: 'long', year: 'numeric' });
   const agendaDate = new Intl.DateTimeFormat(locale, { calendar: 'persian', timeZone, weekday: 'long', day: 'numeric', month: 'long' });

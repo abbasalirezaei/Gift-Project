@@ -5,6 +5,7 @@ import {
 import { CelebrationStatus, ReportStatus, ReportType } from '@prisma/client';
 import { requireUser } from './auth';
 import { prisma } from './db';
+import { giftTotalsByCelebration } from './gift-summary';
 import { RequiresSession } from './features/auth/session.guard';
 
 type SessionRequest = Parameters<typeof requireUser>[0];
@@ -37,11 +38,18 @@ export function checkWriteHeader(marker: string | undefined) {
 export class AdminController {
   @Get('audit-logs')
   @Header('Cache-Control', 'private, no-store')
-  async auditLogs(@Req() request: SessionRequest, @Query('page') page?: string, @Query('action') action?: string) {
+  async auditLogs(@Req() request: SessionRequest, @Query('page') page?: string, @Query('action') action?: string, @Query('actor') actor?: string,
+    @Query('start') start?: string, @Query('end') end?: string) {
     await requireAdmin(request);
     if (action !== undefined && (typeof action !== 'string' || !/^[A-Z_]{1,80}$/.test(action))) throw new BadRequestException();
+    const name = typeof actor === 'string' ? actor.trim().slice(0, 100) : '';
+    for (const bound of [start, end]) {
+      if (bound !== undefined && (typeof bound !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(bound) ||
+          !Number.isFinite(Date.parse(bound)) || new Date(bound).toISOString() !== bound)) throw new BadRequestException();
+    }
+    if (start && end && start >= end) throw new BadRequestException();
     return pageResult(await prisma.adminAuditLog.findMany({
-      where: action ? { action } : undefined,
+      where: { action, createdAt: { gte: start, lt: end }, ...(name ? { actor: { displayName: { contains: name, mode: 'insensitive' } } } : {}) },
       skip: pageOffset(page), take: pageSize + 1, orderBy: [...recentFirst],
       select: { id: true, action: true, targetType: true, targetId: true, requestId: true, metadata: true, createdAt: true,
         actor: { select: { displayName: true } } },
@@ -57,12 +65,28 @@ export class AdminController {
 
   @Get('users')
   @Header('Cache-Control', 'private, no-store')
-  async users(@Req() request: SessionRequest, @Query('page') page?: string) {
+  async users(@Req() request: SessionRequest, @Query('page') page?: string,
+    @Query('q') search?: string, @Query('status') status?: string) {
     await requireAdmin(request);
-    return pageResult(await prisma.user.findMany({
-      skip: pageOffset(page), take: pageSize + 1, orderBy: [...recentFirst],
-      select: { id: true, displayName: true, email: true, createdAt: true, deletedAt: true, blockedAt: true },
-    }));
+    if (status !== undefined && status !== 'ACTIVE' && status !== 'BLOCKED' && status !== 'DELETED') throw new BadRequestException();
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const skip = pageOffset(page);
+    const [rows, active, blocked, deleted] = await Promise.all([
+      prisma.user.findMany({
+        where: {
+          ...(q ? { OR: [{ displayName: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }] } : {}),
+          ...(status === 'ACTIVE' ? { deletedAt: null, blockedAt: null } : {}),
+          ...(status === 'BLOCKED' ? { deletedAt: null, blockedAt: { not: null } } : {}),
+          ...(status === 'DELETED' ? { deletedAt: { not: null } } : {}),
+        },
+        skip, take: pageSize + 1, orderBy: [...recentFirst],
+        select: { id: true, displayName: true, email: true, createdAt: true, deletedAt: true, blockedAt: true },
+      }),
+      prisma.user.count({ where: { deletedAt: null, blockedAt: null } }),
+      prisma.user.count({ where: { deletedAt: null, blockedAt: { not: null } } }),
+      prisma.user.count({ where: { deletedAt: { not: null } } }),
+    ]);
+    return { ...pageResult(rows), counts: { total: active + blocked + deleted, active, blocked, deleted } };
   }
 
   @Get('reports')
@@ -109,27 +133,58 @@ export class AdminController {
 
   @Get('celebrations')
   @Header('Cache-Control', 'private, no-store')
-  async celebrations(@Req() request: SessionRequest, @Query('page') page?: string) {
+  async celebrations(@Req() request: SessionRequest, @Query('page') page?: string,
+    @Query('q') search?: string, @Query('status') statusFilter?: string) {
     await requireAdmin(request);
-    return pageResult(await prisma.celebration.findMany({
-      skip: pageOffset(page), take: pageSize + 1, orderBy: [...recentFirst],
-      select: { id: true, title: true, slug: true, status: true, archivedAt: true, suspendedAt: true },
-    }));
+    const status = Object.values(CelebrationStatus).find(value => value === statusFilter);
+    if (statusFilter !== undefined && !status) throw new BadRequestException();
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const skip = pageOffset(page);
+    const [rows, counts] = await Promise.all([
+      prisma.celebration.findMany({
+        where: { status, ...(q ? { OR: [
+          { title: { contains: q, mode: 'insensitive' } },
+          { slug: { contains: q, mode: 'insensitive' } },
+          { members: { some: { role: 'OWNER', user: { displayName: { contains: q, mode: 'insensitive' } } } } },
+        ] } : {}) },
+        skip, take: pageSize + 1, orderBy: [...recentFirst],
+        select: { id: true, title: true, slug: true, status: true, archivedAt: true, suspendedAt: true,
+          occasion: true, cardTheme: true, createdAt: true, currency: true, goalAmount: true,
+          settings: { select: { financialEnabled: true } },
+          members: { where: { role: 'OWNER' }, orderBy: { userId: 'asc' }, take: 1, select: { user: { select: { displayName: true } } } },
+        },
+      }),
+      prisma.celebration.groupBy({ by: ['status'], where: { archivedAt: null }, _count: { _all: true } }),
+    ]);
+    const { items, hasMore } = pageResult(rows);
+    const totals = await giftTotalsByCelebration(items.filter(item => item.settings?.financialEnabled).map(item => item.id));
+    return {
+      items: items.map(({ goalAmount, settings, members, ...item }) => ({
+        ...item, host: members[0]?.user.displayName ?? null, goalAmount: goalAmount?.toString() ?? null,
+        collected: settings?.financialEnabled ? (totals.get(item.id) ?? 0n).toString() : null,
+      })),
+      hasMore,
+      counts: { total: counts.reduce((total, row) => total + row._count._all, 0), ...Object.fromEntries(counts.map(row => [row.status, row._count._all])) },
+    };
   }
 
   @Get('transactions')
   @Header('Cache-Control', 'private, no-store')
-  async transactions(@Req() request: SessionRequest, @Query('page') page?: string) {
+  async transactions(@Req() request: SessionRequest, @Query('page') page?: string, @Query('q') search?: string) {
     await requireAdmin(request);
-    const rows = await prisma.paymentTransaction.findMany({
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const identifiers = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(q) ? [{ id: q }, { paymentId: q }] : [];
+    const [rows, amounts] = await Promise.all([prisma.paymentTransaction.findMany({
+      where: q ? { OR: [...identifiers, { providerEventId: { contains: q, mode: "insensitive" } }, { provider: { contains: q, mode: "insensitive" } }, { payment: { contribution: { celebration: { title: { contains: q, mode: "insensitive" } } } } }] } : undefined,
       skip: pageOffset(page), take: pageSize + 1, orderBy: [...recentFirst],
       select: { id: true, type: true, provider: true, createdAt: true, payment: {
         select: { id: true, status: true, amount: true, currency: true, contribution: {
           select: { celebration: { select: { title: true } } },
         } },
       } },
-    });
-    return pageResult(rows.map(({ payment, ...row }) => ({ ...row, payment: { ...payment, amount: payment.amount.toString() } })));
+    }), prisma.payment.groupBy({ by: ['status', 'currency'], where: { status: { in: ['SUCCEEDED', 'PENDING', 'FAILED'] } }, _sum: { amount: true } })]);
+    return { amounts: amounts.map(group => ({ status: group.status, currency: group.currency, amount: String(group._sum.amount ?? 0) })),
+      ...pageResult(rows.map(({ payment, ...row }) => ({ ...row, payment: { ...payment, amount: payment.amount.toString() } }))) };
   }
 
   @Get('plans')

@@ -6,7 +6,7 @@ import { readAppearance } from './appearance';
 import { requireUser } from './auth';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
-import { collectedGiftStatuses, giftSettings, giftSummary, refundedGiftAmount } from './gift-summary';
+import { giftSettings, giftSummary, giftTotalsByCelebration } from './gift-summary';
 import { defaultOptions, optionFlags, optionSettings, validOptions } from './creation-options';
 import { findCreationQuote, purchaseKey, simulatedCheckoutEnabled, verifyCreationCheckout, type Checkout } from './creation-billing';
 import { appearanceField, displayModeField, listPresentationMessages, managedCelebrationScope, managementMembership, ownedCelebrationScope, readDisplayMode, withDisplayMode } from './celebration-presentation';
@@ -334,21 +334,7 @@ export class OwnerCelebrationsController {
     });
     const rows = page ? celebrations.slice(0, 20) : celebrations;
     const financialIds = rows.filter(row => row.settings?.financialEnabled).map(row => row.id);
-    const byId = financialIds.length ? await prisma.$transaction(async tx => {
-      const totals = await tx.contribution.groupBy({ by: ['celebrationId', 'status'], where: {
-        celebrationId: { in: financialIds },
-        type: 'FINANCIAL', status: { in: [...collectedGiftStatuses] },
-      }, _sum: { amount: true } });
-      const amounts = await Promise.all(totals.map(async ({ celebrationId, status, _sum }) => {
-        const returned = status === 'PARTIALLY_REFUNDED'
-          ? await refundedGiftAmount(tx, { celebrationId, type: 'FINANCIAL', status })
-          : 0n;
-        return { celebrationId, amount: (_sum.amount ?? 0n) - returned };
-      }));
-      const totalsById = new Map<string, bigint>();
-      for (const { celebrationId, amount } of amounts) totalsById.set(celebrationId, (totalsById.get(celebrationId) ?? 0n) + amount);
-      return totalsById;
-    }, { isolationLevel: 'RepeatableRead' }) : new Map<string, bigint>();
+    const byId = await giftTotalsByCelebration(financialIds);
     const items = rows.map(({ id, settings, _count, members, ...row }) => ({
       ...withDisplayMode(row), contributionCount: _count.contributions,
       managementRole: members[0]?.role,

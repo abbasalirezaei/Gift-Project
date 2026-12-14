@@ -34,7 +34,7 @@ export class AdminStatsController {
     const { start, end } = rangeBounds(r);
 
     const [
-      users, newUsers, celebrations, newCelebrations, contributions, payments, refunds, reports, notifications, media,
+      users, newUsers, celebrations, newCelebrations, contributions, payments, refunds, reports, notifications, media, paidTotals,
     ] = await Promise.all([
       prisma.user.aggregate({ _count: { id: true } }),
       prisma.user.aggregate({ where: { createdAt: { gte: start, lte: end } }, _count: { id: true } }),
@@ -46,6 +46,7 @@ export class AdminStatsController {
       prisma.moderationReport.aggregate({ _count: { id: true } }),
       prisma.notification.aggregate({ _count: { id: true } }),
       prisma.mediaAsset.aggregate({ _count: { id: true } }),
+      prisma.payment.groupBy({ by: ['currency'], where: { status: 'SUCCEEDED' }, _sum: { amount: true } }),
     ]);
 
     const blockedUsers = await prisma.user.count({ where: { blockedAt: { not: null } } });
@@ -53,7 +54,20 @@ export class AdminStatsController {
     const pendingReports = await prisma.moderationReport.count({ where: { status: 'PENDING' } });
     const pendingRefunds = await prisma.refund.count({ where: { status: 'REQUESTED' } });
 
+    const duration = end.getTime() - start.getTime() + 1;
+    const activity = await Promise.all(Array.from({ length: 7 }, async (_, index) => {
+      const from = new Date(start.getTime() + Math.floor(duration * index / 7));
+      const until = new Date(start.getTime() + Math.floor(duration * (index + 1) / 7));
+      const where = { createdAt: { gte: from, lt: until } };
+      const [users, celebrations] = await Promise.all([
+        prisma.user.count({ where }),
+        prisma.celebration.count({ where }),
+      ]);
+      return { from: from.toISOString(), users, celebrations };
+    }));
+
     return {
+      activity,
       range: r,
       period: { start: start.toISOString(), end: end.toISOString() },
       users: {
@@ -70,6 +84,7 @@ export class AdminStatsController {
         contributions: contributions._count.id,
         payments: payments._count.id,
         paymentAmount: (payments._sum.amount ?? 0n).toString(),
+        paidTotals: paidTotals.map(row => ({ currency: row.currency, amount: (row._sum.amount ?? 0n).toString() })),
         refunds: refunds._count.id,
         pendingRefunds,
       },

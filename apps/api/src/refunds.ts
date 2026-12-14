@@ -1,5 +1,5 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Header, Headers, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { RefundStatus, type Prisma } from '@prisma/client';
 import { checkWriteHeader, requireAdmin } from './admin';
 import { requireUser } from './auth';
 import { managementMembership, ownedCelebrationScope } from './celebration-presentation';
@@ -40,9 +40,9 @@ async function list(tx: Prisma.TransactionClient, scope: Prisma.RefundWhereInput
   const cursor = after ? await tx.refund.findFirst({ where: { ...scope, id: after }, select: { id: true, createdAt: true } }) : null;
   if (after && !cursor) throw new BadRequestException('صفحهٔ بازپرداخت‌ها معتبر نیست.');
   const rows = await tx.refund.findMany({
-    where: { ...scope, ...(cursor ? { OR: [
+    where: cursor ? { AND: [scope, { OR: [
       { createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } },
-    ] } : {}) },
+    ] }] } : scope,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: pageSize + 1, select: fields,
   });
   return { items: rows.slice(0, pageSize).map(present), nextCursor: rows.length > pageSize ? rows[pageSize - 1].id : null };
@@ -115,10 +115,26 @@ export class OrganizerRefundsController {
 export class AdminRefundsController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async read(@Req() request: Parameters<typeof requireUser>[0], @Query('after') cursor?: string) {
+  async read(@Req() request: Parameters<typeof requireUser>[0], @Query('after') cursor?: string,
+    @Query('status') statusFilter?: string, @Query('q') search?: string) {
     await requireAdmin(request);
     const after = queryId(cursor);
-    return giftTransaction(tx => list(tx, { payment: simulatedPayments }, after));
+    const status = Object.values(RefundStatus).find(value => value === statusFilter);
+    if (statusFilter !== undefined && !status) throw new BadRequestException();
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const scope = { payment: simulatedPayments };
+    const where: Prisma.RefundWhereInput = {
+      ...scope, status,
+      ...(q ? { OR: [
+        { payment: { contribution: { celebration: { title: { contains: q, mode: 'insensitive' } } } } },
+        ...(uuid.test(q) ? [{ id: q }, { paymentId: q }] : []),
+      ] } : {}),
+    };
+    return giftTransaction(async tx => {
+      const results = await list(tx, where, after);
+      const counts = await tx.refund.groupBy({ by: ['status'], where: scope, _count: { _all: true } });
+      return { ...results, counts: Object.fromEntries(counts.map(row => [row.status, row._count._all])) };
+    });
   }
 
   @Post(':id/decision')

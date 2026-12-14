@@ -355,6 +355,50 @@ createServer(async (request, response) => {
     item.readAt ??= '2026-12-08T11:00:00.000Z';
     return send(201, { ok: true });
   }
+  const adminDate = '2026-12-08T11:00:00.000Z';
+  const adminUser = { id: '60e2a565-6422-4e16-ba33-b995e38d8afc', displayName: 'سارا احمدی', email: 'sara@example.test' };
+  const adminCelebration = { id: '2472096a-ee21-4410-9f48-af2542446830', title: 'جشن تولد', slug: 'admin-fixture' };
+  const adminRecord = { id: '0c7d91e5-3803-4f90-bd35-7396d366fc9e', createdAt: adminDate };
+  const adminPage = items => send(200, { items, hasMore: false });
+  if (request.method === 'GET' && url.pathname === '/api/admin/templates') return adminPage([
+    { id: adminRecord.id, name: 'جشن تولد', slug: 'birthday', kind: 'CARD', access: 'FREE', status: 'PUBLISHED',
+      design: { cardTheme: 'TAZHIB' }, updatedAt: adminDate, sortOrder: 1, occasionCategory: { slug: 'birthday' } },
+  ]);
+  if (request.method === 'GET' && url.pathname === '/api/admin/media') return send(200, {
+    items: [{ ...adminRecord, originalName: 'birthday.webp', contentType: 'image/webp', sizeBytes: '52821',
+      status: 'READY', owner: adminUser, previewUrl: '/card-photos/birthday-board-thumb.webp' }],
+    hasMore: false, counts: { total: 1, images: 1, ready: 1 },
+  });
+  if (request.method === 'GET' && url.pathname === '/api/admin/gifts/suggestions') return send(200, { counts: { active: 1, hidden: 0 }, hasMore: false, items: url.searchParams.get('removed') === 'true' ? [] : [
+    { ...adminRecord, title: 'کتاب', description: 'هدیهٔ پیشنهادی برای جشن', author: adminUser, celebration: adminCelebration, votes: [], removedAt: null },
+  ] });
+  if (request.method === 'GET' && url.pathname === '/api/admin/notifications') return send(200, {
+    items: [{ ...adminRecord, type: 'REMINDER', preview: { title: 'یادآوری مناسبت', body: 'زمان یادآوری مناسبت رسیده است.' }, user: adminUser, readAt: null }],
+    hasMore: false, counts: { total: 1, unread: 1, read: 0, hidden: 0 },
+  });
+  if (request.method === 'GET' && url.pathname === '/api/admin/invitations') return send(200, {
+    items: [{ ...adminRecord, invitedEmail: 'guest@example.test', invitedBy: adminUser, celebration: adminCelebration, acceptedAt: adminDate, revokedAt: null }],
+    hasMore: false, counts: { total: 1, accepted: 1, pending: 0, revoked: 0 },
+  });
+  if (request.method === 'GET' && url.pathname === '/api/admin/audit-logs') return adminPage([
+    { ...adminRecord, action: 'REPORT_STATUS_CHANGED', actor: adminUser, targetType: 'ModerationReport',
+      targetId: adminRecord.id, metadata: { previous: 'PENDING', status: 'UNDER_REVIEW' } },
+  ]);
+  if (request.method === 'GET' && url.pathname === '/api/admin/system-settings') return send(200, { publicRegistration: true });
+  if (request.method === 'GET' && url.pathname === '/api/admin/access') return send(200, { allowed: true });
+  if (request.method === 'GET' && url.pathname === '/api/admin/stats') {
+    const start = '2026-12-01T00:00:00.000Z';
+    return send(200, {
+      period: { start, end: '2026-12-08T00:00:00.000Z' },
+      activity: [1, 0, 2, 1, 3, 1, 2].map((users, index) => ({
+        from: new Date(Date.parse(start) + index * 86400000).toISOString(),
+        users, celebrations: index % 2,
+      })),
+      users: { total: 15, new: 10, blocked: 1 }, celebrations: { total: 4, new: 3, suspended: 0 },
+      finances: { contributions: 1, payments: 1, paymentAmount: '1000', paidTotals: [{ amount: '1000', currency: 'IRR' }], refunds: 0, pendingRefunds: 0 },
+      content: { reports: 1, pendingReports: 1, notifications: 0, media: 0 },
+    });
+  }
   if (request.method === 'GET' && url.pathname === '/api/admin/catalog') {
     return send(200, { assets: [{ category: 'sticker', id: 'heart', label: 'قلب', active: catalogStickerActive }], occasions: [] });
   }
@@ -367,9 +411,13 @@ createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === '/api/design-assets') {
     return send(200, { categories: catalogStickerActive ? {} : { sticker: [] } });
   }
-  if (request.method === 'GET' && url.pathname === '/api/admin/users') return send(200, { items: [], hasMore: false });
+  if (request.method === 'GET' && url.pathname === '/api/admin/users') return send(200, {
+    items: [{ ...adminUser, createdAt: adminDate, deletedAt: null, blockedAt: null }],
+    hasMore: false, counts: { total: 1, active: 1, blocked: 0, deleted: 0 },
+  });
   if (request.method === 'GET' && url.pathname === '/api/admin/celebrations') return send(200, { items: [{
     id: '60e2a565-6422-4e16-ba33-b995e38d8afc', slug: 'admin-fixture', title: 'Admin fixture', status: 'ACTIVE', archivedAt: null, suspendedAt: null,
+    host: adminUser.displayName, cardTheme: 'TAZHIB', createdAt: adminDate, currency: 'IRR', goalAmount: '15000', collected: '3000',
   }], hasMore: false });
   if (request.method === 'GET' && url.pathname === '/api/admin/reports') return send(200, {
     items: url.searchParams.get('type') === 'SPAM' ? [{
@@ -377,7 +425,7 @@ createServer(async (request, response) => {
       createdAt: '2026-12-08T11:00:00.000Z', reviewedAt: null, reviewer: null, resolutionNote: null, message: { body: 'Reported message' },
     }] : [], hasMore: false,
   });
-  if (request.method === 'GET' && url.pathname === '/api/admin/transactions') return send(200, { items: [{
+  if (request.method === 'GET' && url.pathname === '/api/admin/transactions') return send(200, { amounts: [{ status: 'SUCCEEDED', amount: '1000', currency: 'IRR' }], items: [{
     id: '3d829563-5ee2-4cb7-b353-0fb1f1809920', type: 'CAPTURE', provider: 'SIMULATED', createdAt: '2026-12-08T11:00:00.000Z',
     payment: { id: 'fixture-payment', amount: '1000', currency: 'IRR', status: 'SUCCEEDED', contribution: { celebration: { title: 'Admin fixture' } } },
   }], hasMore: false });
@@ -385,7 +433,14 @@ createServer(async (request, response) => {
     id: '3a6dd8aa-9671-48fd-9494-46ce801799c6', slug: 'premium', name: 'Premium fixture', price: '200', currency: 'IRR', status: 'ACTIVE',
     updatedAt: '2026-12-08T11:00:00.000Z',
   }], hasMore: false });
-  if (request.method === 'GET' && url.pathname === '/api/admin/refunds') return send(200, { items: refunds, nextCursor: null });
+  if (request.method === 'GET' && url.pathname === '/api/admin/refunds') {
+    const preview = url.searchParams.has('status') ? refunds.filter(row => row.status === url.searchParams.get('status')) : refunds;
+    const items = url.searchParams.get('q') === 'fixture-preview' ? [{
+      ...adminRecord, paymentId: 'fixture-payment', amount: '2000', currency: 'IRR', status: 'REQUESTED',
+      reason: 'درخواست نمونه برای بررسی چیدمان', processedAt: null, celebrationTitle: adminCelebration.title,
+    }] : preview;
+    return send(200, { items, nextCursor: null, counts: { REQUESTED: items.filter(row => row.status === 'REQUESTED').length } });
+  }
   if (request.method === 'POST' && /^\/api\/admin\/refunds\/[\da-f-]+\/decision$/.test(url.pathname)) {
     if (request.headers['x-gift-admin-action'] !== '1') return send(403, {});
     let raw = '';

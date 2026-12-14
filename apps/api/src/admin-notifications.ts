@@ -1,6 +1,7 @@
 import { NotificationType } from '@prisma/client';
 import { BadRequestException, ConflictException, Controller, Delete, Get, Header, Headers, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { checkWriteHeader, requireAdmin } from './admin';
+import { notificationText } from './notifications';
 import { prisma } from './db';
 import { RequiresSession } from './features/auth/session.guard';
 
@@ -23,17 +24,34 @@ export class AdminNotificationsController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async list(@Req() request: AdminRequest, @Query('page') page?: string,
-    @Query('user') userId?: string, @Query('read') read?: string, @Query('type') type?: string) {
+    @Query('user') userId?: string, @Query('read') read?: string, @Query('type') type?: string, @Query('q') search?: string, @Query('locale') locale?: string) {
     await requireAdmin(request);
     const notificationType = Object.values(NotificationType).find(value => value === type);
     if (type !== undefined && notificationType === undefined) throw new BadRequestException();
     const readFlag = read === 'true' ? true : read === 'false' ? false : undefined;
-    return pageResult(await prisma.notification.findMany({
-      where: { userId, readAt: readFlag === true ? { not: null } : readFlag === false ? null : undefined, type: notificationType },
-      skip: pageOffset(page), take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    const q = typeof search === 'string' ? search.trim().slice(0, 120) : '';
+    const skip = pageOffset(page);
+    const [rows, readCount, unread, hidden] = await Promise.all([
+      prisma.notification.findMany({
+      where: { userId, readAt: readFlag === true ? { not: null } : readFlag === false ? null : undefined, type: notificationType, ...(q ? { OR: [
+        { user: { displayName: { contains: q, mode: 'insensitive' } } },
+        { user: { email: { contains: q, mode: 'insensitive' } } },
+        { payload: { path: ['title'], string_contains: q } },
+      ] } : {}) },
+      skip, take: pageSize + 1, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, userId: true, type: true, payload: true, readAt: true, visible: true,
         createdAt: true, user: { select: { id: true, displayName: true, email: true } } },
-    }));
+      }),
+      prisma.notification.count({ where: { visible: true, readAt: { not: null } } }),
+      prisma.notification.count({ where: { visible: true, readAt: null } }),
+      prisma.notification.count({ where: { visible: false } }),
+    ]);
+    const result = pageResult(rows);
+    return {
+      ...result,
+      items: result.items.map(row => ({ ...row, preview: notificationText(row.type, row.payload, locale) })),
+      counts: { total: readCount + unread + hidden, read: readCount, unread, hidden },
+    };
   }
 
   @Post(':id/read')
